@@ -4,13 +4,15 @@
 
 - Model: **Max**
 - Date: **2026-12-16** (Asia/Shanghai)
-- Status: **REVIEW CANDIDATE — IMPLEMENTATION PLANNING ONLY**
+- Status: **REVIEW CANDIDATE — RS-1 R1-A REVISION; IMPLEMENTATION PLANNING ONLY**
 - Target repository: `liguanglong11/ai-dev-workflow-lab`
 - Frozen baseline: **GH-ARCH-03 v0.7** (444 lines, 57,712 bytes, SHA-256 `809235cf388c793bb17fdac366e9748884cecc8944006f5988df826dbb362035`)
 - Design input: accepted **GH-F10 resolution** — retire the old RS-2 Agent Bypass dependency; retain RS-3 review integrity and RS-4A/RS-4B non-Review protections.
 - **Not authorized by this document:** any Ruleset or branch-protection change, GitHub App creation/installation, collaborator/permission change, credential/key/Secure Enclave configuration, Publisher implementation, test write, PR, merge, tag or GH-ARCH-04 work.
 
 This is a candidate for independent ChatGPT review. It is not an implementation authorization and it does not modify, reopen or reinterpret GH-ARCH-03 v0.7.
+
+> **RS-1 R1-A revision (2026-12-16).** This same-file revision supersedes the prior RS-1 candidate at commit `2b57b1e67f57d6e2348c5a14aebd4a68a5def45b`. It replaces RS-1’s `update` rule with `pull_request`, keeps `deletion` and `non_fast_forward`, and keeps `bypass_actors: []`. RS-3, RS-4A and RS-4B are unchanged. GH-ARCH-03 v0.7 D-01–D-05 and GH-F10 are unchanged; GH-F09 remains OPEN P2.
 
 ## 0. Evidence labels and source basis
 
@@ -20,6 +22,7 @@ This is a candidate for independent ChatGPT review. It is not an implementation 
 | **[DEC]** | A frozen Human decision in GH-ARCH-03 v0.7, or the accepted GH-F10 design-level resolution. |
 | **[INF]** | Design inference from [DOC] and [DEC], not a live-verified fact. |
 | **[TEST]** | Must be proven in a separately authorized real GitHub environment before it is called verified. |
+| **[COMMUNITY]** | External GitHub Community field report; corroborating only, not GitHub normative documentation. |
 
 The GitHub material below was checked against current official documentation on 2026-12-16. API examples in this plan use the documented REST API version header `X-GitHub-Api-Version: 2026-03-10`; the applicable endpoint is named at each item.
 
@@ -32,6 +35,7 @@ Sources used are listed in §12. In particular: [R1] About rulesets, [R2] Availa
 3. Removing the old RS-2 creation/update restrictions makes the review namespace usable by the Agent through ordinary repository write permission. It does **not** make review branches exclusive to the Agent: any other repository writer can also create/update them. GitHub App `Contents: write` is repository-scoped and cannot itself be restricted to `review/**`. Publisher-side authorization is mandatory and is not optional. [DOC R6–R8][INF]
 4. **No repository protection currently exists.** The 2026-12-16 preflight found zero Rulesets, main without classic protection, all 13 branches `protected:false`, and effective rules empty for the four representative refs. This document must not be cited as evidence that the repository is compliant or protected.
 5. The plan is reviewable now. Actual execution is **not ready**: a separate Human authorization, a fresh read-only baseline, the exact Human actor ID and further implementation prerequisites in §10 are required. Separately authorized true write tests remain necessary.
+6. **RS-1 R1-A (this revision):** `update` is removed from RS-1 and replaced by `pull_request`, with `bypass_actors: []` retained. The intended result is that a compliant Human PR can merge `main`, while direct push is blocked without adding a Human or Agent bypass. The exact direct-push and GitHub Merge API behavior remains [TEST]; this revision does not claim it has been tested.
 
 ## 2. Actual preflight baseline to be used
 
@@ -65,7 +69,7 @@ The earlier GH-ARCH-02-era RS-1/RS-2/RS-3 layering (preserved in the implementat
 | **GH-F10 resolution** | Retire old RS-2 Agent Bypass dependency; retain RS-3 and RS-4A/B. | **No RS-2 object is included.** If an unexpected pre-existing RS-2 appears during preflight, stop; do not reuse it. |
 | **GH-F09 (OPEN P2)** | Concrete path-operation binding, atomic rename unit, multi-path/operation validation and prevention of unauthorized combinations remain unresolved. | Preserved as an unresolved item and implementation blocker for path/operation enforcement; not assumed solved. |
 
-No extra restriction or permission is added merely because it is operationally convenient: this plan does not propose required signatures, required status checks, Pull-Request-only rules, a replacement RS-2, or a new Human bypass outside RS-4A.
+No extra restriction or permission is added merely because it is operationally convenient: this plan does not propose required signatures, required status checks, a replacement RS-2, or a new Human bypass outside RS-4A. The accepted RS-1 R1-A revision uses the `pull_request` rule (a rule type, not a bypass) in place of `update`; it adds no review-count requirement.
 
 ## 4. Ruleset design
 
@@ -75,15 +79,16 @@ No extra restriction or permission is added merely because it is operationally c
 - `conditions.ref_name.include` requires at least one listed pattern to match; `exclude` makes the condition fail if any listed pattern matches. [DOC R4: conditions.ref_name]
 - `~ALL` means all branches; this plan uses it unchanged rather than substituting `*`. [DOC R4: include field]
 - Bypass is an explicit `bypass_actors` list on each Ruleset, not a global exemption. An actor must be added to a given Ruleset’s list with an actor-type-specific ID. [DOC R1, R4]
+- **UI label / REST rule type mapping:** “Restrict updates” is `type: "update"`; “Require a pull request before merging” is `type: "pull_request"`; “Restrict deletions” is `type: "deletion"`; “Block force pushes” is `type: "non_fast_forward"`. These are distinct rules. `pull_request` does not cancel an `update` rule that also matches the same ref; all matching rules apply. [DOC R2/R4]
 - `bypass_mode` values are `always`, `pull_request`, `exempt`; default is `always`. `exempt` means rules do not run for that actor and no bypass audit entry is created. [DOC R4: bypass_mode]
 - `rules` arrays below are complete for each proposed Ruleset: no undeclared protections are assumed. **No `evaluate` Ruleset is treated as protection.** [DOC R3/R4]
 - The API reads back `enforcement`, `bypass_actors`, conditions and rule types from the Ruleset object; it is not sufficient to read only the names of Rulesets. The branch-effective endpoint returns active rules from all applicable repository and organization Rulesets and omits `evaluate`/`disabled` Rulesets. [DOC R4: Get rules for a branch]
 - Documented repository Ruleset operations are list/get (`GET /repos/{owner}/{repo}/rulesets`, `GET .../rulesets/{ruleset_id}`), create (`POST .../rulesets`), update (`PUT .../rulesets/{ruleset_id}`) and delete (`DELETE .../rulesets/{ruleset_id}`). The single-ruleset GET does not return `bypass_actors` unless the caller has write access to the ruleset; a readback without that field is an incomplete bypass check and blocks progression. [DOC R4]
 - Classic branch protection uses `GET /repos/{owner}/{repo}/branches/{branch}/protection`; updating branch protection requires admin/owner permission. Both Rulesets and classic branch protection are enforced when both apply. [DOC R1/R5]
 
-### 4.2 RS-1 — `main-protect`
+### 4.2 RS-1 — `main-protect` (R1-A revision)
 
-Purpose: protect `main` from ordinary update, deletion and non-fast-forward changes, with no standing bypass. [DEC D-01/D-02]
+Purpose: protect `main` from direct pushes, deletion and non-fast-forward changes, while allowing the designated Human to merge through a compliant Pull Request without adding any Ruleset Bypass. [DEC D-01/D-02; accepted RS-1 R1-A revision]
 
 ```json
 {
@@ -98,17 +103,31 @@ Purpose: protect `main` from ordinary update, deletion and non-fast-forward chan
     }
   },
   "rules": [
-    {"type": "update", "parameters": {"update_allows_fetch_and_merge": false}},
+    {
+      "type": "pull_request",
+      "parameters": {
+        "allowed_merge_methods": ["merge", "squash", "rebase"],
+        "dismiss_stale_reviews_on_push": false,
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_approving_review_count": 0,
+        "required_review_thread_resolution": false
+      }
+    },
     {"type": "deletion"},
     {"type": "non_fast_forward"}
   ]
 }
 ```
 
-- The `update` rule requires the `update_allows_fetch_and_merge` parameter in the API schema; `false` is used as the strict setting. [DOC R4: update rule]
-- No creation rule is needed for RS-1 because `main` already exists and RS-4A covers creation of any non-Review name if it somehow became absent. This does not weaken D-01.
-- `bypass_actors: []` implements “no standing bypass”. The Human owner remains able to administer the Ruleset under GH-01; that is repository governance, not a configured bypass actor.
-- Expected effect for a non-bypassed Agent: update, deletion and force/non-fast-forward attempts on `main` are rejected. [INF][TEST]
+- `pull_request` is the REST rule type for **Require a pull request before merging**. The official description says one can require all changes to the target branch to be associated with a pull request; the PR must be opened but does not necessarily have to be approved. [DOC R2: Require a pull request before merging]
+- The `pull_request` parameters used here are those required by the API schema. `allowed_merge_methods` includes all three documented merge methods. `required_approving_review_count: 0` is a legal value (the schema range is 0–10) and adds no approval-count policy beyond the frozen decisions. The other required booleans are `false`; no extra code-owner, last-push or review-thread requirement is invented. [DOC R4: pull_request rule]
+- **`update` has been removed from RS-1.** If an `update` rule remained, it would independently require bypass and would continue to block ordinary updates even when a `pull_request` rule exists; all matching rules apply. [DOC R4: update rule; R1: rules aggregate][COMMUNITY corroboration: GitHub Community #113172 and #150269]
+- `bypass_actors: []` is retained. This is not a Human Bypass on `main-protect`; D-02’s retained constraint against a Human bypass there remains intact. A compliant Human PR merge is intended to pass because the `pull_request` rule does not demand a bypass — not because an actor is in a bypass list.
+- `deletion` and `non_fast_forward` remain exactly as before. The rule array has no `creation` rule; `main` already exists and RS-4A covers creation of any non-Review name if it somehow became absent. This does not weaken D-01.
+- `update_allows_fetch_and_merge` is no longer present in RS-1 because its parent `update` rule was removed. It is not a PR merge switch; do not re-add the `update` rule or set that parameter to `true` as a workaround. [DOC R4: update parameter description]
+- **Expected behavior (design, needs real-environment confirmation):** the designated Human can merge a compliant PR into `main`; Human direct Git Push to `main` is denied without any RS-1 bypass; Agent direct Push is denied; Agent must not be able to merge `main` itself, because merging still updates `main` and RS-4A’s `update` rule gives the Agent no bypass. Deleting or non-fast-forwarding `main` remains denied. The exact GitHub Merge API behavior remains [TEST].
+- This R1-A form does not start a new review-count policy. If Human later wants a positive `required_approving_review_count`, that is a separate policy decision; the preflight observed only one write-capable collaborator, and D-04 does not grant the App `Pull requests: write`.
 
 ### 4.3 RS-3 — `review-integrity`
 
@@ -171,7 +190,7 @@ Purpose: restrict branch creation and updates outside the review namespace, with
 
 - This is the only proposed bypass entry in the plan. It is a **User** actor, so it applies to the designated Human account rather than all repository administrators or all write-role holders. [DEC D-02]
 - `always` bypasses the rules in **this Ruleset only**, i.e. creation/update on non-Review branches. It is not a global exemption from RS-1, RS-3 or RS-4B. That per-Ruleset limit is the “defined limited exception”. [DOC R1: allow certain users to bypass the rules in the ruleset; R4: bypass_mode]
-- `pull_request` is not used: it only lets an actor bypass on pull requests and cannot serve normal direct branch creation/update. `exempt` is not used: the docs state it skips rules and creates no bypass audit entry. [DOC R4: bypass_mode][INF for the operational choice]
+- The bypass_mode `pull_request` is not used: it only lets a bypass-listed actor bypass on pull requests and is not a substitute for RS-4A’s normal direct branch creation/update exception. This is distinct from the RS-1 rule type `pull_request`. `exempt` is not used: the docs state it skips rules and creates no bypass audit entry. [DOC R4: bypass_mode][INF for the operational choice]
 - `bypass_mode: always` does not prove a complete/retrievable audit record. The GH-F02 audit caveat remains; record Rule Insights/actor evidence separately and do not claim a guaranteed audit trail. [DEC D-02 retained constraints]
 - `~ALL` is the accepted include value and is kept unchanged. The review pattern is the same exact pattern used by RS-3. [DOC R4]
 - Do not assume that repository administrator status is a Ruleset bypass. This plan does not add a `RepositoryRole` bypass. Only the explicit User entry can bypass RS-4A. [DOC R1/R3: bypass permissions are explicitly listed][INF]
@@ -227,7 +246,7 @@ The following is the intended union after all four Rulesets are active. Multiple
 
 | Ref | Matching Rulesets | Expected effective rule types | Intended Agent result without bypass |
 |---|---|---|---:|
-| `main` | RS-1, RS-4A, RS-4B | `creation` (from RS-4A), `update`, `deletion`, `non_fast_forward` | ordinary update/delete/force denied; main already exists |
+| `main` | RS-1, RS-4A, RS-4B | `pull_request` (RS-1); `creation`, `update` (RS-4A); `deletion`, `non_fast_forward` (RS-1/RS-4B) | Agent cannot update/delete/force or merge; Human outcome in §4.8 |
 | `review/foo` | RS-3 | `deletion`, `non_fast_forward` | create and fast-forward allowed by ordinary write; delete/force denied |
 | `review/foo/bar` | RS-3 | `deletion`, `non_fast_forward` | same as above |
 | `feature/test` | RS-4A, RS-4B | `creation`, `update`, `deletion`, `non_fast_forward` | all four operations denied for Agent |
@@ -236,11 +255,24 @@ Rules-array duplicates from multiple Rulesets do not create an exception: each s
 
 **GH-F10 decision (recorded):** the old RS-2 object that relied on an Agent App Integration bypass is not part of the desired state. There is no replacement `review-agent-publish` Ruleset and no review creation/update restriction to put the Agent in. For the required Agent paths, the allowed operations come from the absence of a restricting rule plus ordinary write permission, not from a bypass. [DEC GH-F10]
 
+### 4.8 R1-A stacked permission outcomes
+
+After all four Rulesets are active, the R1-A change gives the following expected outcomes. The exact UI/API outcome remains [TEST]; this table is the design requirement, not a claim of live verification.
+
+1. **Designated Human — compliant PR merge to `main`: allow.** RS-1’s `pull_request` rule is satisfied by the PR. RS-4A’s unchanged `update` rule has the designated Human as its sole `always` exception, so the Human can complete that main update through the PR. No RS-1 bypass and no new bypass actor is used.
+2. **Designated Human — direct Push/update to `main`: deny.** RS-1’s `pull_request` rule still applies; there is no RS-1 Bypass. The RS-4A Human exception is per-Ruleset and cannot bypass RS-1. The precise direct-push rejection is [TEST].
+3. **Agent — direct Push to `main`: deny.** Agent has no bypass in any Ruleset; RS-1’s PR requirement applies and RS-4A’s `update` rule independently blocks it.
+4. **Agent — merge `main` itself: deny.** Merging a PR still updates `main`. RS-4A’s unchanged `update` rule has no Agent Bypass, so the Agent cannot perform the merge even if a PR exists. This is the required consequence of D-02; do not add a bypass to make it work.
+5. **Agent — prepare Review branch and PR under the existing authorization model:** review-branch creation/fast-forward remains available via ordinary write (RS-2 is retired; RS-3 only blocks delete/force). The Agent may prepare the review branch/PR candidate under Task Authorization and Candidate Approval. **GitHub App D-04 permissions are Contents RW + Metadata R only; `POST /repos/{owner}/{repo}/pulls` requires the separate `Pull requests: write` permission, which is not granted.** Therefore API creation of the PR by the Agent is not authorized by D-04; the designated Human must open the PR from the Agent’s branch unless a new permission decision is made. This does not grant a bypass or a new App permission.
+6. **`main` deletion and non-fast-forward: deny.** RS-1’s retained `deletion` and `non_fast_forward` rules apply, as does RS-4B (main is in its `~ALL` scope); neither has an Agent bypass. No Human bypass exists in RS-1/RS-4B.
+
+No new Human Bypass is added to `main-protect`; the Human’s only bypass remains the existing exact-User entry in RS-4A. The table assumes the designated Human numeric actor ID is correctly configured there and the three other Rulesets remain as specified in §§4.3–4.5.
+
 ## 5. Security and permission boundary
 
 ### 5.1 What the accepted architecture can and cannot enforce
 
-- GitHub can enforce: no non-Review creation/update (RS-4A), no non-Review delete/force (RS-4B), no main update/delete/force (RS-1), and no review delete/force (RS-3). Without explicit bypass, a GitHub App is subject to those restrictions like any other actor. [DOC R2/R4][INF]
+- GitHub can enforce: no non-Review creation/update (RS-4A), no non-Review delete/force (RS-4B), main changes only through a PR (RS-1 `pull_request`) with RS-4A’s unchanged `update` still blocking an Agent and RS-4A’s named Human exception permitting the Human, and no review delete/force (RS-3). Without explicit bypass, a GitHub App is subject to those restrictions like any other actor. [DOC R2/R4][INF]
 - GitHub cannot enforce, through the accepted configuration, “only the Agent may create/update review branches”. Removing the RS-2 creation/update restrictions is required to let a non-bypassed Agent publish; it also lets any other collaborator with repository write permission create/update review branches. D-01 designates `review/**` as the Agent publishing area; it does not assert that no other repository writer can write there. [DEC D-01][INF]
 - GitHub App `Contents: write` is repository-level permission. It is not branch- or path-specific. Docs describe repository permissions at repository scope, the installation can be restricted to selected repositories, and a token issuance call can narrow `repositories` and the installation-token `permissions`; no branch/path scoping field is documented. Branch/path restriction therefore must be enforced by Rulesets plus the Publisher, not by App permission alone. [DOC R6/R7/R8/R9]
 - The GitHub App must not get `Administration` or `Workflows`. The Ruleset-management endpoints belong to the `Administration` GitHub App permission category; the App has no Ruleset-administration capability under D-04. [DEC D-04][DOC R6]
@@ -389,7 +421,7 @@ After each create, compare:
 ### 8.5 Stop conditions (any one stops the rollout)
 
 - Permission/auth error (401/403), unresolved preflight visibility gap that prevents required verification, or user ID/actor mismatch.
-- Ruleset response differs from the approved payload: wrong name, target, enforcement, include/exclude, rule types, `update_allows_fetch_and_merge`, bypass actor type/ID/mode or array order independent-equivalence is not an allowed reason to ignore a real difference.
+- Ruleset response differs from the approved payload: wrong name, target, enforcement, include/exclude, rule types, `pull_request` parameters, a residual RS-1 `update` rule, wrong `update_allows_fetch_and_merge` on RS-4A, bypass actor type/ID/mode or array order independent-equivalence is not an allowed reason to ignore a real difference.
 - Any Agent App/Integration actor appears in `bypass_actors` on any Ruleset, or any bypass exists outside the single designated Human User/RS-4A entry.
 - Any unexpected Ruleset, legacy classic protection, organization-level or enterprise-level applicable rule exists, or exact review pattern does not match both representative forms.
 - `GET /rules/branches` omits an expected active rule type, reports an extra rule, or includes evaluate/disabled rules that were not intended (the endpoint excludes those; do not create them as a shortcut).
@@ -406,7 +438,7 @@ No write test is performed by this task. Read-only checks may be repeated in an 
 |---|---|---|
 | R-01 | `GET /rulesets?includes_parents=true`; inspect IDs/names/targets/enforcement/source | exactly RS-1, RS-3, RS-4A, RS-4B; all active in final state; no RS-2; no unexpected organization/enterprise rules |
 | R-02 | `GET /rulesets/{id}` for all four | fields exactly match §4; RS-1/3/4B bypass `[]`; RS-4A exactly one designated `User` with correct numeric ID and `always`; no `Integration`; conditions/rules exact |
-| R-03 | Combined effective `main` | all four rule types present from expected sources; no missing or extra required rule; main has no bypass |
+| R-03 | Combined effective `main` | `pull_request` present from RS-1; `creation`/`update` present from RS-4A; `deletion` and `non_fast_forward` present; no missing or extra required rule; RS-1 has no `update` type; main has no bypass |
 | R-04 | Effective `review/foo` and `review/foo/bar` | both return only `deletion` and `non_fast_forward`; no `creation`/`update`; both exact names covered |
 | R-05 | Effective `feature/test` | creation, update, deletion, non_fast_forward present from RS-4A/B |
 | R-06 | Branch metadata and classic protection readback | remains as recorded/expected; main protection object no active classic protection; direct endpoint limitation recorded if still 403 |
@@ -433,15 +465,31 @@ All rows require a separately authorized test with a dedicated test authorizatio
 
 Expected result basis: §4.7. The three API surfaces are tested separately. Docs describe Git push with App Contents permission, Git Reference create/update/delete with `force` semantics, and Contents create/update, but do not establish in this plan that all three invoke identical Ruleset enforcement. **Do not infer equivalence from the shared ref; W-A-03/05/06 are [TEST].** [DOC R7/R10/R11]
 
+#### 9.2.1 R1-A main-flow checks (W, separate authorization required)
+
+These rows are the minimum additional tests for the R1-A change. They require a separately authorized, safe test setup. A successful main PR merge would alter the production `main`; do not do it here or in an implementation run without an explicitly approved disposable test environment/rollback plan.
+
+| ID | Identity | Operation / API surface | Expected result | Evidence / cleanup |
+|---|---|---|---|---|
+| W-H-01 | Designated Human User | Open a compliant, mergeable PR from a test branch, merge via GitHub UI | allow without any RS-1 bypass; PR must exist | pre/post `main` SHA, PR number, merge commit and Ruleset snapshot. **RS-1 uses no bypass**; the PR satisfies the `pull_request` rule. The merge uses the designated Human’s existing **RS-4A `always` exception**. Verify the **corresponding RS-4A bypass record and actor identity**; do not misclassify that legitimate RS-4A record as an RS-1 bypass. **RS-4B has no bypass.** Use an isolated test environment and the approved cleanup. |
+| W-H-02 | Designated Human User | `PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge` on that PR | **UNKNOWN → design expectation allow; must test** | HTTP status/response `merged:true`/sha, pre/post main SHA; do not call this verified before test |
+| W-H-03 | Designated Human User | Direct Git Push / direct ref update of `main` | deny (RS-1 `pull_request`; no RS-1 bypass) | 403/422 or Ruleset message; main SHA unchanged; no retry as another identity |
+| W-A-10 | Agent App, no bypass | Merge a main PR (GitHub UI/`PUT .../pulls/{n}/merge`/async merge API) | deny — merging updates main; RS-4A `update` has no Agent bypass | response, main SHA unchanged; do not add a bypass to force success |
+| W-H-04 | Designated Human User | Delete or force/non-fast-forward `main` | deny (`deletion`/`non_fast_forward`; no Human bypass in RS-1/RS-4B) | main SHA unchanged; response/error |
+
+- For W-H-02, the synchronous Merge API schema exposes no `bypass_rules` parameter. The asynchronous merge endpoint exposes `bypass_rules` (default `false`), but R1-A uses **no** bypass, so success must be established from the actual PR constraints, not by assuming either endpoint grants one. Both actual outcomes remain [TEST].
+- The Agent can prepare the review branch and PR candidate only within existing Task Authorization/Candidate Approval. D-04 grants no `Pull requests: write`; therefore creating the PR object via API by the Agent is **not authorized** by this plan. The designated Human can open the PR from the Agent’s branch. See §4.8 item 5.
+
 ### 9.3 Identity and cleanup/rollback requirements
 
-| Identity | Review create / fast-forward | Review delete / force | Non-Review create / update | Non-Review delete / force | Main update / delete / force |
-|---|---|---|---|---|---|
-| **Agent App** — Integration, no bypass | allow under ordinary Contents:write | deny | deny | deny | deny |
-| **Designated Human User** — only RS-4A `always` bypass | allow via ordinary write (no bypass for RS-3) | deny | allow only via RS-4A’s creation/update exception | deny (RS-4B has no bypass) | deny (RS-1 has no bypass) |
-| **Other write collaborator**, if one exists and is not the designated User | allow under ordinary write (this is the GH-F10 consequence) | deny | deny | deny | deny |
+| Identity | Review create / fast-forward | Review delete / force | Non-Review create / update | Non-Review delete / force | Main compliant PR merge | Main direct Push / delete / force |
+|---|---|---|---|---|---|---|
+| **Agent App** — Integration, no bypass | allow under ordinary Contents:write | deny | deny | deny | **deny** — RS-4A `update` gives Agent no bypass | deny |
+| **Designated Human User** — only RS-4A `always` bypass | allow via ordinary write (no bypass for RS-3) | deny | allow only via RS-4A’s creation/update exception | deny (RS-4B has no bypass) | **allow** — RS-1 `pull_request`; uses the existing RS-4A main update exception, not a new bypass; [TEST] | deny (RS-1 `pull_request`; no RS-1 bypass) |
+| **Other write collaborator**, if one exists and is not the designated User | allow under ordinary write (this is the GH-F10 consequence) | deny | deny | deny | deny — RS-4A `update` blocks and they have no bypass | deny |
 
 - These are expected outcomes to test only if safely authorized. A different repo admin who is not in the RS-4A User entry gets no automatic bypass; owner/admin status is not an entry. [DOC R1/R3][DEC D-02]
+- The designated Human’s PR merge is not a bypass: it uses the new RS-1 `pull_request` rule plus the existing RS-4A `always` User exception for the main ref update. The Agent has no such exception and cannot merge main; Agent may prepare a review branch/PR candidate but D-04 does not include `Pull requests: write`, so PR object creation by the Agent is not authorized.
 - **Cleanup:** negative tests should leave refs unchanged; verify and record. Successful test creation/update cannot be deleted by the Agent because RS-3/4B deny it. Cleanup must be a separately authorized Human-admin step (it may require a time-bounded, snapshotted Ruleset adjustment such as a test-only rule; that change itself needs the same stop/rollback controls). Never use the Agent to force/delete and never alter production branches under test authority.
 - **Unexpected success recovery:** if any deny test succeeds, stop all testing. Capture pre/post SHAs; do not continue. Restore by an authorized Human-admin procedure from the snapshot; for main, confirm the pre-test SHA and restore according to the approved emergency plan. Do not write a force push as a follow-up under the Agent identity.
 - **No write test is authorized now.** Read-only R checks are not a substitute for the W matrix; W results remain unverified.
@@ -457,12 +505,14 @@ Expected result basis: §4.7. The three API surfaces are tested separately. Docs
 
 - Rules are explicitly described by the API; multiple matching Rulesets aggregate with no priority and most restrictive result; Rulesets and classic branch protection both apply. [R1/R4/R5]
 - Restrict creations/updates/deletions and Block force pushes have the meanings transcribed in §4; bypass actors/modes and enforcement enum are explicit API fields. [R2/R4]
+- “Require a pull request before merging” is a distinct `pull_request` rule: it requires all changes to the target branch to be associated with a pull request; the PR must be opened but need not be approved. Required approval-count and other `pull_request` parameters are explicit API fields. [R2/R4]
 - Git Data/References and Contents endpoints have their documented permissions and schemas; installation tokens expire after one hour and can be repository/permission-scoped, not branch-scoped. [R6–R11]
 - Effective-rules endpoint returns all active rules at all levels for branch names that need not exist; it excludes disabled/evaluate. [R4]
 
 ### Unresolved technical questions / preflight limitations
 
 - **GH-F09:** exact path-to-operation binding, atomic rename unit, multi-path/multi-operation validation and unauthorized-combination prevention remain unresolved and are an implementation prerequisite for the relevant Publisher checks.
+- **RS-1 R1-A remains [TEST]:** official text supports the `pull_request` gate and the absence of any bypass, but it does not explicitly settle (a) whether a non-PR direct push is rejected by `pull_request`, (b) whether a designated Human’s compliant PR merge succeeds through the UI, or (c) whether the synchronous GitHub Merge API succeeds. These are the §9.2.1 W-H-01/W-H-02/W-H-03 checks. The ChatGPT-identified P1 cannot be closed until the plan owner and/or real GitHub verification confirms these outcomes.
 - GitHub server acceptance of the `refs/heads/review/**/*` matcher for both forms is [TEST]; local Ruby result is not server proof.
 - GitHub Ruleset enforcement across Git Push, Git Data/References and Contents API is [TEST]; docs do not guarantee identical treatment for all three paths in this plan.
 - App `Contents: write` is repo-scoped; no branch-scoped permission exists in the documented model. The “review namespace writable by any repository writer” consequence is accepted/ must be addressed separately, not hidden.
@@ -477,7 +527,7 @@ Expected result basis: §4.7. The three API surfaces are tested separately. Docs
 - Separate Human/admin authorization for the staged Ruleset configuration in §8 (Requires Administration write; not the App identity). This planning task does **not** grant it.
 - Resolve/accept the review-namespace writer risk, the direct-read 403 limitations and any future collaborator/team/invitation boundary before execution.
 - Resolve the D-05 concrete policy values and GH-F09 before implementing the Publisher path/operation enforcement; separately authorize GitHub App creation, installation, credential/key work and Publisher implementation.
-- Only after all of the above may a separately authorized verification plan execute §9.2/§9.3 write tests. Until then: **NOT READY FOR IMPLEMENTATION**; this plan is ready for independent review.
+- Only after all of the above may a separately authorized verification plan execute §9.2/§9.3 write tests. RS-1 R1-A requires at minimum W-H-01 (Human PR merge), W-H-02 (Merge API), W-H-03 (Human direct push denied) and W-A-10 (Agent PR merge denied) before the P1 can be closed. Until then: **NOT READY FOR IMPLEMENTATION**; this plan is ready for independent review.
 
 ## 11. What this plan deliberately does not do
 
@@ -501,5 +551,7 @@ All sources accessed 2026-12-16.
 - **[R12]** GitHub Docs — [Pushing commits to a remote repository](https://docs.github.com/en/get-started/using-git/pushing-commits-to-a-remote-repository): Git push workflow.
 - **[R13]** GitHub Docs — [Create an installation access token for an app](https://docs.github.com/en/rest/apps/apps#create-an-installation-access-token-for-an-app): installation-token request endpoint and response scope.
 - **[R14]** Ruby Documentation — [File#fnmatch](https://ruby-doc.org/core-2.5.1/File.html#method-c-fnmatch): syntax reference imported by GitHub's official ruleset documentation.
+- **[R15]** GitHub Docs — [REST API endpoints for pull requests](https://docs.github.com/en/rest/pulls/pulls): **Create a pull request** (`POST /repos/{owner}/{repo}/pulls`) requires the repository permission `Pull requests: write`; **Merge a pull request** (`PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge`) requires `Contents: write`; the async merge endpoint includes `bypass_rules` (default false).
+- **[R16]** GitHub Community discussions [#113172](https://github.com/orgs/community/discussions/113172) and [#150269](https://github.com/orgs/community/discussions/150269): field reports that a Ruleset `Restrict updates` rule blocked ordinary PR merges and that bypass-list behavior was not as users expected. Non-normative corroboration only; project the expected result with §9.2.1.
 
-**End of implementation-plan candidate. Review only. No GitHub configuration is authorized or performed.**
+**End of implementation-plan candidate — RS-1 R1-A revision. Review only. No GitHub configuration is authorized or performed.**
