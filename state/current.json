@@ -1,0 +1,195 @@
+{
+  "schema_version": "1.0",
+  "as_of": "2026-12-17T00:19:58+08:00",
+  "project": {
+    "name": "AI Development Workflow Lab",
+    "repository": "liguanglong11/ai-dev-workflow-lab",
+    "default_branch": "main",
+    "recorded_main_head": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+    "recorded_main_tree": "6311bb44cb654af28c5f719c81bc3a51b1c3b334",
+    "repository_role": "Isolated workflow experiment",
+    "formal_product_ownership": "None"
+  },
+  "current_phase": "MVP-06 — Current-State Ledger + Read-only Status Digest — implementation candidate; pending independent review",
+  "objective": "Maintain one reviewed, machine-readable snapshot of AI-DOS current state and expose a read-only digest that compares recorded state with live GitHub refs.",
+  "completed_milestones": [
+    {
+      "id": "W1-08",
+      "status": "CLOSED",
+      "closure_authority": "Human formal closure decision — APPROVED",
+      "closure_record_review_status": "AWAITING INDEPENDENT REVIEW",
+      "summary": "W1-08 is formally CLOSED; the closure record itself remains AWAITING INDEPENDENT REVIEW. W2 remains NOT AUTHORIZED.",
+      "evidence_refs": ["EV-W1-CLOSURE"]
+    },
+    {
+      "id": "MVP-01",
+      "status": "DELIVERED_NOT_MERGED",
+      "summary": "Read-only delivery evidence verifier delivered on its review branch; 15 unit tests passed; this delivery is not in main.",
+      "evidence_refs": ["EV-MVP-01", "EV-MVP-01-TESTS"]
+    },
+    {
+      "id": "MVP-02",
+      "status": "COMPLETED",
+      "summary": "Verified the MVP-01 fixed commit: fixed-commit integrity, branch head, unchanged main ref and overall verdict were all PASS.",
+      "evidence_refs": ["EV-MVP-02-05"]
+    },
+    {
+      "id": "MVP-03",
+      "status": "COMPLETED",
+      "summary": "Verified the historical implementation-plan commit afa4265 against its expected parent and single modified file; all checks PASS.",
+      "evidence_refs": ["EV-MVP-02-05"]
+    },
+    {
+      "id": "MVP-04",
+      "status": "COMPLETED_EXTERNAL_CASE",
+      "scope": "external_validation_case_not_ai_dos_delivery",
+      "summary": "AIPM HD-02-O5 P1 review evidence and acceptance case; external validation only, not an AI-DOS main-project delivery.",
+      "evidence_refs": ["EV-MVP-02-05"]
+    },
+    {
+      "id": "MVP-05",
+      "status": "COMPLETED",
+      "summary": "Independently verified the aipm-artifacts branch at 58789a9: 18 commits and 18 files, all PASS; no new AI-DOS delivery was created.",
+      "evidence_refs": ["EV-MVP-02-05"]
+    }
+  ],
+  "current_status": {
+    "state": "MVP_06_REVIEW_CANDIDATE_PENDING_INDEPENDENT_REVIEW",
+    "summary": "This ledger and its read-only digest CLI are an implementation candidate on an independent review branch. They have not been independently reviewed or accepted and are not adopted into main. MVP-01 remains branch-only.",
+    "main_contains_mvp01": false,
+    "main_contains_mvp06": false,
+    "main_project_state_stale": true,
+    "w1_08_closed": true,
+    "w1_08_closure_record_review_status": "AWAITING INDEPENDENT REVIEW",
+    "w2_status": "NOT_STARTED / NOT_AUTHORIZED"
+  },
+  "next_action": "ChatGPT: independently review the fixed MVP-06 candidate; then await Human acceptance. Do not merge, extend authorization or start another implementation from this ledger without a separate Human authorization.",
+  "authorization": {
+    "note": "This ledger records existing Human authorization only; the JSON does not create or enlarge authority. Harness cannot self-authorize. An entry without a verifiable source and reference must not be marked allowed. Forbidden actions remain forbidden after any ledger update.",
+    "entries": [
+      {
+        "matter": "Implement AI-DOS MVP-06 — Current-State Ledger + Read-only Status Digest",
+        "source": "Human message in the current conversation",
+        "reference": "2026-12-17 (Asia/Shanghai): AI-DOS MVP-06 — Current-State Ledger + Read-only Status Digest, sections 1–7",
+        "scope": "Only add state/current.json, tools/status_digest.py and tests/test_status_digest.py on an independent review branch based on main 8cbc46f; standard library only; no PR, merge, tag, main or other file changes; then stop for review.",
+        "status": "AUTHORIZED",
+        "allowed": true
+      }
+    ]
+  },
+  "forbidden_actions": [
+    "Modify main or modify/delete any existing file, including PROJECT_STATE.md, README.md, tools/verify_delivery.py and tests/test_verify_delivery.py.",
+    "Add any file other than state/current.json, tools/status_digest.py and tests/test_status_digest.py, or add third-party dependencies.",
+    "Create a PR, merge, tag, force-push or perform any GitHub write; modify Rulesets, permissions, App, Publisher or credentials.",
+    "Write back or automatically update this ledger; auto-authorize; or perform any GitHub write from the digest CLI.",
+    "Expand this authorization, start W2 or A1.2, or add a UI, database, Issue Tracker, GitHub Actions or another service.",
+    "Present branch-only deliveries as included in main or present a record in this ledger as granting authority."
+  ],
+  "open_items": [
+    {
+      "id": "W1-08-CLOSURE-RECORD-REVIEW",
+      "status": "OPEN",
+      "summary": "The Human-approved W1-08 closure record remains AWAITING INDEPENDENT REVIEW; W1-08 closure does not mean the closure record was independently reviewed."
+    },
+    {
+      "id": "W2",
+      "status": "NOT_STARTED",
+      "authorization": "NOT_AUTHORIZED",
+      "summary": "W2 remains NOT STARTED / NOT AUTHORIZED; W1-08 closure and this ledger grant no W2 permission."
+    },
+    {
+      "id": "MAIN-BASELINE",
+      "status": "OPEN",
+      "summary": "main still contains the 0.4.0-draft W1-04 snapshot. This ledger is not adopted into main and MVP-01 is not included in main."
+    },
+    {
+      "id": "MVP-06-REVIEW",
+      "status": "PENDING",
+      "summary": "This MVP-06 ledger and CLI candidate await ChatGPT independent review and then Human final acceptance."
+    }
+  ],
+  "latest_delivery": {
+    "id": "MVP-01",
+    "repository": "liguanglong11/ai-dev-workflow-lab",
+    "branch": "review/ai-dos-mvp-01-delivery-verifier",
+    "commit": "1a6bf31ca9c2c1300622e97683723f351e1bd0ef",
+    "parent": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+    "tree": "3bbee84b7850073e592e03af7c8add3611c406b7",
+    "merged_to_main": false,
+    "files": [
+      {
+        "path": "tools/verify_delivery.py",
+        "status": "added",
+        "lines": 408,
+        "bytes": 16937,
+        "sha256": "f9019cbb3e33248a11d1047442adf9dfc9f4fe5bde56cbdd62e23054481fb4b4"
+      },
+      {
+        "path": "tests/test_verify_delivery.py",
+        "status": "added",
+        "lines": 186,
+        "bytes": 7623,
+        "sha256": "f87db97ef7a204e867f8422ea22787a50a36f1ef6771d036ba6a151e5195e6c6"
+      }
+    ],
+    "unit_tests": {
+      "command": "python3 -m unittest discover -s tests -p 'test_verify_delivery.py'",
+      "passed": 15,
+      "status": "PASS",
+      "evidence_ref": "EV-MVP-01-TESTS"
+    }
+  },
+  "evidence": [
+    {
+      "id": "EV-MAIN-8CBC",
+      "type": "git_commit",
+      "repository": "liguanglong11/ai-dev-workflow-lab",
+      "commit": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+      "tree": "6311bb44cb654af28c5f719c81bc3a51b1c3b334",
+      "files": ["README.md", "PROJECT_STATE.md"],
+      "statement": "main HEAD used for this 2026-12-17 snapshot; it is the stale W1-04 baseline and does not include MVP-01."
+    },
+    {
+      "id": "EV-MVP-01",
+      "type": "git_commit",
+      "repository": "liguanglong11/ai-dev-workflow-lab",
+      "branch": "review/ai-dos-mvp-01-delivery-verifier",
+      "commit": "1a6bf31ca9c2c1300622e97683723f351e1bd0ef",
+      "parent": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+      "tree": "3bbee84b7850073e592e03af7c8add3611c406b7",
+      "statement": "MVP-01 delivery commit; one commit ahead of main and not merged into main."
+    },
+    {
+      "id": "EV-MVP-01-TESTS",
+      "type": "reported_test_result",
+      "commit": "1a6bf31ca9c2c1300622e97683723f351e1bd0ef",
+      "test_file": "tests/test_verify_delivery.py",
+      "passed": 15,
+      "result": "PASS",
+      "statement": "MVP-01 verifier has 15 passing unit tests; the result is recorded from the 2026-12-16 validation runs and is not a repository-resident test log."
+    },
+    {
+      "id": "EV-W1-CLOSURE",
+      "type": "document",
+      "repository": "liguanglong11/ai-dev-workflow-lab",
+      "commit": "9ff191dd4819c81e351c3bcac818b5fe372b7c81",
+      "path": "reviews/W1-08/FINAL-CLOSURE/AI-DOS-W1-08-FINAL-CLOSURE-RECORD.md",
+      "lines": [6, 8, 54],
+      "statement": "W1-08 CLOSED; Human formal closure decision APPROVED; closure record review status AWAITING INDEPENDENT REVIEW; W2 remains NOT AUTHORIZED."
+    },
+    {
+      "id": "EV-W2-PREFLIGHT",
+      "type": "document",
+      "repository": "liguanglong11/ai-dev-workflow-lab",
+      "commit": "53f18c26d94123b964d40b9c17aa6135dc52c730",
+      "path": "reviews/W2/PREFLIGHT/AI-DOS-W2-PREFLIGHT-ASSESSMENT.md",
+      "lines": [5, 6],
+      "statement": "Recommendation NOT READY — PREREQUISITES REQUIRED; W2 NOT STARTED / NOT AUTHORIZED."
+    },
+    {
+      "id": "EV-MVP-02-05",
+      "type": "conversation_report",
+      "statement": "MVP-02, MVP-03 and MVP-05 independent verification results: PASS. MVP-04 is an external AIPM validation case, not an AI-DOS main-project delivery. No per-MVP report file is present in AI-DOS branch tips."
+    }
+  ]
+}
