@@ -280,7 +280,7 @@ test('invalid state history (e.g. skipped state) fails closed', () => {
   assert.ok(v.errors.some((e) => e.includes('before HARNESS_REPORTED')))
 })
 
-async function startFakeGitHub({ corruptPath = null } = {}) {
+async function startFakeGitHub({ corruptPath = null, requireAuth = false } = {}) {
   const st = { blobs: new Map(), files: new Map(), requests: [], corruptPath }
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1')
@@ -289,6 +289,8 @@ async function startFakeGitHub({ corruptPath = null } = {}) {
     const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null
     const json = (status, value) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(value)) }
     const p = decodeURIComponent(url.pathname)
+    st.requests.push({ method: req.method, path: p, authorization: req.headers.authorization ?? null })
+    if (requireAuth && !req.headers.authorization) return json(401, { message: 'Requires authentication' })
     if (req.method === 'GET' && p === '/repos/o/demo/git/ref/heads/handoff') return json(404, { message: 'Not Found' })
     if (req.method === 'GET' && p === '/repos/o/demo/git/ref/heads/main') return json(200, { object: { sha: 'basecommit' } })
     if (req.method === 'GET' && p === '/repos/o/demo/git/commits/basecommit') return json(200, { sha: 'basecommit', tree: { sha: 'tree0' } })
@@ -339,4 +341,27 @@ test('publishRound fails closed if any uploaded file does not read back byte-ide
     await assert.rejects(() => publishRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-5', apiBase: fake.apiBase, tokenInfo: { token: 't' } }), /PUBLISH_VERIFY_FAILED/)
     assert.equal(latestRound(cwd).status_history.length, 0)
   } finally { await new Promise((r) => fake.server.close(r)) }
+})
+
+
+test('publishRound uses the resolved GitHub token for all-file readback when tokenInfo is omitted', async () => {
+  const { cwd, base, head } = demoMemory()
+  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-6', commit: head, base, question: 'q' })
+  const fake = await startFakeGitHub({ requireAuth: true })
+  const oldToken = process.env.GITHUB_TOKEN
+  const oldApi = process.env.WORKBENCH_GITHUB_API_BASE
+  process.env.GITHUB_TOKEN = 't'
+  process.env.WORKBENCH_GITHUB_API_BASE = fake.apiBase
+  try {
+    const res = await publishRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-6' })
+    assert.equal(res.ok, true)
+    assert.ok(res.files_verified > 0)
+    const gets = fake.st.requests.filter((r) => r.method === 'GET' && r.path.includes('/contents/'))
+    assert.ok(gets.length > 0)
+    assert.ok(gets.every((r) => r.authorization === 'Bearer t'))
+  } finally {
+    if (oldToken === undefined) delete process.env.GITHUB_TOKEN; else process.env.GITHUB_TOKEN = oldToken
+    if (oldApi === undefined) delete process.env.WORKBENCH_GITHUB_API_BASE; else process.env.WORKBENCH_GITHUB_API_BASE = oldApi
+    await new Promise((r) => fake.server.close(r))
+  }
 })

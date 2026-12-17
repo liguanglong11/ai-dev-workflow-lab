@@ -144,16 +144,21 @@ export async function publishRound({ cwd, project, round = null, dryRun = false,
     return { ...planResult, round: record.round, deliveryCommit: record.commit }
   }
 
+  // Resolve the same credentials/API base used by publishHandoff up front, so
+  // the all-file readback never falls back to unauthenticated anonymous API
+  // calls (which can hit GitHub's 60/hour quota and produce false failures).
+  const tokenInfo = rest.tokenInfo ?? requireGitHubToken()
+  const apiBase = rest.apiBase ?? apiBaseOf()
   // Snapshot exactly what will be uploaded: publishHandoff updates latest.json /
   // review-request.txt / publication.json after the commit, so reading again below
   // would compare against post-publication local bytes.
   const files = collectHandoffFiles(cwd)
-  const legacy = await publishHandoff({ cwd, project, round: record.round, now, ...rest })
+  const legacy = await publishHandoff({ cwd, project, round: record.round, now, ...rest, apiBase, tokenInfo })
   const failures = []
   for (const file of files) {
     const ok = await verifyPublishedFile({
-      apiBase: rest.apiBase,
-      token: rest.tokenInfo?.token,
+      apiBase,
+      token: tokenInfo.token,
       repo: project.repo,
       path: file.path,
       ref: legacy.commit,
