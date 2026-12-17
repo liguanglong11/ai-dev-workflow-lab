@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "round": "AI-DOS-20261217-09",
+  "project_id": "project-workbench",
+  "commit": "d44a01a49ff4d28b4b710fc60a0929048f505774",
+  "base_commit": "3da692e3d6f2e0a6afa3732ba681216fd512cab8",
+  "generated_at": "2026-12-17T12:33:26.684Z",
+  "entries": [
+    {
+      "id": "EV-001",
+      "kind": "diff",
+      "title": "git diff 3da692e3d6f2e0a6afa3732ba681216fd512cab8..d44a01a49ff4d28b4b710fc60a0929048f505774",
+      "file": "handoff/rounds/AI-DOS-20261217-09/evidence/diff.patch",
+      "bytes": 42134,
+      "lines": 592,
+      "sha256": "7f899e267de923e618b818b9df5b421efad6cb5ae2741021f091e91ad578bfce"
+    },
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/AI-DOS-20261217-09/evidence/git-log.txt",
+      "bytes": 75,
+      "lines": 1,
+      "sha256": "a458248a3eac3e91472be8ff474d9ee44273f9a4229e1a132f1794526facce9f"
+    },
+    {
+      "id": "EV-003",
+      "kind": "file",
+      "title": "plugins/project-workbench/README.md",
+      "path": "plugins/project-workbench/README.md",
+      "commit": "d44a01a49ff4d28b4b710fc60a0929048f505774",
+      "bytes": 8870,
+      "lines": 86,
+      "sha256": "5559d44650fd28fe1724216f59e374997fa9281d52dc55200850107d840ab275"
+    },
+    {
+      "id": "EV-004",
+      "kind": "file",
+      "title": "plugins/project-workbench/index.js",
+      "path": "plugins/project-workbench/index.js",
+      "commit": "d44a01a49ff4d28b4b710fc60a0929048f505774",
+      "bytes": 45450,
+      "lines": 933,
+      "sha256": "d24e68317e706def3a52a1a8b0be620412a7ffa5113ecaec32dee5ba449ccd07"
+    },
+    {
+      "id": "EV-005",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/handoff.js",
+      "path": "plugins/project-workbench/lib/handoff.js",
+      "commit": "d44a01a49ff4d28b4b710fc60a0929048f505774",
+      "bytes": 13946,
+      "lines": 363,
+      "sha256": "4f12b972f276a8015b63b10b1078e4b11baf852a9c1515454f255acfc2c9b7b1"
+    },
+    {
+      "id": "EV-006",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/memory.js",
+      "path": "plugins/project-workbench/lib/memory.js",
+      "commit": "d44a01a49ff4d28b4b710fc60a0929048f505774",
+      "bytes": 19787,
+      "lines": 406,
+      "sha256": "2ca256514f792e68aa6b056651fb514cce1c50c79f514c36f136c0d71e6046a9"
+    },
+    {
+      "id": "EV-007",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/reports.js",
+      "path": "plugins/project-workbench/lib/reports.js",
+      "commit": "d44a01a49ff4d28b4b710fc60a0929048f505774",
+      "bytes": 21832,
+      "lines": 459,
+      "sha256": "63421ea2a87c4f7f0aac65f0c557f0105d78a70484af62a65d5261c75ca3958f"
+    },
+    {
+      "id": "EV-008",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/rounds.js",
+      "path": "plugins/project-workbench/lib/rounds.js",
+      "commit": "d44a01a49ff4d28b4b710fc60a0929048f505774",
+      "bytes": 21814,
+      "lines": 408,
+      "sha256": "9c119788fcb1f136b8719e12cd49f8b5911f36aa01b705a99f3f7687598bc94c"
+    },
+    {
+      "id": "EV-009",
+      "kind": "file",
+      "title": "plugins/project-workbench/test/memory.test.mjs",
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "commit": "d44a01a49ff4d28b4b710fc60a0929048f505774",
+      "bytes": 37681,
+      "lines": 612,
+      "sha256": "fd4f05d7c67a0c6bf4bbad07e52b1b68051f4a3b0900d5622f0d55739584dcd8"
+    },
+    {
+      "id": "EV-010",
+      "kind": "file",
+      "title": "plugins/project-workbench/test/workbench.test.mjs",
+      "path": "plugins/project-workbench/test/workbench.test.mjs",
+      "commit": "d44a01a49ff4d28b4b710fc60a0929048f505774",
+      "bytes": 11635,
+      "lines": 282,
+      "sha256": "f234efa3b3a2fb6ddce4c36132e39037896412e379bce9fd966bed479deed70e"
+    },
+    {
+      "id": "EV-011",
+      "kind": "file",
+      "title": "state/current.json",
+      "path": "state/current.json",
+      "commit": "d44a01a49ff4d28b4b710fc60a0929048f505774",
+      "bytes": 4114,
+      "lines": 109,
+      "sha256": "40e94835fd965b782d2f338614a6271b33b214b1e87e60dea108f6e3b035274e"
+    },
+    {
+      "id": "EV-012",
+      "kind": "file",
+      "title": "state/findings.jsonl",
+      "path": "state/findings.jsonl",
+      "commit": "d44a01a49ff4d28b4b710fc60a0929048f505774",
+      "bytes": 7467,
+      "lines": 5,
+      "sha256": "9b276a0984d99596d7e075d330f98248a59849506c2c2542666d76711ee2ec80"
+    },
+    {
+      "id": "EV-013",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/AI-DOS-20261217-09/evidence/checks.txt",
+      "bytes": 362,
+      "lines": 1,
+      "sha256": "81aae870a54e5468008fc88cf75f3c4d7863a64ccc3998cc60b961cbab0f652f"
+    },
+    {
+      "id": "EV-ROUND09-CONTEXT",
+      "kind": "text",
+      "title": "Round 09 F-01 contextRevision implementation and tests",
+      "file": "handoff/rounds/AI-DOS-20261217-09/evidence/EV-ROUND09-CONTEXT.txt",
+      "bytes": 583,
+      "lines": 1,
+      "sha256": "f854329902458c8016f989b75913de9ef689fcb0acf2abb08ab44b8cc30218ec",
+      "note": ""
+    },
+    {
+      "id": "EV-ROUND09-SERIAL-REVIEW",
+      "kind": "text",
+      "title": "Round 09 F-02 serial review and reviewer boundary",
+      "file": "handoff/rounds/AI-DOS-20261217-09/evidence/EV-ROUND09-SERIAL-REVIEW.txt",
+      "bytes": 475,
+      "lines": 1,
+      "sha256": "ed73099c7a8709cd5ac333a4de8333010596f8b35679997357334ec6118cd123",
+      "note": ""
+    },
+    {
+      "id": "EV-ROUND09-LINKS",
+      "kind": "text",
+      "title": "Round 09 F-03 links, active findings and change scope",
+      "file": "handoff/rounds/AI-DOS-20261217-09/evidence/EV-ROUND09-LINKS.txt",
+      "bytes": 641,
+      "lines": 1,
+      "sha256": "1babbd9114304ff0af8c5c6361a210b01f730cf958cc16ea3487ea3b01e0023a",
+      "note": ""
+    },
+    {
+      "id": "EV-ROUND09-CHECKS",
+      "kind": "text",
+      "title": "Round 09 tests, scope, and validation limitation",
+      "file": "handoff/rounds/AI-DOS-20261217-09/evidence/EV-ROUND09-CHECKS.txt",
+      "bytes": 613,
+      "lines": 1,
+      "sha256": "aad28411638b973baa27687ae77054e846b5d23372d59744c4c8df3ddc0d780f",
+      "note": ""
+    }
+  ]
+}

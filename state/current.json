@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 18,
-  "as_of": "2026-12-17T20:35:00+08:00",
-  "updated_at": "2026-12-17T12:26:46.502Z",
+  "revision": 19,
+  "as_of": "2026-12-17T20:36:00+08:00",
+  "updated_at": "2026-12-17T12:36:36.504Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,9 +48,9 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "Round 09 fixes implemented (Human authorized): contextRevision now covers rounds/findings; new round records record deterministic context_revision (self field excluded); review receive documents single-Harness-writer serialization and accepts optional descriptive reviewer; L2 has Active findings; handoff page links L1/L2/L3 with SHA-256; scope distinguishes this Round's files from cumulative base→commit delta and assessment report-only mode; review severity parsing recognizes following `Severity:` lines. 30/30 tests.",
+  "technical_state": "Round 09 is HARNESS_REPORTED: fixes PW-20261217-01 F-01/F-02/F-03 — contextRevision includes rounds/findings and round.context_revision is stored; review intake serialized-single-Harness-writer rule + optional descriptive reviewer; handoff L1/L2/L3 links with SHA-256, L2 Active findings, cumulative vs Round changes vs assessment distinction; 30/30 tests. Publication b55a00c77f46f4e64a7c1dc0c299df3ccd28ef9e, 112/112 files verified.",
   "plan_changes": [
-    "Round 09: fix PW-20261217-01 F-01/F-02/F-03 plus required context/handoff review semantics; no plan scope change."
+    "Round 09: fix PW-20261217-01 F-01/F-02/F-03; no plan scope change."
   ],
   "risks": [
     {
@@ -94,15 +94,14 @@
   "open_decision_ids": [
     "D-0002"
   ],
-  "next_action": "Build/publish Round 09 for independent ChatGPT review; do not merge main.",
+  "next_action": "Await ChatGPT independent review of Round 09; do not merge main.",
   "last_change": {
-    "at": "2026-12-17T12:26:46.502Z",
+    "at": "2026-12-17T12:36:36.504Z",
     "by": "agent",
-    "source": "Human implementation authorization after ChatGPT PASS_WITH_FINDINGS review PW-20261217-01; fixes F-01/F-02/F-03",
+    "source": "workbench_handoff_publish verified 112/112 handoff files and recorded HARNESS_REPORTED for AI-DOS-20261217-09",
     "evidence_refs": [
-      "review:PW-20261217-01:R-01",
-      "EV-ROUND09-CONTEXT",
-      "EV-ROUND09-LINKS"
+      "publication:b55a00c77f46f4e64a7c1dc0c299df3ccd28ef9e",
+      "EV-ROUND09-CHECKS"
     ]
   },
   "next_node": "Await next explicit Human-authorised task"
