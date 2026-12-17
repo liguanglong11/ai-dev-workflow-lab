@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "项目交接台",
+    "description": "多项目的 GitHub 固定版本交接。使用 workbench_project_add、workbench_project_new、workbench_handoff_build、workbench_handoff_publish 和 workbench_handoff_receive，或 /workbench 命令。只发布到专用 handoff 分支，GitHub 写入默认自动允许（config askBeforeWrite:true 可恢复确认）；发布或建仓需要 GitHub token，会读取本地 Git 数据和工作区文件。关闭插件会移除工具和命令，已经生成的文件不会删除。"
+  }
+}

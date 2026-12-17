@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "captured_at": "2026-12-17T17:30:00+08:00",
+  "source_path": "/Users/wang/Downloads/AI-DOS/plugins/project-workbench",
+  "package": "@local/project-workbench",
+  "version": "0.1.0",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 3866,
+      "sha256": "019f74a86d5e1766a157e606be3a4664c09b258a65678690460ddf4a50efe839"
+    },
+    {
+      "path": "client.js",
+      "bytes": 11274,
+      "sha256": "f65f7a5d65e4b0c0d1d86690074dec2924c59db5df51c37a5675a89fad88566a"
+    },
+    {
+      "path": "cordis.patch.yml",
+      "bytes": 94,
+      "sha256": "cd58f3952768314364da8a600fb8c7a14be7ef2b3c4d75a51b7e4a5ee8f38ea8"
+    },
+    {
+      "path": "icon.svg",
+      "bytes": 594,
+      "sha256": "8ba0f2c0c7ddffe86bc6cae958a661a0fc6af0c897b2ebf84be4b4c5c179881a"
+    },
+    {
+      "path": "index.js",
+      "bytes": 22804,
+      "sha256": "0db74ba8476c941c2e44de02f058859100a0d00e2dff0650a73bff642186afe9"
+    },
+    {
+      "path": "lib/git.js",
+      "bytes": 2798,
+      "sha256": "93981e009e1290e21a099c65f3283ef5fb2d94e87b387ed3cce16e2cf47059af"
+    },
+    {
+      "path": "lib/github.js",
+      "bytes": 9900,
+      "sha256": "75c5f3f45e38d263b28a03f9b355b09ac7cd9ea4ab3687746f1980f1e0c8eab1"
+    },
+    {
+      "path": "lib/handoff.js",
+      "bytes": 12734,
+      "sha256": "4b7984ae1096387bc3bb522e71fe04a3cfb25ef89baa2b1c748493f0426d6465"
+    },
+    {
+      "path": "lib/publish.js",
+      "bytes": 4153,
+      "sha256": "64ee52925bf747e11246c522d740936a3789026b4232721d9c1c38ba0ee43c0e"
+    },
+    {
+      "path": "lib/registry.js",
+      "bytes": 4500,
+      "sha256": "41a5f83e1b124677efbb046aa1d9714a399a604f9c02bac97c1ede7b1d1b8089"
+    },
+    {
+      "path": "lib/util.js",
+      "bytes": 2744,
+      "sha256": "7128d6ac19fedc00e4e439788d01200be042256556261e7e735dcf4aaddff083"
+    },
+    {
+      "path": "locale/en.json",
+      "bytes": 582,
+      "sha256": "6a8fdb59cf82ff1bc42bd6c2a21d2b3d5300cbd0cad49cb0857a81b90f2634db"
+    },
+    {
+      "path": "locale/zh.json",
+      "bytes": 555,
+      "sha256": "52e25951175f02039f348c5c33fcaddcf96f391b049b7398ce336b0fcc9418e8"
+    },
+    {
+      "path": "package.json",
+      "bytes": 705,
+      "sha256": "5236f116b846b745a8d0740e2d898a883c3d5608e4de87f083571f4203e8d1d1"
+    },
+    {
+      "path": "test/workbench.test.mjs",
+      "bytes": 11462,
+      "sha256": "b2abe465e85b040150120ade347b70df49cac0954981e4af5d1f85c3d9b96f23"
+    }
+  ]
+}
