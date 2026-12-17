@@ -125,13 +125,25 @@ function readdirNames(dir) {
   }
 }
 
+function canonicalJson(value) {
+  if (value === null) return 'null'
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`
+  if (typeof value === 'object') {
+    return `{${Object.keys(value)
+      .filter((key) => value[key] !== undefined)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`)
+      .join(',')}}`
+  }
+  return JSON.stringify(value)
+}
+
 export function contextRevision(cwd) {
   const p = statePaths(cwd)
   const parts = []
   for (const file of [p.project, p.plan, p.current]) {
     try {
-      const doc = JSON.parse(readFileSync(file, 'utf8'))
-      parts.push(JSON.stringify(doc))
+      parts.push(canonicalJson(JSON.parse(readFileSync(file, 'utf8'))))
     } catch {
       return null
     }
@@ -140,6 +152,28 @@ export function contextRevision(cwd) {
     parts.push(readFileSync(p.decisions, 'utf8'))
   } catch {
     parts.push('')
+  }
+
+  // A new Round / review / finding must invalidate workbench_context's cache.
+  // Strip context_revision itself so storing this hash on the record is not
+  // self-referential. Old records without the field hash identically.
+  let roundNames = []
+  try { roundNames = readdirSync(p.rounds).filter((name) => name.endsWith('.json')).sort() } catch { /* no rounds yet */ }
+  for (const name of roundNames) {
+    try {
+      const doc = JSON.parse(readFileSync(join(p.rounds, name), 'utf8'))
+      if (doc && typeof doc === 'object' && !Array.isArray(doc)) delete doc.context_revision
+      parts.push(`round:${name}\n${canonicalJson(doc)}`)
+    } catch {
+      return null
+    }
+  }
+  try {
+    const rows = readFileSync(p.findings, 'utf8').split(/\r?\n/).filter((line) => line.trim()).map((line) => JSON.parse(line))
+    parts.push(`findings:\n${rows.map(canonicalJson).join('\n')}`)
+  } catch (error) {
+    if (error?.code !== 'ENOENT') return null
+    parts.push('findings:\n')
   }
   return sha256(parts.join('\n'))
 }

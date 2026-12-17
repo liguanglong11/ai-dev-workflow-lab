@@ -374,7 +374,7 @@ export function apply(ctx, config = {}) {
     defineTool({
       name: 'workbench_handoff_receive',
       description:
-        'Save a ChatGPT review text as PENDING Human confirmation for a round. REQUIRES reviewed_commit equal to the round delivery commit; rejects old commits. Stores raw review text with SHA-256 (never silently overwrites) and appends unique findings, but does NOT set CHATGPT_REVIEWED. A Human must run /workbench confirm-review <round> <review-id>; the agent cannot confirm. Local only.',
+        'Save a ChatGPT review text as PENDING Human confirmation for a round. REQUIRES reviewed_commit equal to the round delivery commit; rejects old commits. Stores raw review text with SHA-256 (never silently overwrites) and appends unique findings, but does NOT set CHATGPT_REVIEWED. A Human must run /workbench confirm-review <round> <review-id>; the agent cannot confirm. Serialize review intake through one Harness writer; do not call concurrently for the same workspace. reviewer is descriptive metadata only, never an identity credential. Local only.',
       parameters: {
         type: 'object',
         properties: {
@@ -382,6 +382,7 @@ export function apply(ctx, config = {}) {
           round: { type: 'string', description: 'Round id; default: latest round' },
           reviewed_commit: { type: 'string', description: 'Delivery commit the review applies to (must equal round commit)' },
           source: { type: 'string', description: 'Review source label; default: ChatGPT review text supplied by Human' },
+          reviewer: { type: 'string', description: 'Optional descriptive reviewer/role label only; NOT an authentication credential and cannot authorize any state transition.' },
           workspace: { type: 'string' },
         },
         required: ['text', 'reviewed_commit'],
@@ -396,6 +397,7 @@ export function apply(ctx, config = {}) {
           const result = receiveRoundReview({
             cwd, round, text: a.text, reviewedCommit: a.reviewed_commit,
             source: a.source || 'ChatGPT review text submitted via workbench_handoff_receive',
+            reviewer: a.reviewer ?? null,
           })
           // keep the latest pointer's small summary field the UI reads
           try {

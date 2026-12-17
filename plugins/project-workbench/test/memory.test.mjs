@@ -11,7 +11,7 @@ import {
   contextRevision, migrateDocument, statePaths, writeJson, MemoryError,
 } from '../lib/memory.js'
 import { validateRounds, receiveRoundReview, confirmRoundReviewByHuman, recordHumanAcceptance, updateFindingStatus, latestRound, verifyHumanCommandInvocation } from '../lib/rounds.js'
-import { buildRound, readRoundReport, readEvidenceIndex, getEvidence, filterEvidenceEntries, searchEvidenceContent } from '../lib/reports.js'
+import { buildRound, readRoundReport, readEvidenceIndex, getEvidence, filterEvidenceEntries, searchEvidenceContent, renderL2 } from '../lib/reports.js'
 import { buildPreflight } from '../lib/preflight.js'
 import { buildInbox } from '../lib/inbox.js'
 import { startReviewRound } from '../lib/round-start.js'
@@ -19,6 +19,7 @@ import { publishRound } from '../lib/publish.js'
 import { verifyPublishedFile } from '../lib/github.js'
 import { addProjects, validateWorkspaceMapping } from '../lib/registry.js'
 import { sha256 } from '../lib/util.js'
+import { apply } from '../index.js'
 
 function git(cwd, args) { return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }).trim() }
 
@@ -486,4 +487,126 @@ test('evidence content search returns bounded snippets and does not expose paylo
   assert.ok(found.hits.some((h) => h.kind === 'checks' && h.line === 1 && h.snippet.includes('SENTINEL_CONTENT_SEARCH')))
   assert.equal(searchEvidenceContent(cwd, 'DEMO-SEARCH', { query: 'does-not-exist-anywhere' }).hits.length, 0)
   assert.throws(() => searchEvidenceContent(cwd, 'DEMO-SEARCH', { query: '  ' }), /query/)
+})
+
+function contextToolFor(cwd) {
+  const tools = new Map()
+  const ctx = {
+    effect(fn) { fn() },
+    on() {},
+    tools: { register(t) { tools.set(t.name, t); return () => {} } },
+    get(name) { if (name === 'commands') return { register() { return () => {} } }; return undefined },
+    workingDirectory: { get() { return cwd } },
+    sessions: {}, agents: {},
+  }
+  apply(ctx, {})
+  return tools
+}
+
+test('context revision covers rounds/findings and refreshes workbench_context', async () => {
+  const { cwd, base, head } = demoMemory()
+  const tools = contextToolFor(cwd)
+  const context = tools.get('workbench_context')
+  const exec = { agent: { id: 'ctx-test', session: { id: 'ctx-test' } } }
+  const before = contextRevision(cwd)
+  const c1 = await context.execute({}, exec)
+  assert.equal(c1.unchanged, false)
+  assert.equal((await context.execute({}, exec)).unchanged, true)
+
+  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-CTX', commit: head, base, question: 'q' })
+  const rec = latestRound(cwd)
+  assert.match(rec.context_revision, /^[0-9a-f]{64}$/)
+  assert.equal(rec.context_revision, contextRevision(cwd))
+  assert.notEqual(contextRevision(cwd), before)
+  assert.equal((await context.execute({}, exec)).unchanged, false)
+
+  // Storing the field must not change the hash (no circular dependency).
+  const tweaked = { ...rec, context_revision: '0'.repeat(64) }
+  const fixed = contextRevision(cwd)
+  writeJson(join(cwd, 'state', 'rounds', 'DEMO-CTX.json'), tweaked)
+  assert.equal(contextRevision(cwd), fixed)
+  writeJson(join(cwd, 'state', 'rounds', 'DEMO-CTX.json'), rec)
+
+  rec.publication = { verified: true, commit: 'handoffcommit', published_at: new Date().toISOString() }
+  rec.status_history = [{ status: 'HARNESS_REPORTED', at: new Date().toISOString(), by: 'test', evidence_refs: ['publication:handoffcommit'] }]
+  writeJson(join(cwd, 'state', 'rounds', 'DEMO-CTX.json'), rec)
+  assert.equal((await context.execute({}, exec)).unchanged, false)
+
+  const beforeFinding = contextRevision(cwd)
+  receiveRoundReview({ cwd, round: 'DEMO-CTX', text: 'Verdict: PASS_WITH_FINDINGS\n- F-01 [P1]: issue', reviewedCommit: head })
+  assert.notEqual(contextRevision(cwd), beforeFinding)
+  assert.equal((await context.execute({}, exec)).unchanged, false)
+  assert.equal(validateRounds(cwd).ok, true)
+
+  const oldStyle = latestRound(cwd)
+  delete oldStyle.context_revision
+  writeJson(join(cwd, 'state', 'rounds', 'DEMO-CTX.json'), oldStyle)
+  assert.equal(validateRounds(cwd).ok, true)
+})
+
+test('sequential review intake preserves both reviews/findings; reviewer labels never authorize Human transitions', () => {
+  const { cwd, base, head } = demoMemory()
+  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-SEQ', commit: head, base, question: 'q' })
+  const rec = latestRound(cwd)
+  rec.publication = { verified: true, commit: 'handoffcommit', published_at: new Date().toISOString() }
+  rec.status_history = [{ status: 'HARNESS_REPORTED', at: new Date().toISOString(), by: 'test', evidence_refs: ['publication:handoffcommit'] }]
+  writeJson(join(cwd, 'state', 'rounds', 'DEMO-SEQ.json'), rec)
+  const first = receiveRoundReview({ cwd, round: 'DEMO-SEQ', text: 'Verdict: PASS_WITH_FINDINGS\n- F-01 [P1]: first issue', reviewedCommit: head, reviewer: 'ChatGPT / product reviewer' })
+  const second = receiveRoundReview({ cwd, round: 'DEMO-SEQ', text: 'Verdict: PASS_WITH_FINDINGS\n- F-01 [P1]: second issue', reviewedCommit: head, reviewer: 'Claude / architecture reviewer' })
+  const after = latestRound(cwd)
+  assert.equal(after.reviews.length, 2)
+  assert.deepEqual(after.reviews.map((r) => r.status), ['pending_human_confirmation', 'pending_human_confirmation'])
+  assert.deepEqual(after.reviews.map((r) => r.reviewer), ['ChatGPT / product reviewer', 'Claude / architecture reviewer'])
+  assert.notEqual(first.findings[0].id, second.findings[0].id)
+  assert.equal(new Set(after.reviews.flatMap((r) => r.finding_ids)).size, 2)
+  assert.equal(after.status_history.at(-1).status, 'HARNESS_REPORTED')
+  assert.equal(validateRounds(cwd).ok, true)
+  assert.throws(() => receiveRoundReview({ cwd, round: 'DEMO-SEQ', text: 'Verdict: PASS', reviewedCommit: head, reviewer: '   ' }), /REVIEWER_INVALID|reviewer/)
+  assert.throws(() => confirmRoundReviewByHuman({ cwd, round: 'DEMO-SEQ', reviewId: first.review.id, source: 'x' }), /HUMAN_COMMAND_REQUIRED|attestation/)
+  assert.throws(() => recordHumanAcceptance({ cwd, round: 'DEMO-SEQ', commit: head, source: 'x' }), /CHATGPT_REVIEWED/)
+})
+
+test('handoff page links reports with hashes and distinguishes round changes from cumulative delta', () => {
+  const { cwd, base, head } = demoMemory()
+  const b = buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-SCOPE', mode: 'assessment', commit: head, base, files: [], question: 'q' })
+  assert.equal(b.ok, true)
+  const rec = latestRound(cwd)
+  assert.equal(rec.mode, 'assessment')
+  assert.equal(rec.changed_files.length, 0)
+  const page = readFileSync(join(cwd, 'handoff', 'rounds', 'DEMO-SCOPE', 'handoff.md'), 'utf8')
+  assert.match(page, /## Report files in this publication/)
+  assert.match(page, /\[L1\.md\]\(\.\/L1\.md\)/)
+  assert.match(page, /\[L2\.md\]\(\.\/L2\.md\)/)
+  assert.match(page, /\[L3\.json\]\(\.\/L3\.json\)/)
+  assert.match(page, new RegExp(rec.report_sha256.L1))
+  assert.match(page, /## This Round's changed files/)
+  assert.match(page, /Cumulative base → commit delta/)
+  assert.match(page, /report-only; no source-code changes/)
+  const manifest = JSON.parse(readFileSync(join(cwd, 'handoff', 'rounds', 'DEMO-SCOPE', 'manifest.json'), 'utf8'))
+  const cumulative = git(cwd, ['diff', '--name-only', `${base}..${head}`]).split('\n').filter(Boolean).length
+  assert.equal(manifest.declared_change_count, 0)
+  assert.equal(manifest.cumulative_change_count, cumulative)
+  assert.deepEqual(manifest.report_sha256, rec.report_sha256)
+  assert.equal(sha256(readFileSync(join(cwd, rec.reports.L1))), rec.report_sha256.L1)
+})
+
+test('L2 Active findings includes active statuses and excludes closed/withdrawn', () => {
+  const l2 = renderL2({
+    project: { id: 'demo', name: 'Demo', repo: 'o/demo' },
+    round: { round: 'DEMO-F', mode: 'delivery', branch: 'b', commit: 'c', base_commit: 'b', created_at: new Date().toISOString() },
+    manifest: { files: [] },
+    delivery: {},
+    question: 'q',
+    findings: [
+      { id: 'F-0001', severity: 'P1', round: 'R-1', status: 'open', summary: 'still open' },
+      { id: 'F-0002', severity: 'P2', round: 'R-2', status: 'addressed', summary: 'addressed but not closed' },
+      { id: 'F-0003', severity: 'P2', round: 'R-3', status: 'closed', summary: 'closed should be hidden' },
+      { id: 'F-0004', severity: 'P2', round: 'R-4', status: 'withdrawn', summary: 'withdrawn should be hidden' },
+    ],
+  })
+  assert.match(l2, /## Active findings/)
+  assert.match(l2, /F-0001/)
+  assert.match(l2, /F-0002/)
+  assert.doesNotMatch(l2, /F-0003/)
+  assert.doesNotMatch(l2, /F-0004/)
 })

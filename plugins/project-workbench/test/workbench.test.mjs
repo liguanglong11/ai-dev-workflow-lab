@@ -124,6 +124,8 @@ test('parseReview handles duplicates and missing verdict', () => {
   const parsed = parseReview('F-01 something\nF-01 again\nF-3 other')
   assert.equal(parsed.verdict, null)
   assert.deepEqual(parsed.findings.map((f) => f.id), ['F-01', 'F-03'])
+  const spaced = parseReview('F-01 — first\n\nSeverity: P1\n\nF-02 — second\n\nSeverity: P2\n')
+  assert.deepEqual(spaced.findings.map((f) => f.severity), ['P1', 'P2'])
 })
 
 async function startFakeGitHub({ defaultBranch = 'main' } = {}) {

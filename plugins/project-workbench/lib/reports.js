@@ -1,7 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import {
+  contextRevision,
   MemoryError,
+  loadFindings,
   loadCurrent,
   loadDecisions,
   loadPlan,
@@ -161,7 +163,7 @@ export function renderL1({ project, plan, current, decisions, round, now = new D
   return lines.join('\n')
 }
 
-export function renderL2({ project, round, manifest, delivery = {}, question = '' }) {
+export function renderL2({ project, round, manifest, delivery = {}, question = '', findings = [] }) {
   const lines = []
   lines.push(`# L2 — Delivery & Review Report — ${round.round}`, '')
   lines.push(`- Project: **${project.name}** (${project.id}) — \`${project.repo}\``)
@@ -196,6 +198,19 @@ export function renderL2({ project, round, manifest, delivery = {}, question = '
   for (const x of delivery.verificationLimits ?? []) lines.push(`- limit: ${md(x)}`)
   if (!(delivery.verificationLimits ?? []).length) lines.push('- No additional verification limit stated.')
   lines.push('')
+  lines.push('## Active findings')
+  lines.push('')
+  const activeFindings = (findings ?? []).filter((f) => !['closed', 'withdrawn'].includes(f.status))
+  if (activeFindings.length === 0) {
+    lines.push('- none')
+  } else {
+    lines.push('| ID | Severity | Source round | Status | Summary |')
+    lines.push('|---|---|---|---|---|')
+    for (const f of activeFindings) {
+      lines.push(`| ${md(f.id ?? '—')} | ${md(f.severity ?? 'unclassified')} | ${md(f.round ?? '—')} | ${md(f.status ?? '—')} | ${md(String(f.summary ?? '—').slice(0, 180))} |`)
+    }
+  }
+  lines.push('')
   lines.push('## Relation to plan, architecture and prior decisions', '')
   lines.push(md(delivery.relation ?? '—'))
   lines.push('')
@@ -214,6 +229,26 @@ export function reportPaths(cwd, slug) {
     L2: `${base}/L2.md`.split('\\').join('/'),
     L3: `${base}/L3.json`.split('\\').join('/'),
   }
+}
+
+function appendReportLinks(cwd, pagePath, reportSha256) {
+  const names = { L1: 'L1.md', L2: 'L2.md', L3: 'L3.json' }
+  const rows = ['L1', 'L2', 'L3']
+    .map((layer) => `| ${layer} | [${names[layer]}](./${names[layer]}) | \`${reportSha256[layer]}\` |`)
+    .join('\n')
+  const block = [
+    '',
+    '## Report files in this publication',
+    '',
+    '| Layer | Report | SHA-256 |',
+    '|---|---|---|',
+    rows,
+    '',
+    'These files are siblings of this page in the same Round directory. The displayed SHA-256 values are the fixed report hashes for this publication; use them to verify the files you read.',
+    '',
+  ].join('\n')
+  const abs = join(cwd, pagePath)
+  writeFileSync(abs, `${readFileSync(abs, 'utf8').trimEnd()}\n${block}`, 'utf8')
 }
 
 /**
@@ -253,7 +288,7 @@ export function buildRound({
 
   const handoff = buildHandoff({
     cwd, project: projectDoc, round, question, commit: c, base: b, files,
-    includeFull: false, includeDiff: false, allowEmpty: mode === 'assessment', checks,
+    includeFull: false, includeDiff: false, allowEmpty: mode === 'assessment', checks, mode,
     now,
   })
   const manifest = JSON.parse(readFileSync(join(cwd, handoff.manifestPath), 'utf8'))
@@ -276,12 +311,21 @@ export function buildRound({
     manifest,
     delivery: { objective, completed, incomplete, implementation, checks, knownIssues, verificationLimits, relation, fileReasons },
     question,
+    findings: loadFindings(cwd),
   })
   const l3 = `${JSON.stringify(evidence, null, 2)}\n`
+  const reportSha256 = { L1: sha256(l1), L2: sha256(l2), L3: sha256(l3) }
 
   writeFileSync(join(cwd, paths.L1), l1, 'utf8')
   writeFileSync(join(cwd, paths.L2), l2, 'utf8')
   writeFileSync(join(cwd, paths.L3), l3, 'utf8')
+  appendReportLinks(cwd, handoff.pagePath, reportSha256)
+  try {
+    const manifestAfter = JSON.parse(readFileSync(join(cwd, handoff.manifestPath), 'utf8'))
+    manifestAfter.reports = paths
+    manifestAfter.report_sha256 = reportSha256
+    writeFileSync(join(cwd, handoff.manifestPath), `${JSON.stringify(manifestAfter, null, 2)}\n`, 'utf8')
+  } catch { /* manifest remains valid if it cannot be enriched */ }
 
   let task = null
   if (taskText && String(taskText).trim()) {
@@ -307,13 +351,16 @@ export function buildRound({
     plan_changes: planChanges,
     question,
     reports: paths,
-    report_sha256: { L1: sha256(l1), L2: sha256(l2), L3: sha256(l3) },
+    report_sha256: reportSha256,
     evidence_index_path: paths.L3,
     status_history: [],
     publication: null,
     reviews: [],
     human_acceptance: null,
   }
+  writeRoundDoc(cwd, record)
+  record.context_revision = contextRevision(cwd)
+  if (!record.context_revision) throw new MemoryError('CONTEXT_REVISION_UNAVAILABLE', 'cannot compute context revision after round record is written')
   writeRoundDoc(cwd, record)
 
   return {

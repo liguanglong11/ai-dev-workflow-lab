@@ -41,12 +41,19 @@ export function parseReview(text) {
   else if (/\bPASS\b/.test(upper)) verdict = 'PASS'
 
   const seen = new Map()
-  source.split('\n').forEach((line, index) => {
+  const lines = source.split('\n')
+  lines.forEach((line, index) => {
     const match = line.match(/\bF[-\s_]?(\d{1,3})\b/i)
     if (!match) return
     const id = `F-${String(Number(match[1])).padStart(2, '0')}`
     if (seen.has(id)) return
-    seen.set(id, { id, line: index + 1, excerpt: line.trim().slice(0, 240) })
+    let severity = null
+    for (let i = index + 1; i < Math.min(index + 8, lines.length); i += 1) {
+      if (/\bF[-\s_]?\d{1,3}\b/i.test(lines[i])) break
+      const found = lines[i].match(/\bSeverity\s*:\s*(P[0-2])\b/i)
+      if (found) { severity = found[1].toUpperCase(); break }
+    }
+    seen.set(id, { id, line: index + 1, excerpt: line.trim().slice(0, 240), ...(severity ? { severity } : {}) })
   })
 
   return { verdict, findings: [...seen.values()] }
@@ -70,6 +77,7 @@ export function buildHandoff({
   includeDiff = true,
   allowEmpty = false,
   checks = '',
+  mode = 'delivery',
   now = new Date(),
 } = {}) {
   if (!cwd) throw new Error('cwd is required')
@@ -82,7 +90,7 @@ export function buildHandoff({
   const info = getGitInfo(cwd)
   const repo = project.repo || info?.repo || null
 
-  const rawFiles = Array.isArray(files) && files.length > 0 ? files : null
+  const rawFiles = Array.isArray(files) ? files : null
   let requested = null
   if (rawFiles) {
     requested = rawFiles.map((entry) => {
@@ -118,6 +126,7 @@ export function buildHandoff({
     )
   }
   if (changed.length === 0 && !allowEmpty) throw new Error('No changed files were found for this round.')
+  const cumulativeCount = info && base && commit ? getChangedFiles(cwd, base, commit).length : null
 
   const diff = includeDiff && info && base && commit ? getDiff(cwd, base, commit) : null
   const diffBytes = diff ? Buffer.byteLength(diff) : 0
@@ -193,9 +202,16 @@ export function buildHandoff({
   page += `| Commit | \`${commit ?? '—'}\`${repo && commit ? ` · [commit](${`https://github.com/${repo}/commit/${commit}`})` : ''} |\n`
   page += `| Base | \`${base ?? '—'}\`${compareUrl ? ` · [compare](${compareUrl})` : ''} |\n`
   page += `| Branch | ${info?.branch ?? '—'} |\n`
+  page += `| Mode | ${mode}${mode === 'assessment' ? ' — report-only; no source-code changes in this Round' : ''} |\n`
   page += `| Generated | ${generatedAt} |\n\n`
   page += `## Ask\n\n${questionText}\n\n`
-  page += `## Changed files\n\n| File | Change | Lines | Bytes | SHA-256 | Links |\n|---|---|---:|---:|---|---|\n${rows}\n\n`
+  page += `## This Round's changed files\n\n| File | Change | Lines | Bytes | SHA-256 | Links |\n|---|---|---:|---:|---|---|\n${rows}\n\n`
+  page += '## Change scope\n\n'
+  page += `- This Round's declared changes: **${changed.length}** file(s) (table above).\n`
+  if (cumulativeCount !== null) {
+    page += `- Cumulative base → commit delta: **${cumulativeCount}** file(s)${compareUrl ? ` — [compare](${compareUrl})` : ''}. This includes earlier Rounds and is **not** this Round's change list.\n`
+  }
+  page += `- Mode: **${mode}**${mode === 'assessment' ? ' — report-only; no source-code changes in this Round.' : ''}\n\n`
   if (shownDiff) {
     page += `## Diff (base → commit)\n\n`
     if (diffTruncated) page += `_Diff 太大（${diffBytes} bytes），下面只显示前 ${maxDiffBytes} bytes；完整内容请用 compare 链接。_\n\n`
@@ -222,10 +238,13 @@ export function buildHandoff({
     slug,
     project: { name: project.name, id: project.id ?? null },
     repo,
+    mode,
     branch: info?.branch ?? null,
     commit: commit ?? null,
     base: base ?? null,
     question: questionText,
+    declared_change_count: changed.length,
+    cumulative_change_count: cumulativeCount,
     files: withText.map(({ _text, ...rest }) => rest),
     diff_bytes: diffBytes,
     diff_truncated: diffTruncated,

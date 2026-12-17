@@ -38,6 +38,14 @@ v1 新增：
 
 命令：`/workbench`（状态）、`/workbench list`、`/workbench inbox`（逐项目只读列 pending review 与 next）、`/workbench search <query>`（只读搜索最新 round 证据正文）、`/workbench round-start <round> <review-branch>`（仅在没有未提交变更且 round 不存在时，本地新建 review/… 分支；不写 memory、不 commit、不 push）、`/workbench confirm-review <round> <review-id>`（仅 Human，把待确认 review 设为 CHATGPT_REVIEWED）、`/workbench accept <round> <commit> [note]`（仅 Human，记录 HUMAN_ACCEPTED）。
 
+## 多 GPT 协作（最小协议）
+
+- GPT Agent 不需要安装插件：从 `handoff/current.md` → 本轮 `handoff.md` → L1/L2/L3（页面直链并显示 SHA-256）→ 按需 evidence；只认页面指向的固定 commit。  
+- **Harness 是唯一 state 写者**。`workbench_handoff_receive` 是 read-modify-write，**必须通过单个 Harness writer 串行调用，同一 workspace 禁止并发调用**；不提供锁或调度器。  
+- `workbench_handoff_receive` 可带可选 `reviewer` 标签；它只是描述性元数据，不是身份凭证，不能代替 Human confirm-review/accept。  
+- `context_revision` 覆盖 project/plan/current/decisions 以及 rounds/findings；新建 Round 记录保存该 revision（哈希时忽略记录自身的 context_revision 字段，避免自引用）。  
+- handoff 页区分 **This Round's changed files** 与 **cumulative base→commit delta**；`mode: assessment` 明确标为 report-only、本轮无源代码修改。
+
 ### Human 命令 invocation 来源校验（DSH 0.3.0-rc.1）
 
 当前 DSH 的 `CommandInvocation` 只有 `commandId / agent / rawInput / attachments / signal`，没有 `source` 字段；`commands.execute()` 在调用 handler 前把 `command/run` 写入 Session，并设置 `source: {kind: 'user'}`（当前 `CommandSourceMap` 只有这一种来源）。`/workbench confirm-review` 在 handler 中调用 `verifyHumanCommandInvocation(invocation)`：通过 `invocation.agent.session.readEvents(seq-1, seq)` 读取该 `commandId` 的权威 `command/run` 事件，要求 type=`command/run`、name=`workbench`、commandId 相同、`source.kind==='user'`，返回带私有 Symbol 的 attestation。`confirmRoundReviewByHuman` 只接受该 attestation；`commandId` 字符串、`actor_type`、普通 text 或 Agent 参数不能完成授权。非 user 来源、缺失/不匹配 commandId 的事件 fail closed。

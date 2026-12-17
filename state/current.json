@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 17,
-  "as_of": "2026-12-17T20:15:00+08:00",
-  "updated_at": "2026-12-17T12:05:22.588Z",
+  "revision": 18,
+  "as_of": "2026-12-17T20:35:00+08:00",
+  "updated_at": "2026-12-17T12:26:46.502Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,9 +48,9 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "Round 08 is HARNESS_REPORTED: Human-only assists /workbench inbox (read-only registry summary), /workbench round-start (local review branch only; refuses dirty/unknown), workbench_evidence_index(content:true) + /workbench search (bounded evidence snippets). 26/26 tests. No Agent tool add/rename; no AGENTS.md, L1/L2/L3, status or Human permission changes. Round 08 publication commit 65efdc1f99883313440dc6b920b73b2350f5530d, 83/83 files verified.",
+  "technical_state": "Round 09 fixes implemented (Human authorized): contextRevision now covers rounds/findings; new round records record deterministic context_revision (self field excluded); review receive documents single-Harness-writer serialization and accepts optional descriptive reviewer; L2 has Active findings; handoff page links L1/L2/L3 with SHA-256; scope distinguishes this Round's files from cumulative base→commit delta and assessment report-only mode; review severity parsing recognizes following `Severity:` lines. 30/30 tests.",
   "plan_changes": [
-    "Round 08: add Human-only inbox, round-start and read-only evidence keyword search assists; no plan scope or privilege change."
+    "Round 09: fix PW-20261217-01 F-01/F-02/F-03 plus required context/handoff review semantics; no plan scope change."
   ],
   "risks": [
     {
@@ -94,14 +94,15 @@
   "open_decision_ids": [
     "D-0002"
   ],
-  "next_action": "Await ChatGPT independent review of Round 08; do not merge main.",
+  "next_action": "Build/publish Round 09 for independent ChatGPT review; do not merge main.",
   "last_change": {
-    "at": "2026-12-17T12:05:22.588Z",
+    "at": "2026-12-17T12:26:46.502Z",
     "by": "agent",
-    "source": "workbench_handoff_publish verified 83/83 handoff files and recorded HARNESS_REPORTED for AI-DOS-20261217-08",
+    "source": "Human implementation authorization after ChatGPT PASS_WITH_FINDINGS review PW-20261217-01; fixes F-01/F-02/F-03",
     "evidence_refs": [
-      "publication:65efdc1f99883313440dc6b920b73b2350f5530d",
-      "EV-ASSIST-COMMANDS-TESTS"
+      "review:PW-20261217-01:R-01",
+      "EV-ROUND09-CONTEXT",
+      "EV-ROUND09-LINKS"
     ]
   },
   "next_node": "Await next explicit Human-authorised task"

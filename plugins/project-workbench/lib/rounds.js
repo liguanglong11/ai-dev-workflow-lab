@@ -85,6 +85,9 @@ export function validateRounds(cwd) {
     if (!['delivery', 'assessment'].includes(record?.mode)) errors.push(`round ${id}: mode must be delivery|assessment`)
     if (!record?.commit) errors.push(`round ${id}: commit is required`)
     if (!record?.base_commit) errors.push(`round ${id}: base_commit is required`)
+    if (record?.context_revision !== undefined && (typeof record.context_revision !== 'string' || !/^[0-9a-f]{64}$/.test(record.context_revision))) {
+      errors.push(`round ${id}: context_revision must be a 64-character lowercase SHA-256 hex string when present`)
+    }
     if (!Array.isArray(record?.status_history)) errors.push(`round ${id}: status_history must be an array`)
     const seen = new Set()
     for (const h of record?.status_history ?? []) {
@@ -102,6 +105,9 @@ export function validateRounds(cwd) {
     const reviews = Array.isArray(record?.reviews) ? record.reviews : []
     for (const r of reviews) {
       if (!r?.id) errors.push(`round ${id}: review lacks id`)
+      if (r?.reviewer !== undefined && (typeof r.reviewer !== 'string' || !r.reviewer.trim())) {
+        errors.push(`round ${id}: review ${r.id} reviewer must be a non-empty string when present`)
+      }
       if (r.reviewed_commit !== record.commit) errors.push(`round ${id}: review ${r.id} reviewed_commit does not equal round commit`)
       errors.push(...validateReviewFile(cwd, record, r))
       if (!REVIEW_STATUSES.includes(r.status)) errors.push(`round ${id}: review ${r.id} has invalid status ${r.status}`)
@@ -172,11 +178,15 @@ function severityFromExcerpt(excerpt) {
  * never overwrites the original review. Findings are appended to the global
  * ledger with stable IDs.
  */
-export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 'ChatGPT review text submitted via workbench_handoff_receive', now = new Date() } = {}) {
+export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 'ChatGPT review text submitted via workbench_handoff_receive', reviewer = null, now = new Date() } = {}) {
   const record = readRoundDoc(cwd, round)
   if (!record) throw new MemoryError('ROUND_NOT_FOUND', `round ${round} not found`)
   if (!text || !String(text).trim()) throw new MemoryError('REVIEW_EMPTY', 'review text is required')
   if (!reviewedCommit) throw new MemoryError('REVIEW_COMMIT_REQUIRED', 'reviewed_commit is required')
+  const cleanReviewer = reviewer === null || reviewer === undefined ? null : String(reviewer).trim()
+  if (reviewer !== null && reviewer !== undefined && !cleanReviewer) {
+    throw new MemoryError('REVIEWER_INVALID', 'reviewer must be a non-empty descriptive label when supplied')
+  }
   if (String(reviewedCommit).toLowerCase() !== String(record.commit).toLowerCase()) {
     throw new MemoryError('REVIEW_COMMIT_MISMATCH', `reviewed_commit ${reviewedCommit} does not match round commit ${record.commit}`)
   }
@@ -208,7 +218,7 @@ export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 
       reviewed_commit: record.commit,
       review_id: reviewId,
       source_id: f.id,
-      severity: severityFromExcerpt(f.excerpt),
+      severity: f.severity ?? severityFromExcerpt(f.excerpt),
       summary: f.excerpt,
       status: 'open',
       created_at: at,
@@ -226,6 +236,7 @@ export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 
     status: 'pending_human_confirmation',
     received_at: at,
     source,
+    ...(cleanReviewer ? { reviewer: cleanReviewer } : {}),
     reviewed_commit: record.commit,
     verdict: parsed.verdict,
     text_sha256: digest,
