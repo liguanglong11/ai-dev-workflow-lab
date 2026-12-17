@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 10,
-  "as_of": "2026-12-17T19:05:00+08:00",
-  "updated_at": "2026-12-17T11:04:03.257Z",
+  "revision": 11,
+  "as_of": "2026-12-17T19:15:00+08:00",
+  "updated_at": "2026-12-17T11:06:47.301Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,7 +48,7 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "v1.0.0 Round 06 internal hardening (no contract change): workbench_memory_validate accepts optional preflight:true (read-only git/AGENTS/handoff sizes/pending reviews/token/tool-name checks; default output unchanged); workbench_evidence_index accepts optional query/kind metadata filters (default output unchanged). No AGENTS.md change, no tool added/renamed, 22/22 tests.",
+  "technical_state": "v1.0.0 Round 06 is HARNESS_REPORTED: optional preflight diagnostics added to workbench_memory_validate(preflight:true) and optional metadata-only query/kind filters to workbench_evidence_index. No AGENTS.md change, no tool add/rename, no L1/L2/L3/status/Human-boundary change. 22/22 tests. Round 06 publication commit 9746b4bedb70d397e2572ccfe2077b00b98e4f1e, 57/57 files verified.",
   "plan_changes": [
     "Round 06: no plan scope change; optional preflight diagnostics + evidence metadata filters only, under existing P0-4/P0-5/P1-1."
   ],
@@ -96,11 +96,11 @@
   ],
   "next_action": "Stop and wait for ChatGPT independent review of AI-DOS-20261217-05. Do not merge main; do not start the AIPM Source Manifest task before review.",
   "last_change": {
-    "at": "2026-12-17T11:04:03.257Z",
+    "at": "2026-12-17T11:06:47.301Z",
     "by": "agent",
-    "source": "Human instruction: implement only contract-safe internal optimizations; optional preflight and evidence filter plus tests",
+    "source": "workbench_handoff_publish verified 57/57 handoff files and recorded HARNESS_REPORTED for AI-DOS-20261217-06",
     "evidence_refs": [
-      "EV-ROUND06-DELTA",
+      "publication:9746b4bedb70d397e2572ccfe2077b00b98e4f1e",
       "EV-FILTER-PREFLIGHT-TESTS"
     ]
   },

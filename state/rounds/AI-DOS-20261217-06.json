@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "round": "AI-DOS-20261217-06",
+  "project_id": "project-workbench",
+  "mode": "delivery",
+  "created_at": "2026-12-17T11:05:23.493Z",
+  "task": {
+    "task_id": "AI-DOS-20261217-06",
+    "title": "Round AI-DOS-20261217-06 内部硬化：只加可选 preflight 诊断和 evidence metadata 过滤，不改 AGENTS 指令、工具数量/命名、L1/L2/L3 结构、三态或 Human 权限边界。",
+    "text_path": "state/tasks/AI-DOS-20261217-06.md",
+    "text_sha256": "c152091c12da21bb6aea4559eaeba0fb06afba704e09208e4c0456b4a8403dd9"
+  },
+  "commit": "b95286646b6f38596f3eb78be2abaf4a3cc5f3fb",
+  "base_commit": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "branch": "review/ai-dos-20261217-06-project-workbench-internal-hardening",
+  "changed_files": [
+    {
+      "path": "plugins/project-workbench/README.md",
+      "status": "added",
+      "lines": 78,
+      "bytes": 7407,
+      "sha256": "5616b06a414fba84c04f6c97767b913a477b1a40f7aab70d6c0d1724fe17b330"
+    },
+    {
+      "path": "plugins/project-workbench/index.js",
+      "status": "added",
+      "lines": 904,
+      "bytes": 42664,
+      "sha256": "3c1ac1a86742ec2ab9cd6288d1ae2811b9bdd8f23bc474d9333c1ff4af5454aa"
+    },
+    {
+      "path": "plugins/project-workbench/lib/preflight.js",
+      "status": "added",
+      "lines": 85,
+      "bytes": 3949,
+      "sha256": "0022970b454d96dc26f676eee6535e6d99000c60623b03c5bcc3a4c8857864a7"
+    },
+    {
+      "path": "plugins/project-workbench/lib/reports.js",
+      "status": "added",
+      "lines": 380,
+      "bytes": 17983,
+      "sha256": "ae265836832488e17a2d9bb69feed59d49c17c2480a18888d2e70dedbe6a207c"
+    },
+    {
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "status": "added",
+      "lines": 420,
+      "bytes": 26517,
+      "sha256": "149aa9dbd62671eab0ee1b5b4d7d08abe1a81ac85f15578345e0854b9edfd80a"
+    },
+    {
+      "path": "state/current.json",
+      "status": "added",
+      "lines": 108,
+      "bytes": 4054,
+      "sha256": "0938b88e68d95d0ce8731dc5fa747f889a5c396b5653d8eb746e9b37ffe7e35d"
+    }
+  ],
+  "plan_changes": [
+    "Round 06: no plan scope change; optional preflight diagnostics + evidence metadata filters only, under existing P0-4/P0-5/P1-1."
+  ],
+  "question": "请独立审查 Round AI-DOS-20261217-06：这是一次**只加可选诊断、不改契约**的内部硬化。(1) `workbench_memory_validate({preflight:true})` 增加只读 preflight（git、AGENTS.md、handoff 大小、pending reviews、token 可用性、workbench 工具名里有无 confirm/accept；默认不传输出不变）；(2) `workbench_evidence_index` 增加可选 `query`/`kind` metadata-only 过滤（不读 payload，不传时输出不变）。请确认没有改 AGENTS.md、没有增删或改名工具、没有改变 L1/L2/L3 结构、状态门槛或 Human 权限边界；同时判断这两个 optional 参数是否构成需要额外契约对齐的变化。请给 PASS / PASS_WITH_FINDINGS / FAIL 与逐条 finding。",
+  "reports": {
+    "L1": "handoff/rounds/AI-DOS-20261217-06/L1.md",
+    "L2": "handoff/rounds/AI-DOS-20261217-06/L2.md",
+    "L3": "handoff/rounds/AI-DOS-20261217-06/L3.json"
+  },
+  "report_sha256": {
+    "L1": "44b179d5b4e423244f34e6dbc34c0a39b6e76666d914374f6708f465285b14dc",
+    "L2": "dcd679770ad69cdb946b5f64a7104f20bc19104181002d190820c9594d579f22",
+    "L3": "82172f6760ffbd357b20530b20cd7c7457ec14b5359918284b79930e1eb32f50"
+  },
+  "evidence_index_path": "handoff/rounds/AI-DOS-20261217-06/L3.json",
+  "status_history": [
+    {
+      "status": "HARNESS_REPORTED",
+      "at": "2026-12-17T11:05:28.784Z",
+      "by": "workbench_handoff_publish",
+      "evidence_refs": [
+        "publication:9746b4bedb70d397e2572ccfe2077b00b98e4f1e",
+        "report_hash:b41620d7bcd7aab62e6aae6b0678084648ea2c35bb5f4616a9e412ce846b7aa3"
+      ]
+    }
+  ],
+  "publication": {
+    "branch": "handoff",
+    "commit": "9746b4bedb70d397e2572ccfe2077b00b98e4f1e",
+    "published_at": "2026-12-17T11:05:28.784Z",
+    "verified": true,
+    "files_verified": 57,
+    "report_sha256": {
+      "L1": "44b179d5b4e423244f34e6dbc34c0a39b6e76666d914374f6708f465285b14dc",
+      "L2": "dcd679770ad69cdb946b5f64a7104f20bc19104181002d190820c9594d579f22",
+      "L3": "82172f6760ffbd357b20530b20cd7c7457ec14b5359918284b79930e1eb32f50"
+    },
+    "report_hash": "b41620d7bcd7aab62e6aae6b0678084648ea2c35bb5f4616a9e412ce846b7aa3",
+    "stable_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/current.md",
+    "round_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/rounds/AI-DOS-20261217-06/handoff.md",
+    "branch_created": false
+  },
+  "reviews": [],
+  "human_acceptance": null
+}

@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "round": "AI-DOS-20261217-06",
+  "project_id": "project-workbench",
+  "commit": "b95286646b6f38596f3eb78be2abaf4a3cc5f3fb",
+  "base_commit": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "generated_at": "2026-12-17T11:05:23.493Z",
+  "entries": [
+    {
+      "id": "EV-001",
+      "kind": "diff",
+      "title": "git diff 8cbc46f920fed29cc8683e8a667b794052f6165e..b95286646b6f38596f3eb78be2abaf4a3cc5f3fb",
+      "file": "handoff/rounds/AI-DOS-20261217-06/evidence/diff.patch",
+      "bytes": 2372703,
+      "lines": 46830,
+      "sha256": "a05163ce3fe8b14bd3f37969da542070675332dc5bdd4ddd017e916a3f607e8c"
+    },
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/AI-DOS-20261217-06/evidence/git-log.txt",
+      "bytes": 999,
+      "lines": 13,
+      "sha256": "6d2602b46d97c621ba755035abc6a46f305ce34fd6eeb5d24ad199a37a65c67a"
+    },
+    {
+      "id": "EV-003",
+      "kind": "file",
+      "title": "plugins/project-workbench/README.md",
+      "path": "plugins/project-workbench/README.md",
+      "commit": "b95286646b6f38596f3eb78be2abaf4a3cc5f3fb",
+      "bytes": 7407,
+      "lines": 78,
+      "sha256": "5616b06a414fba84c04f6c97767b913a477b1a40f7aab70d6c0d1724fe17b330"
+    },
+    {
+      "id": "EV-004",
+      "kind": "file",
+      "title": "plugins/project-workbench/index.js",
+      "path": "plugins/project-workbench/index.js",
+      "commit": "b95286646b6f38596f3eb78be2abaf4a3cc5f3fb",
+      "bytes": 42664,
+      "lines": 904,
+      "sha256": "3c1ac1a86742ec2ab9cd6288d1ae2811b9bdd8f23bc474d9333c1ff4af5454aa"
+    },
+    {
+      "id": "EV-005",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/preflight.js",
+      "path": "plugins/project-workbench/lib/preflight.js",
+      "commit": "b95286646b6f38596f3eb78be2abaf4a3cc5f3fb",
+      "bytes": 3949,
+      "lines": 85,
+      "sha256": "0022970b454d96dc26f676eee6535e6d99000c60623b03c5bcc3a4c8857864a7"
+    },
+    {
+      "id": "EV-006",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/reports.js",
+      "path": "plugins/project-workbench/lib/reports.js",
+      "commit": "b95286646b6f38596f3eb78be2abaf4a3cc5f3fb",
+      "bytes": 17983,
+      "lines": 380,
+      "sha256": "ae265836832488e17a2d9bb69feed59d49c17c2480a18888d2e70dedbe6a207c"
+    },
+    {
+      "id": "EV-007",
+      "kind": "file",
+      "title": "plugins/project-workbench/test/memory.test.mjs",
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "commit": "b95286646b6f38596f3eb78be2abaf4a3cc5f3fb",
+      "bytes": 26517,
+      "lines": 420,
+      "sha256": "149aa9dbd62671eab0ee1b5b4d7d08abe1a81ac85f15578345e0854b9edfd80a"
+    },
+    {
+      "id": "EV-008",
+      "kind": "file",
+      "title": "state/current.json",
+      "path": "state/current.json",
+      "commit": "b95286646b6f38596f3eb78be2abaf4a3cc5f3fb",
+      "bytes": 4054,
+      "lines": 108,
+      "sha256": "0938b88e68d95d0ce8731dc5fa747f889a5c396b5653d8eb746e9b37ffe7e35d"
+    },
+    {
+      "id": "EV-009",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/AI-DOS-20261217-06/evidence/checks.txt",
+      "bytes": 720,
+      "lines": 1,
+      "sha256": "80856954b490aadbc2bdb0d0309a078d470fee341e7e2e96514134da3715dfb9"
+    },
+    {
+      "id": "EV-ROUND06-DELTA",
+      "kind": "text",
+      "title": "Round 06 contract-safe internal hardening delta and hashes",
+      "file": "handoff/rounds/AI-DOS-20261217-06/evidence/EV-ROUND06-DELTA.txt",
+      "bytes": 785,
+      "lines": 1,
+      "sha256": "abf44daa1868ada30ced372f41c6ce813ba8038f97bbc973466f1bde0d621371",
+      "note": ""
+    },
+    {
+      "id": "EV-FILTER-PREFLIGHT-TESTS",
+      "kind": "text",
+      "title": "Round 06 tests and real DSH calls for preflight/evidence filter",
+      "file": "handoff/rounds/AI-DOS-20261217-06/evidence/EV-FILTER-PREFLIGHT-TESTS.txt",
+      "bytes": 815,
+      "lines": 1,
+      "sha256": "667231ac0030c6b4b94ca363d425eeff8c5f52fa456d21962179fa865b4350f5",
+      "note": ""
+    },
+    {
+      "id": "EV-CONTRACT-CHECK",
+      "kind": "text",
+      "title": "Contract unchanged: AGENTS/tool list/L1-L2-L3/status/Human boundary",
+      "file": "handoff/rounds/AI-DOS-20261217-06/evidence/EV-CONTRACT-CHECK.txt",
+      "bytes": 725,
+      "lines": 1,
+      "sha256": "396aa9ee818781862d1125d2265919e6f80196dab4c9241c34344715bbd6358e",
+      "note": ""
+    }
+  ]
+}

@@ -1,23 +1,23 @@
 {
   "schema_version": 1,
-  "round": "AI-DOS-20261217-05",
-  "slug": "AI-DOS-20261217-05",
-  "generated_at": "2026-12-17T10:40:49.886Z",
-  "commit": "17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48",
+  "round": "AI-DOS-20261217-06",
+  "slug": "AI-DOS-20261217-06",
+  "generated_at": "2026-12-17T11:05:23.493Z",
+  "commit": "b95286646b6f38596f3eb78be2abaf4a3cc5f3fb",
   "base": "8cbc46f920fed29cc8683e8a667b794052f6165e",
   "repo": "liguanglong11/ai-dev-workflow-lab",
-  "page_path": "handoff/rounds/AI-DOS-20261217-05/handoff.md",
-  "manifest_path": "handoff/rounds/AI-DOS-20261217-05/manifest.json",
-  "request_path": "handoff/rounds/AI-DOS-20261217-05/review-request.txt",
-  "message": "请读 Project Workbench 的交接页并独立审查（AI-DOS-20261217-05）：\nhttps://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/current.md\n\n本轮固定 commit：17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48\n",
+  "page_path": "handoff/rounds/AI-DOS-20261217-06/handoff.md",
+  "manifest_path": "handoff/rounds/AI-DOS-20261217-06/manifest.json",
+  "request_path": "handoff/rounds/AI-DOS-20261217-06/review-request.txt",
+  "message": "请读 Project Workbench 的交接页并独立审查（AI-DOS-20261217-06）：\nhttps://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/current.md\n\n本轮固定 commit：b95286646b6f38596f3eb78be2abaf4a3cc5f3fb\n",
   "stable_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/current.md",
-  "round_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/rounds/AI-DOS-20261217-05/handoff.md",
+  "round_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/rounds/AI-DOS-20261217-06/handoff.md",
   "publication": {
     "branch": "handoff",
-    "commit": "09f3a2224421c1df40924dd2d7db2450c65991b6",
-    "published_at": "2026-12-17T10:40:54.471Z",
+    "commit": "9746b4bedb70d397e2572ccfe2077b00b98e4f1e",
+    "published_at": "2026-12-17T11:05:28.784Z",
     "verified": true,
     "stable_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/current.md",
-    "round_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/rounds/AI-DOS-20261217-05/handoff.md"
+    "round_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/rounds/AI-DOS-20261217-06/handoff.md"
   }
 }
