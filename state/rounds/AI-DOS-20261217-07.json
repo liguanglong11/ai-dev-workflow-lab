@@ -74,6 +74,17 @@
         "publication:67830b4b450f209bdaeaab7fb4d3caa1c650b62f",
         "report_hash:2e48b2a44fd0e9936dcf357a689ec761f630788bb0da8fe967289d3f8eccdd69"
       ]
+    },
+    {
+      "status": "CHATGPT_REVIEWED",
+      "at": "2026-12-17T11:23:25.633Z",
+      "by": "Human command confirmation (DSH /workbench confirm-review)",
+      "evidence_refs": [
+        "R-01",
+        "review_sha256:c1424119838653f09f23d8ff59ada526bb3d084b20c67ba74d5cd3c9b15c5aa8",
+        "command:cmd-5ca03297-5",
+        "command_event_seq:39"
+      ]
     }
   ],
   "publication": {
@@ -95,14 +106,26 @@
   "reviews": [
     {
       "id": "R-01",
-      "status": "pending_human_confirmation",
+      "status": "confirmed",
       "received_at": "2026-12-17T11:20:08.486Z",
       "source": "ChatGPT Independent Review text supplied by Human in DSH chat for AI-DOS-20261217-07",
       "reviewed_commit": "9631a96bf17c39fe1c20610c89d3b4f1dcf23f81",
       "verdict": "PASS",
       "text_sha256": "c1424119838653f09f23d8ff59ada526bb3d084b20c67ba74d5cd3c9b15c5aa8",
       "text_path": "state/reviews/AI-DOS-20261217-07/c1424119838653f09f23d8ff59ada526bb3d084b20c67ba74d5cd3c9b15c5aa8.md",
-      "finding_ids": []
+      "finding_ids": [],
+      "confirmed_at": "2026-12-17T11:23:25.633Z",
+      "confirmation": {
+        "confirmed_at": "2026-12-17T11:23:25.633Z",
+        "confirmed_by": "Human",
+        "source": "/workbench confirm-review AI-DOS-20261217-07 R-01",
+        "command_id": "cmd-5ca03297-5",
+        "command_source_kind": "user",
+        "command_event_seq": 39,
+        "round": "AI-DOS-20261217-07",
+        "reviewed_commit": "9631a96bf17c39fe1c20610c89d3b4f1dcf23f81",
+        "review_sha256": "c1424119838653f09f23d8ff59ada526bb3d084b20c67ba74d5cd3c9b15c5aa8"
+      }
     }
   ],
   "human_acceptance": null
