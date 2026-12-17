@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "round": "PW-20261217-03",
+  "project_id": "project-workbench",
+  "commit": "ee920d23fb27b58574b3984ad9949ad6ee522855",
+  "base_commit": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "generated_at": "2026-12-17T13:45:33.971Z",
+  "entries": [
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/PW-20261217-03/evidence/git-log.txt",
+      "bytes": 2113,
+      "lines": 27,
+      "sha256": "6eecab8d12f12ccc2019412e5a85b5988d37679455db88f222df0d7202c56d7e"
+    },
+    {
+      "id": "EV-003",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/PW-20261217-03/evidence/checks.txt",
+      "bytes": 394,
+      "lines": 1,
+      "sha256": "da76aaeb4d932284f1e2fb33a74820e6aa4f0f8a1be28e52ad396a8138700d83"
+    },
+    {
+      "id": "EV-WF3-01-ROUND-SUPPORTS-MULTI-COMMIT",
+      "kind": "text",
+      "title": "机制证据：一个 Round 可覆盖多 commit 的完整批次",
+      "file": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-01-ROUND-SUPPORTS-MULTI-COMMIT.txt",
+      "bytes": 612,
+      "lines": 1,
+      "sha256": "6ba88da8a38519e2ddf195f977b6826f4a5e508f75c6a36a19baa66b0a9dcb20",
+      "note": ""
+    },
+    {
+      "id": "EV-WF3-02-PER-TASK-INDUCTION",
+      "kind": "text",
+      "title": "指令/文字证据：没有 'batch' 概念，仍写 At the end of a task",
+      "file": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-02-PER-TASK-INDUCTION.txt",
+      "bytes": 566,
+      "lines": 1,
+      "sha256": "3b06a06da12778eb359f1914ee189b3da68c5f722165524eeb71c6af8c33eb2e",
+      "note": ""
+    },
+    {
+      "id": "EV-WF3-03-PAUSE-SUPPORT",
+      "kind": "text",
+      "title": "暂停/阻塞可用现有 state，不需新机制",
+      "file": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-03-PAUSE-SUPPORT.txt",
+      "bytes": 464,
+      "lines": 1,
+      "sha256": "70a6dd8d781b300d04898079b0e3dead8d2abd6097877cfa5a9666a8afa12c49",
+      "note": ""
+    },
+    {
+      "id": "EV-WF3-04-STATE-DISTINCTION",
+      "kind": "text",
+      "title": "三态边界清楚，但没有专用的自审字段/状态",
+      "file": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-04-STATE-DISTINCTION.txt",
+      "bytes": 571,
+      "lines": 1,
+      "sha256": "06fe87ea8fe145a4ab7c609cc6c309b01d932212655497f3888a83f7a88df3e8",
+      "note": ""
+    },
+    {
+      "id": "EV-WF3-05-INSTRUCTION-LOCATION",
+      "kind": "text",
+      "title": "全局规范实际存储位置：没有单一文件；两个 user-global 路径均不存在",
+      "file": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-05-INSTRUCTION-LOCATION.txt",
+      "bytes": 739,
+      "lines": 1,
+      "sha256": "931759978e8b1a14a7f0e7c57eede7b4fc6f859bdbb00ac90ba2efeb1d95822d",
+      "note": ""
+    },
+    {
+      "id": "EV-WF3-06-STALE-PROJECT-STATE",
+      "kind": "text",
+      "title": "旧 PROJECT_STATE.md 与新模型冲突",
+      "file": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-06-STALE-PROJECT-STATE.txt",
+      "bytes": 540,
+      "lines": 1,
+      "sha256": "7610616f566c94ff49790afa9dc5813d3305fa1c62cd5ad6e17b388efd3e88ab",
+      "note": ""
+    },
+    {
+      "id": "EV-WF3-07-ASSESSMENT-PATH",
+      "kind": "text",
+      "title": "只读 assessment 已原生支持",
+      "file": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-07-ASSESSMENT-PATH.txt",
+      "bytes": 422,
+      "lines": 1,
+      "sha256": "3e2beeb845ddc1e7b481d9315a701e9db64f4a68732c8958779513ade1dc09c9",
+      "note": ""
+    },
+    {
+      "id": "EV-WF3-08-SIZE-LIMIT",
+      "kind": "text",
+      "title": "19MB main-merge-base diff removed from L3 due upload limit",
+      "file": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-08-SIZE-LIMIT.txt",
+      "bytes": 649,
+      "lines": 1,
+      "sha256": "c5c739d31af5eddc31c1ebeeb91a3352898086b6d9cc0bcf54c16316f84b3568",
+      "note": ""
+    },
+    {
+      "id": "EV-WF3-09-MINIMAL-PLAN",
+      "kind": "text",
+      "title": "L2 A–D 最小方案与文件数估计",
+      "file": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-09-MINIMAL-PLAN.txt",
+      "bytes": 763,
+      "lines": 1,
+      "sha256": "35c086250bca22cff323ea54a37032854f586998c3a81cdac8e4b7e57e13767e",
+      "note": ""
+    }
+  ]
+}
