@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-17T16:14:16.751Z",
+  "round": "PW-20261217-07",
+  "slug": "PW-20261217-07",
+  "project": {
+    "name": "Project Workbench",
+    "id": "project-workbench"
+  },
+  "repo": "liguanglong11/ai-dev-workflow-lab",
+  "mode": "delivery",
+  "branch": "review/pw-20261217-07-final-acceptance",
+  "commit": "f223b269c92a0ab0d03e02c11b7c0d6cbec55259",
+  "base": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "question": "请最终独立审查 PW-20261217-07「Project Workbench 最终升级收尾与可用性验收」：1) renderL1 string-risk 修复 7c3e526→8ad1125 是否确实并入 loaded runtime；2) AIPM 新顶层 Session 29a4c833 是否自动加载 AGENTS.md 且首个工作调用 workbench_context({})，返回正确 AIPM L1；3) AIPM 隔离 sandbox 是否完成多次内部 commit、红→绿测试/修复、状态同步、只生成一个 Round AIPM-PW-E2E-01 且 L1/L2/L3 可读；4) 合成 review 是否被接收为 pending、解析 F-01 并关联新 F-0002，且未设置 CHATGPT_REVIEWED/HUMAN_ACCEPTED；5) profile link 是否真实指向 worktree08，运行时工具含 workbench_review_repair、AIPM context 不再显示 undefined risks；6) 51/51 tests、F-0006–F-0008 withdrawn as parser artifacts、无 P0/P1 阻塞；7) 是否可判定 READY_FOR_USE 并建议冻结本轮插件开发。请给 verdict 与 findings（文件+行号）。注意：AIPM 是隔离副本，非真实 AIPM 交付/独立 review；最终该验证不能替代你的独立审查或 Human acceptance。",
+  "declared_change_count": 4,
+  "cumulative_change_count": 236,
+  "files": [
+    {
+      "path": "plugins/project-workbench/lib/reports.js",
+      "status": "added",
+      "lines": 463,
+      "bytes": 22016,
+      "sha256": "cac4596ab7c75ea7739274ac213b1d07b0bbecabc449088c50180984c9ae3676",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/f223b269c92a0ab0d03e02c11b7c0d6cbec55259/plugins/project-workbench/lib/reports.js",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/f223b269c92a0ab0d03e02c11b7c0d6cbec55259/plugins/project-workbench/lib/reports.js"
+    },
+    {
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "status": "added",
+      "lines": 775,
+      "bytes": 47353,
+      "sha256": "464dc432d46be9dccd983a8b09d121923bd6f81a0680a87a29528413e8ea173e",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/f223b269c92a0ab0d03e02c11b7c0d6cbec55259/plugins/project-workbench/test/memory.test.mjs",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/f223b269c92a0ab0d03e02c11b7c0d6cbec55259/plugins/project-workbench/test/memory.test.mjs"
+    },
+    {
+      "path": "state/current.json",
+      "status": "added",
+      "lines": 109,
+      "bytes": 4468,
+      "sha256": "4faecaad375bd9b44c0b82f03352cfe2f44a42d42cf37d67f0b15794b642220d",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/f223b269c92a0ab0d03e02c11b7c0d6cbec55259/state/current.json",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/f223b269c92a0ab0d03e02c11b7c0d6cbec55259/state/current.json"
+    },
+    {
+      "path": "state/findings.jsonl",
+      "status": "added",
+      "lines": 11,
+      "bytes": 12890,
+      "sha256": "c190d4fae9f495c9a54d5f625ab7f569b9f2851541d6e0dee2f90847664185c3",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/f223b269c92a0ab0d03e02c11b7c0d6cbec55259/state/findings.jsonl",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/f223b269c92a0ab0d03e02c11b7c0d6cbec55259/state/findings.jsonl"
+    }
+  ],
+  "diff_bytes": 0,
+  "diff_truncated": false,
+  "include_full": false,
+  "reports": {
+    "L1": "handoff/rounds/PW-20261217-07/L1.md",
+    "L2": "handoff/rounds/PW-20261217-07/L2.md",
+    "L3": "handoff/rounds/PW-20261217-07/L3.json"
+  },
+  "report_sha256": {
+    "L1": "c2f0ac543c8436ef0dfa1ea73687e90e6cd5ccb4233fcabb679ec98f1e13987c",
+    "L2": "fd8ffd7bfdb93ffdc7948920ebe5056c01bffbb7104e70ae1ed114a82975b340",
+    "L3": "67af9075f7da4d738164dcbd593fc8d607f380801e220aa196aa41829e0de825"
+  }
+}

@@ -1,0 +1,1 @@
+cd plugins/project-workbench && node --test test/*.test.mjs -> tests 51, pass 51, fail 0, exit 0 (prior 50 + cherry-picked renderL1 string/object/missing-risk test). renderL1 fix from 7c3e526 cherry-picked into final; actual AIPM `workbench_context` shows 3 risk strings. workbench_memory_validate PASSED 0 warnings after final r26 state update. No main modifications.
