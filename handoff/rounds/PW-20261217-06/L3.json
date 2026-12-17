@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "round": "PW-20261217-06",
+  "project_id": "project-workbench",
+  "commit": "2ebdaba7ed0e3c51838637951c768673ac7ab1ff",
+  "base_commit": "aae01a244e2990a1f277be351e35a4ef6ac0bbd6",
+  "generated_at": "2026-12-17T13:19:23.602Z",
+  "entries": [
+    {
+      "id": "EV-001",
+      "kind": "diff",
+      "title": "git diff aae01a244e2990a1f277be351e35a4ef6ac0bbd6..2ebdaba7ed0e3c51838637951c768673ac7ab1ff",
+      "file": "handoff/rounds/PW-20261217-06/evidence/diff.patch",
+      "bytes": 30065,
+      "lines": 624,
+      "sha256": "18c942095898b9dd41983dc64c39adc903e6c6815336eee07d01ff86e8ce7ec6"
+    },
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/PW-20261217-06/evidence/git-log.txt",
+      "bytes": 78,
+      "lines": 1,
+      "sha256": "29724dd25ce8c1d2cfdb3e61fd1d8963d8802bb52a4fa1e25c0620cd3b5ac041"
+    },
+    {
+      "id": "EV-003",
+      "kind": "file",
+      "title": "plugins/project-workbench/README.md",
+      "path": "plugins/project-workbench/README.md",
+      "commit": "2ebdaba7ed0e3c51838637951c768673ac7ab1ff",
+      "bytes": 9527,
+      "lines": 92,
+      "sha256": "4e43bc86f92aa948dd920c3b585288984bf5500e555d089f76f1eeffef5d2b39"
+    },
+    {
+      "id": "EV-004",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/handoff.js",
+      "path": "plugins/project-workbench/lib/handoff.js",
+      "commit": "2ebdaba7ed0e3c51838637951c768673ac7ab1ff",
+      "bytes": 23324,
+      "lines": 611,
+      "sha256": "df79f7258a3469d62bffa272005b9ba5fc6f7253836296b19281c6dce218efdd"
+    },
+    {
+      "id": "EV-005",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/rounds.js",
+      "path": "plugins/project-workbench/lib/rounds.js",
+      "commit": "2ebdaba7ed0e3c51838637951c768673ac7ab1ff",
+      "bytes": 21950,
+      "lines": 411,
+      "sha256": "df0c3b5ec532c28b24d9c1035b84317d0844e74c40a2e0d669f14b104f3d6a7b"
+    },
+    {
+      "id": "EV-006",
+      "kind": "file",
+      "title": "plugins/project-workbench/test/fixtures/maicut-round04-review.md",
+      "path": "plugins/project-workbench/test/fixtures/maicut-round04-review.md",
+      "commit": "2ebdaba7ed0e3c51838637951c768673ac7ab1ff",
+      "bytes": 2840,
+      "lines": 68,
+      "sha256": "d2f15999e13e53bd6141a1b86dd1fc1ec2e00391a6afafb656e7d59ca708aebd"
+    },
+    {
+      "id": "EV-007",
+      "kind": "file",
+      "title": "plugins/project-workbench/test/memory.test.mjs",
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "commit": "2ebdaba7ed0e3c51838637951c768673ac7ab1ff",
+      "bytes": 39024,
+      "lines": 628,
+      "sha256": "d8564d59cda48c05ac9673d905fa83e089d0666f81c224a13f8027b69700c0fb"
+    },
+    {
+      "id": "EV-008",
+      "kind": "file",
+      "title": "plugins/project-workbench/test/review-parser.test.mjs",
+      "path": "plugins/project-workbench/test/review-parser.test.mjs",
+      "commit": "2ebdaba7ed0e3c51838637951c768673ac7ab1ff",
+      "bytes": 5911,
+      "lines": 112,
+      "sha256": "329d03e59a6fbe7a22d1562a26e245f7255d69c546b8e6197a963041de4af8e3"
+    },
+    {
+      "id": "EV-009",
+      "kind": "file",
+      "title": "state/current.json",
+      "path": "state/current.json",
+      "commit": "2ebdaba7ed0e3c51838637951c768673ac7ab1ff",
+      "bytes": 4056,
+      "lines": 108,
+      "sha256": "8cd87056b2e4d6196a894a8b6ea83bbae60bc174fcb349028d36081c13faef0d"
+    },
+    {
+      "id": "EV-010",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/PW-20261217-06/evidence/checks.txt",
+      "bytes": 661,
+      "lines": 1,
+      "sha256": "a6e9fe9f550f414ab49f509116a93b396d8523d01b98e378a32722f5018b07b7"
+    },
+    {
+      "id": "EV-REVIEW-PARSER-FIX",
+      "kind": "text",
+      "title": "Root cause, before/after and parseReview boundaries",
+      "file": "handoff/rounds/PW-20261217-06/evidence/EV-REVIEW-PARSER-FIX.txt",
+      "bytes": 792,
+      "lines": 1,
+      "sha256": "2f4e0bd8c1f45b32320a02366c1e0cd377b26210423dbb6e368483f832ac1003",
+      "note": ""
+    },
+    {
+      "id": "EV-MAICUT-ROUND04-REVIEW",
+      "kind": "text",
+      "title": "MAICut Round04 real review evidence and untouched history",
+      "file": "handoff/rounds/PW-20261217-06/evidence/EV-MAICUT-ROUND04-REVIEW.txt",
+      "bytes": 653,
+      "lines": 1,
+      "sha256": "d7f3a35392f0832a1753d52db81f2e7ca3196973602bc5949997961d58053fd3",
+      "note": ""
+    },
+    {
+      "id": "EV-PARSER-COMPATIBILITY",
+      "kind": "text",
+      "title": "Parser regression coverage and compatibility evidence",
+      "file": "handoff/rounds/PW-20261217-06/evidence/EV-PARSER-COMPATIBILITY.txt",
+      "bytes": 641,
+      "lines": 1,
+      "sha256": "e1ea319d0ec24c6e5aa733c0d83d280dbeb29182eb136ed1287af96d70580674",
+      "note": ""
+    },
+    {
+      "id": "EV-HISTORY-CORRECTION-INVESTIGATION",
+      "kind": "text",
+      "title": "No formal Review-metadata correction interface; proposed minimal auditable path",
+      "file": "handoff/rounds/PW-20261217-06/evidence/EV-HISTORY-CORRECTION-INVESTIGATION.txt",
+      "bytes": 864,
+      "lines": 1,
+      "sha256": "6d0840ad1d148a0cfc04784a1c35b1af308ffa172761614300a1d8896a3b9b82",
+      "note": ""
+    },
+    {
+      "id": "EV-ROUND06-BASE-ADJUSTMENT",
+      "kind": "text",
+      "title": "Base adjustment after main-merge-base diff upload failed",
+      "file": "handoff/rounds/PW-20261217-06/evidence/EV-ROUND06-BASE-ADJUSTMENT.txt",
+      "bytes": 677,
+      "lines": 1,
+      "sha256": "b0ef4ad24ff19b3d5933190743db752c28b3256196a5bf5c81717f567250e237",
+      "note": ""
+    }
+  ]
+}

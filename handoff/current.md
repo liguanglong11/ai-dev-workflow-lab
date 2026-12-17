@@ -1,18 +1,18 @@
 # Project Workbench — current handoff
 
-Latest round: **AI-DOS-20261217-09** → [handoff page](rounds/AI-DOS-20261217-09/handoff.md)
+Latest round: **PW-20261217-06** → [handoff page](rounds/PW-20261217-06/handoff.md)
 
-- Commit: `d44a01a49ff4d28b4b710fc60a0929048f505774`
-- Base: `3da692e3d6f2e0a6afa3732ba681216fd512cab8`
-- Generated: 2026-12-17T12:33:26.684Z
+- Commit: `2ebdaba7ed0e3c51838637951c768673ac7ab1ff`
+- Base: `aae01a244e2990a1f277be351e35a4ef6ac0bbd6`
+- Generated: 2026-12-17T13:19:23.602Z
 - Stable entry: https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/current.md
 
 ## Message for ChatGPT
 
 ```text
-请读 Project Workbench 的交接页并独立审查（AI-DOS-20261217-09）：
+请读 Project Workbench 的交接页并独立审查（PW-20261217-06）：
 https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/current.md
 
-本轮固定 commit：d44a01a49ff4d28b4b710fc60a0929048f505774
+本轮固定 commit：2ebdaba7ed0e3c51838637951c768673ac7ab1ff
 ```
 
