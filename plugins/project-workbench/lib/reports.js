@@ -350,6 +350,18 @@ export function readEvidenceIndex(cwd, round) {
   return { index, record, path: rel }
 }
 
+/** Metadata-only evidence filtering: never reads entry payloads. */
+export function filterEvidenceEntries(entries, { query = '', kind = '' } = {}) {
+  const q = String(query ?? '').trim().toLowerCase()
+  const k = String(kind ?? '').trim().toLowerCase()
+  return (entries ?? []).filter((e) => {
+    if (k && String(e.kind ?? '').toLowerCase() !== k) return false
+    if (!q) return true
+    return [e.id, e.kind, e.title, e.file, e.path]
+      .some((value) => String(value ?? '').toLowerCase().includes(q))
+  })
+}
+
 export function getEvidence(cwd, round, id, { maxBytes = 50000 } = {}) {
   const { index, record } = readEvidenceIndex(cwd, round)
   const entry = index.entries.find((e) => e.id === id)

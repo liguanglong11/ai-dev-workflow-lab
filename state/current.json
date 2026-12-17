@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 9,
-  "as_of": "2026-12-17T10:41:00.000Z",
-  "updated_at": "2026-12-17T10:42:01.971Z",
+  "revision": 10,
+  "as_of": "2026-12-17T19:05:00+08:00",
+  "updated_at": "2026-12-17T11:04:03.257Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,9 +48,9 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "v1.0.0 Round 05 is HARNESS_REPORTED: closed F-01 Human command source gap — verifyHumanCommandInvocation reads the invoking Session command/run event via readEvents and requires matching commandId, name=workbench and source.kind=user; returns private-Symbol attestation. confirmRoundReviewByHuman accepts only that attestation, records command_source_kind and command_event_seq. No confirm/accept agent tool. 20/20 tests; real DSH /workbench confirm-review succeeded (command/run seq5 source.kind=user cmd-5ca03297-4); Agent assistant text did not trigger command. Publish readback fixes: token/apiBase reuse and >1MB Git Blobs API fallback. Round 05 publication commit 09f3a2224421c1df40924dd2d7db2450c65991b6, 44/44 files verified.",
+  "technical_state": "v1.0.0 Round 06 internal hardening (no contract change): workbench_memory_validate accepts optional preflight:true (read-only git/AGENTS/handoff sizes/pending reviews/token/tool-name checks; default output unchanged); workbench_evidence_index accepts optional query/kind metadata filters (default output unchanged). No AGENTS.md change, no tool added/renamed, 22/22 tests.",
   "plan_changes": [
-    "Round 05: tightened P1-1 acceptance to require DSH command/run source.kind=user and commandId attestation; M3 title notes Round 05 F-01 source. No new scope."
+    "Round 06: no plan scope change; optional preflight diagnostics + evidence metadata filters only, under existing P0-4/P0-5/P1-1."
   ],
   "risks": [
     {
@@ -96,11 +96,12 @@
   ],
   "next_action": "Stop and wait for ChatGPT independent review of AI-DOS-20261217-05. Do not merge main; do not start the AIPM Source Manifest task before review.",
   "last_change": {
-    "at": "2026-12-17T10:42:01.971Z",
+    "at": "2026-12-17T11:04:03.257Z",
     "by": "agent",
-    "source": "workbench_handoff_publish verified 44/44 handoff files and recorded HARNESS_REPORTED for AI-DOS-20261217-05",
+    "source": "Human instruction: implement only contract-safe internal optimizations; optional preflight and evidence filter plus tests",
     "evidence_refs": [
-      "publication:09f3a2224421c1df40924dd2d7db2450c65991b6"
+      "EV-ROUND06-DELTA",
+      "EV-FILTER-PREFLIGHT-TESTS"
     ]
   },
   "next_node": "ChatGPT independent review of AI-DOS-20261217-05 → Human decision"

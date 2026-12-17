@@ -8,7 +8,8 @@ import { createProjectRepository, findGitHubToken } from './lib/github.js'
 import {
   contextRevision, initializeMemory, loadCurrent, loadDecisions, loadPlan, loadProject, readRoundDoc, updateMemory, validateMemory,
 } from './lib/memory.js'
-import { buildRound, getEvidence, readEvidenceIndex, readRoundReport, renderL1 } from './lib/reports.js'
+import { buildRound, filterEvidenceEntries, getEvidence, readEvidenceIndex, readRoundReport, renderL1 } from './lib/reports.js'
+import { buildPreflight } from './lib/preflight.js'
 import { confirmRoundReviewByHuman, latestRound, receiveRoundReview, recordHumanAcceptance, updateFindingStatus, validateRounds, hasStatus, verifyHumanCommandInvocation } from './lib/rounds.js'
 
 export const name = 'project-workbench'
@@ -462,7 +463,7 @@ export function apply(ctx, config = {}) {
       name: 'workbench_memory_validate',
       description:
         'Validate the state memory (project/plan/current/decisions/findings), all round records, report hashes, status transitions, evidence references and workspace mapping. Returns ok=false with concrete errors; fail closed.',
-      parameters: { type: 'object', properties: { workspace: { type: 'string' } }, additionalProperties: false },
+      parameters: { type: 'object', properties: { workspace: { type: 'string' }, preflight: { type: 'boolean', description: 'Optional read-only readiness diagnostics (git, AGENTS.md, handoff sizes, pending reviews, token availability, forbidden workbench tools). Default output is unchanged.' } }, additionalProperties: false },
       async execute(args, exec) {
         const a = asObject(args)
         try {
@@ -473,7 +474,7 @@ export function apply(ctx, config = {}) {
           try { mapping = validateWorkspaceMapping(cwd, loadProject(cwd)) } catch (error) { mapping = { ok: false, errors: [messageOf(error)], warnings: [] } }
           const errors = [...m.errors, ...r.errors, ...mapping.errors]
           const warnings = [...m.warnings, ...r.warnings, ...mapping.warnings]
-          return jsonSafe({
+          const payload = {
             ok: errors.length === 0,
             errorCount: errors.length,
             errors: errors.slice(0, 100),
@@ -481,7 +482,19 @@ export function apply(ctx, config = {}) {
             revisions: m.revisions ?? null,
             context_revision: m.context_revision ?? null,
             text: errors.length ? `Memory validation FAILED (${errors.length}):\n` + errors.slice(0, 30).map((e) => `- ${e}`).join('\n') : `Memory validation PASSED (${warnings.length} warnings). revision=${m.context_revision?.slice(0, 16)}`,
-          })
+          }
+          if (a.preflight === true) {
+            const p = buildPreflight(cwd, { toolNames: tools.map((t) => t.name) })
+            payload.preflight = p
+            payload.ok = errors.length === 0 && p.ok
+            payload.errorCount = errors.length + p.errors.length
+            payload.errors = [...errors, ...p.errors].slice(0, 100)
+            payload.warnings = [...warnings, ...p.warnings].slice(0, 100)
+            payload.text += p.ok
+              ? `\nPreflight PASSED (${p.warnings.length} warnings: git=${p.checks.git?.branch ?? 'n/a'}, AGENTS=${p.checks.agents?.bytes ?? 'missing'} B, handoff=${p.checks.handoff?.files ?? 0} files, pending_reviews=${p.checks.rounds?.pendingReviewCount ?? 0}).`
+              : `\nPreflight FAILED: ${p.errors.join('; ')}`
+          }
+          return jsonSafe(payload)
         } catch (error) {
           return errorResult(error)
         }
@@ -581,10 +594,10 @@ export function apply(ctx, config = {}) {
     }),
     defineTool({
       name: 'workbench_evidence_index',
-      description: 'Return the L3 Evidence Index for a round: ids, kinds, titles, sizes and SHA-256 only (not content). Defaults to latest round. Use workbench_evidence_get for one entry.',
+      description: 'Return the L3 Evidence Index for a round: ids, kinds, titles, sizes and SHA-256 only (not content). Defaults to latest round. Optional query/kind are metadata-only filters (never read entry payloads); no-filter output is unchanged. Use workbench_evidence_get for one entry.',
       parameters: {
         type: 'object',
-        properties: { workspace: { type: 'string' }, round: { type: 'string' } },
+        properties: { workspace: { type: 'string' }, round: { type: 'string' }, query: { type: 'string', description: 'Optional case-insensitive metadata filter over id, kind, title and file/path.' }, kind: { type: 'string', description: 'Optional exact evidence kind filter, e.g. diff, file, text, checks.' } },
         additionalProperties: false,
       },
       async execute(args, exec) {
@@ -594,10 +607,13 @@ export function apply(ctx, config = {}) {
           const round = a.round || latestRound(cwd)?.round
           if (!round) throw new Error('No round found. Run workbench_handoff_build first.')
           const r = readEvidenceIndex(cwd, round)
-          const entries = r.index.entries.map((e) => ({ id: e.id, kind: e.kind, title: e.title, bytes: e.bytes ?? null, lines: e.lines ?? null, sha256: e.sha256 ?? null }))
+          const all = r.index.entries
+          const filtered = typeof a.query === 'string' && a.query.trim() || typeof a.kind === 'string' && a.kind.trim()
+          const matched = filterEvidenceEntries(all, { query: a.query ?? '', kind: a.kind ?? '' })
+          const entries = matched.map((e) => ({ id: e.id, kind: e.kind, title: e.title, file: e.file ?? null, bytes: e.bytes ?? null, lines: e.lines ?? null, sha256: e.sha256 ?? null }))
           return jsonSafe({
-            ok: true, round, commit: r.record.commit, count: entries.length, entries,
-            text: `${entries.map((e) => `${e.id} ${e.kind} ${e.title}${e.bytes != null ? ` (${e.bytes} B)` : ''}`).join('\n')}\n${r.index.entries.length} evidence entries — use workbench_evidence_get(round,id) to read one.`,
+            ok: true, round, commit: r.record.commit, count: entries.length, total: all.length, filtered, entries,
+            text: `${entries.map((e) => `${e.id} ${e.kind} ${e.title}${e.bytes != null ? ` (${e.bytes} B)` : ''}`).join('\n')}\n${filtered ? `${entries.length} of ${all.length} evidence entries matched — metadata filter only.` : `${all.length} evidence entries — use workbench_evidence_get(round,id) to read one.`}`,
           })
         } catch (error) {
           return errorResult(error)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
@@ -11,7 +11,8 @@ import {
   contextRevision, migrateDocument, statePaths, writeJson, MemoryError,
 } from '../lib/memory.js'
 import { validateRounds, receiveRoundReview, confirmRoundReviewByHuman, recordHumanAcceptance, updateFindingStatus, latestRound, verifyHumanCommandInvocation } from '../lib/rounds.js'
-import { buildRound, readRoundReport, readEvidenceIndex, getEvidence } from '../lib/reports.js'
+import { buildRound, readRoundReport, readEvidenceIndex, getEvidence, filterEvidenceEntries } from '../lib/reports.js'
+import { buildPreflight } from '../lib/preflight.js'
 import { publishRound } from '../lib/publish.js'
 import { verifyPublishedFile } from '../lib/github.js'
 import { addProjects, validateWorkspaceMapping } from '../lib/registry.js'
@@ -386,4 +387,34 @@ test('verifyPublishedFile falls back to the Git Blobs API when Contents API omit
     })
     assert.equal(ok, true)
   } finally { await new Promise((r) => fake.server.close(r)) }
+})
+
+test('optional preflight diagnostics are read-only and reject Human-looking workbench tool names', () => {
+  const { cwd } = demoMemory()
+  const before = readFileSync(join(cwd, 'state', 'current.json'), 'utf8')
+  const pf = buildPreflight(cwd, { toolNames: ['workbench_context', 'workbench_handoff_receive', 'workbench_handoff_build'] })
+  assert.equal(pf.ok, true)
+  assert.equal(pf.checks.git.branch, 'main')
+  assert.equal(pf.checks.git.dirty, true)
+  assert.equal(pf.checks.agents.exists, false)
+  assert.equal(pf.checks.tools.workbenchCount, 3)
+  assert.deepEqual(pf.checks.tools.forbidden, [])
+  assert.equal(readFileSync(join(cwd, 'state', 'current.json'), 'utf8'), before)
+  assert.equal(existsSync(join(cwd, 'handoff')), false)
+  const bad = buildPreflight(cwd, { toolNames: ['workbench_confirm_review', 'workbench_context'] })
+  assert.equal(bad.ok, false)
+  assert.match(bad.errors[0], /forbidden Human-like/)
+})
+
+test('evidence index metadata filter is optional and does not change unfiltered results', () => {
+  const { cwd, base, head } = demoMemory()
+  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-FILTER', commit: head, base, question: 'q' })
+  const { index } = readEvidenceIndex(cwd, 'DEMO-FILTER')
+  assert.deepEqual(filterEvidenceEntries(index.entries), index.entries)
+  const diffs = filterEvidenceEntries(index.entries, { kind: 'diff' })
+  assert.ok(diffs.length >= 1)
+  assert.ok(diffs.every((e) => e.kind === 'diff'))
+  assert.ok(filterEvidenceEntries(index.entries, { query: 'diff' }).length >= 1)
+  assert.equal(filterEvidenceEntries(index.entries, { query: 'no-such-evidence-token' }).length, 0)
+  assert.ok(filterEvidenceEntries(index.entries, { query: 'src/a.js' }).length >= 1)
 })
