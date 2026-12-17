@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 26,
-  "as_of": "2026-12-18T00:35:00+08:00",
-  "updated_at": "2026-12-17T16:13:14.020Z",
+  "revision": 27,
+  "as_of": "2026-12-18T03:20:00+08:00",
+  "updated_at": "2026-12-17T19:11:14.114Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,9 +48,9 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "PW-20261217-07 final acceptance: READY_FOR_USE. renderL1 string-risk fix (7c3e526 / integrated commit 8ad1125) is in the loaded runtime; profile link is worktree08; AIPM fresh top-level Session session-29a4c833 verified automatic AGENTS injection + workbench_context; isolated AIPM sandbox E2E ran 3 internal commits with red→green tests, state sync r3→r4, one Round AIPM-PW-E2E-01, L1/L2/L3 readback, synthetic pending review → F-0002, no status escalation. 51/51 tests; validate passed. F-0006–0008 confirmed as old parser artifacts and withdrawn (history preserved). No unresolved P0/P1 functional blockers; R-02/R-05 are documented risks. Recommend freeze plugin feature work; Human confirmation/acceptance remain unchanged.",
+  "technical_state": "PW-20261217-07 final acceptance: READY_FOR_USE; Round is HARNESS_REPORTED at publication 57fc82d1d8456ff3ce4d58d91c94e66c20663217 (185/185 handoff files verified; git-push publication after API upload stalls). renderL1 risk fix 7c3e526→8ad1125 is in loaded runtime; profile link→worktree08; top-level AIPM Session 29a4c833 auto-injected AGENTS and called workbench_context({}) to correct L1; isolated AIPM sandbox E2E: 3 commits, red→green tests, state r3→r4, one Round AIPM-PW-E2E-01, L1/L2/L3 readback, synthetic review parsed → F-0002 pending only. 51/51 tests; validate passed. F-0006–8 withdrawn as old parser artifacts. No unresolved P0/P1 functional blockers; R-02/R-05 documented risks. Recommend freeze; wait ChatGPT review and Human confirm/accept.",
   "plan_changes": [
-    "Round 07 (PW-20261217-07): integrate renderL1 string-risk fix, reload real runtime, run AIPM top-level context restore + safe sandbox E2E, final acceptance. Freeze plugin feature work; no plan scope change."
+    "Round 07 (PW-20261217-07): renderL1 integration, runtime reload, AIPM top-level context + safe batch E2E; READY_FOR_USE; freeze plugin feature work."
   ],
   "risks": [
     {
@@ -94,15 +94,14 @@
   "open_decision_ids": [
     "D-0002"
   ],
-  "next_action": "READY_FOR_USE — submit PW-20261217-07 for final independent ChatGPT review; freeze plugin feature work. Await Human confirm-review/accept; do not merge main.",
+  "next_action": "READY_FOR_USE — wait for final independent ChatGPT review of PW-20261217-07 and Human confirm-review/accept. Freeze plugin feature work. Do not merge main.",
   "last_change": {
-    "at": "2026-12-17T16:13:14.020Z",
+    "at": "2026-12-17T19:11:14.114Z",
     "by": "agent",
-    "source": "PW-20261217-07 final acceptance: runtime deployment + AIPM E2E verification; READY_FOR_USE",
+    "source": "Round PW-20261217-07 handoff published via verified git tree (185/185) and HARNESS_REPORTED recorded; update Current state",
     "evidence_refs": [
-      "EV-PW07-RUNTIME",
-      "EV-PW07-AIPM-E2E",
-      "EV-PW07-TESTS"
+      "publication:57fc82d1d8456ff3ce4d58d91c94e66c20663217",
+      "report_hash:e2ae97ffd311f66063a7e2c7c793a6f3362e66c00aee1f904e4f6c9ba570023a"
     ]
   },
   "next_node": "Await next explicit Human-authorised task"

@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "round": "PW-20261217-07",
+  "project_id": "project-workbench",
+  "commit": "f223b269c92a0ab0d03e02c11b7c0d6cbec55259",
+  "base_commit": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "generated_at": "2026-12-17T16:14:16.751Z",
+  "entries": [
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/PW-20261217-07/evidence/git-log.txt",
+      "bytes": 2645,
+      "lines": 33,
+      "sha256": "07e0b52fadd0924898dbf79ee9226b8b9d9f66128ac74422b68e7070080b3277"
+    },
+    {
+      "id": "EV-003",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/reports.js",
+      "path": "plugins/project-workbench/lib/reports.js",
+      "commit": "f223b269c92a0ab0d03e02c11b7c0d6cbec55259",
+      "bytes": 22016,
+      "lines": 463,
+      "sha256": "cac4596ab7c75ea7739274ac213b1d07b0bbecabc449088c50180984c9ae3676"
+    },
+    {
+      "id": "EV-004",
+      "kind": "file",
+      "title": "plugins/project-workbench/test/memory.test.mjs",
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "commit": "f223b269c92a0ab0d03e02c11b7c0d6cbec55259",
+      "bytes": 47353,
+      "lines": 775,
+      "sha256": "464dc432d46be9dccd983a8b09d121923bd6f81a0680a87a29528413e8ea173e"
+    },
+    {
+      "id": "EV-005",
+      "kind": "file",
+      "title": "state/current.json",
+      "path": "state/current.json",
+      "commit": "f223b269c92a0ab0d03e02c11b7c0d6cbec55259",
+      "bytes": 4468,
+      "lines": 109,
+      "sha256": "4faecaad375bd9b44c0b82f03352cfe2f44a42d42cf37d67f0b15794b642220d"
+    },
+    {
+      "id": "EV-006",
+      "kind": "file",
+      "title": "state/findings.jsonl",
+      "path": "state/findings.jsonl",
+      "commit": "f223b269c92a0ab0d03e02c11b7c0d6cbec55259",
+      "bytes": 12890,
+      "lines": 11,
+      "sha256": "c190d4fae9f495c9a54d5f625ab7f569b9f2851541d6e0dee2f90847664185c3"
+    },
+    {
+      "id": "EV-007",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/PW-20261217-07/evidence/checks.txt",
+      "bytes": 935,
+      "lines": 1,
+      "sha256": "01367b8332503b2af243941a9a52036f6986d82cb932be80c53ecbd1badb7b61"
+    },
+    {
+      "id": "EV-PW07-RUNTIME",
+      "kind": "text",
+      "title": "Actual plugin runtime is the final acceptance source",
+      "file": "handoff/rounds/PW-20261217-07/evidence/EV-PW07-RUNTIME.txt",
+      "bytes": 739,
+      "lines": 1,
+      "sha256": "7099845a97c0a22dec91b83eb3dd29a48659115247d5b3ead781500b8de5f396",
+      "note": ""
+    },
+    {
+      "id": "EV-PW07-AIPM-SESSION",
+      "kind": "text",
+      "title": "Fresh top-level AIPM Session auto-context evidence",
+      "file": "handoff/rounds/PW-20261217-07/evidence/EV-PW07-AIPM-SESSION.txt",
+      "bytes": 601,
+      "lines": 1,
+      "sha256": "31f0f3b107c26fb4d0b0117c6ecf3a2f234f2c6844b0ad9af8330930cd31b383",
+      "note": ""
+    },
+    {
+      "id": "EV-PW07-AIPM-E2E",
+      "kind": "text",
+      "title": "Isolated AIPM E2E batch, state sync, Round and review validation",
+      "file": "handoff/rounds/PW-20261217-07/evidence/EV-PW07-AIPM-E2E.txt",
+      "bytes": 854,
+      "lines": 1,
+      "sha256": "2ad404b24941bdeebae1c3705e1693600a5f7e3c45e3aad0259258f6972ecf83",
+      "note": ""
+    },
+    {
+      "id": "EV-PW07-PW05-VERIFY",
+      "kind": "text",
+      "title": "PW-05 evidence verification and remaining non-blocking findings",
+      "file": "handoff/rounds/PW-20261217-07/evidence/EV-PW07-PW05-VERIFY.txt",
+      "bytes": 640,
+      "lines": 1,
+      "sha256": "eb06b553621a89573127b859e7991edd569a795ac0925e8d19dc21fafd9c714d",
+      "note": ""
+    },
+    {
+      "id": "EV-PW07-TESTS",
+      "kind": "text",
+      "title": "51/51 test suite and renderL1 regression",
+      "file": "handoff/rounds/PW-20261217-07/evidence/EV-PW07-TESTS.txt",
+      "bytes": 368,
+      "lines": 1,
+      "sha256": "1aa60b3bee85444ab96316af157a6186243fc382e35c571d51ca99acacfe99a2",
+      "note": ""
+    }
+  ]
+}
