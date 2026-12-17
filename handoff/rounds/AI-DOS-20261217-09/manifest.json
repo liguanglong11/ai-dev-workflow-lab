@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-17T12:33:26.684Z",
+  "round": "AI-DOS-20261217-09",
+  "slug": "AI-DOS-20261217-09",
+  "project": {
+    "name": "Project Workbench",
+    "id": "project-workbench"
+  },
+  "repo": "liguanglong11/ai-dev-workflow-lab",
+  "mode": "delivery",
+  "branch": "review/ai-dos-20261217-09-project-workbench-multi-gpt-fixes",
+  "commit": "d44a01a49ff4d28b4b710fc60a0929048f505774",
+  "base": "3da692e3d6f2e0a6afa3732ba681216fd512cab8",
+  "question": "请独立复审 Round AI-DOS-20261217-09：这是 PW-20261217-01 的 PASS_WITH_FINDINGS 授权修复。请核对 F-01 contextRevision 是否包含 rounds/findings、round.context_revision 是否确定性且无自引用；F-02 是否以单 Harness writer 串行规范+sequential 测试处理且不新增锁/调度；F-03 handoff 页是否出现 L1/L2/L3 直接链接+SHA-256、L2 是否只列 active findings (closed/withdrawn 排除)、cumulative vs Round changes vs assessment 是否清楚区分。另检查可选 reviewer 仅为描述标签、旧 round 兼容、Human 边界未变。请给 verdict 与 findings。",
+  "declared_change_count": 10,
+  "cumulative_change_count": 10,
+  "files": [
+    {
+      "path": "plugins/project-workbench/README.md",
+      "status": "modified",
+      "lines": 86,
+      "bytes": 8870,
+      "sha256": "5559d44650fd28fe1724216f59e374997fa9281d52dc55200850107d840ab275",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/README.md",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/README.md"
+    },
+    {
+      "path": "plugins/project-workbench/index.js",
+      "status": "modified",
+      "lines": 933,
+      "bytes": 45450,
+      "sha256": "d24e68317e706def3a52a1a8b0be620412a7ffa5113ecaec32dee5ba449ccd07",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/index.js",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/index.js"
+    },
+    {
+      "path": "plugins/project-workbench/lib/handoff.js",
+      "status": "modified",
+      "lines": 363,
+      "bytes": 13946,
+      "sha256": "4f12b972f276a8015b63b10b1078e4b11baf852a9c1515454f255acfc2c9b7b1",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/lib/handoff.js",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/lib/handoff.js"
+    },
+    {
+      "path": "plugins/project-workbench/lib/memory.js",
+      "status": "modified",
+      "lines": 406,
+      "bytes": 19787,
+      "sha256": "2ca256514f792e68aa6b056651fb514cce1c50c79f514c36f136c0d71e6046a9",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/lib/memory.js",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/lib/memory.js"
+    },
+    {
+      "path": "plugins/project-workbench/lib/reports.js",
+      "status": "modified",
+      "lines": 459,
+      "bytes": 21832,
+      "sha256": "63421ea2a87c4f7f0aac65f0c557f0105d78a70484af62a65d5261c75ca3958f",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/lib/reports.js",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/lib/reports.js"
+    },
+    {
+      "path": "plugins/project-workbench/lib/rounds.js",
+      "status": "modified",
+      "lines": 408,
+      "bytes": 21814,
+      "sha256": "9c119788fcb1f136b8719e12cd49f8b5911f36aa01b705a99f3f7687598bc94c",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/lib/rounds.js",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/lib/rounds.js"
+    },
+    {
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "status": "modified",
+      "lines": 612,
+      "bytes": 37681,
+      "sha256": "fd4f05d7c67a0c6bf4bbad07e52b1b68051f4a3b0900d5622f0d55739584dcd8",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/test/memory.test.mjs",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/test/memory.test.mjs"
+    },
+    {
+      "path": "plugins/project-workbench/test/workbench.test.mjs",
+      "status": "modified",
+      "lines": 282,
+      "bytes": 11635,
+      "sha256": "f234efa3b3a2fb6ddce4c36132e39037896412e379bce9fd966bed479deed70e",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/test/workbench.test.mjs",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/d44a01a49ff4d28b4b710fc60a0929048f505774/plugins/project-workbench/test/workbench.test.mjs"
+    },
+    {
+      "path": "state/current.json",
+      "status": "modified",
+      "lines": 109,
+      "bytes": 4114,
+      "sha256": "40e94835fd965b782d2f338614a6271b33b214b1e87e60dea108f6e3b035274e",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/d44a01a49ff4d28b4b710fc60a0929048f505774/state/current.json",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/d44a01a49ff4d28b4b710fc60a0929048f505774/state/current.json"
+    },
+    {
+      "path": "state/findings.jsonl",
+      "status": "modified",
+      "lines": 5,
+      "bytes": 7467,
+      "sha256": "9b276a0984d99596d7e075d330f98248a59849506c2c2542666d76711ee2ec80",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/d44a01a49ff4d28b4b710fc60a0929048f505774/state/findings.jsonl",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/d44a01a49ff4d28b4b710fc60a0929048f505774/state/findings.jsonl"
+    }
+  ],
+  "diff_bytes": 0,
+  "diff_truncated": false,
+  "include_full": false,
+  "reports": {
+    "L1": "handoff/rounds/AI-DOS-20261217-09/L1.md",
+    "L2": "handoff/rounds/AI-DOS-20261217-09/L2.md",
+    "L3": "handoff/rounds/AI-DOS-20261217-09/L3.json"
+  },
+  "report_sha256": {
+    "L1": "3978e29a595a8d7a30ea0440995957797527348a353002e30371afd53967d865",
+    "L2": "d64f8fa26c6e1ed71332e9ce4b03bca0a101b84e23d5c5d798c3099e3c3389e2",
+    "L3": "a9128d2aac28a85eec7a1751f0c27b978ba6bfd7b49fc747610d31c72ca6a201"
+  }
+}

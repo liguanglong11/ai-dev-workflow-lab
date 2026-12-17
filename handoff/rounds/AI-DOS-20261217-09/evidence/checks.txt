@@ -1,0 +1,1 @@
+node --test test/*.test.mjs → 30 tests, 30 pass, 0 fail (+4 new tests: context rounds/findings+workbench_context refresh, sequential two-review+reviewer label, handoff links/hash/scope, L2 active findings; parseReview Severity line assertion added). Findings F-0003/4/5 marked addressed. No plugin reload / no live DSH UI validation after reload was possible.

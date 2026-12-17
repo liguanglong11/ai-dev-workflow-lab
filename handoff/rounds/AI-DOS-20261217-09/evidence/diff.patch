@@ -1,0 +1,592 @@
+diff --git a/plugins/project-workbench/README.md b/plugins/project-workbench/README.md
+index a4e904a..ec01e32 100644
+--- a/plugins/project-workbench/README.md
++++ b/plugins/project-workbench/README.md
+@@ -38,6 +38,14 @@ v1 新增：
+ 
+ 命令：`/workbench`（状态）、`/workbench list`、`/workbench inbox`（逐项目只读列 pending review 与 next）、`/workbench search <query>`（只读搜索最新 round 证据正文）、`/workbench round-start <round> <review-branch>`（仅在没有未提交变更且 round 不存在时，本地新建 review/… 分支；不写 memory、不 commit、不 push）、`/workbench confirm-review <round> <review-id>`（仅 Human，把待确认 review 设为 CHATGPT_REVIEWED）、`/workbench accept <round> <commit> [note]`（仅 Human，记录 HUMAN_ACCEPTED）。
+ 
++## 多 GPT 协作（最小协议）
++
++- GPT Agent 不需要安装插件：从 `handoff/current.md` → 本轮 `handoff.md` → L1/L2/L3（页面直链并显示 SHA-256）→ 按需 evidence；只认页面指向的固定 commit。  
++- **Harness 是唯一 state 写者**。`workbench_handoff_receive` 是 read-modify-write，**必须通过单个 Harness writer 串行调用，同一 workspace 禁止并发调用**；不提供锁或调度器。  
++- `workbench_handoff_receive` 可带可选 `reviewer` 标签；它只是描述性元数据，不是身份凭证，不能代替 Human confirm-review/accept。  
++- `context_revision` 覆盖 project/plan/current/decisions 以及 rounds/findings；新建 Round 记录保存该 revision（哈希时忽略记录自身的 context_revision 字段，避免自引用）。  
++- handoff 页区分 **This Round's changed files** 与 **cumulative base→commit delta**；`mode: assessment` 明确标为 report-only、本轮无源代码修改。
++
+ ### Human 命令 invocation 来源校验（DSH 0.3.0-rc.1）
+ 
+ 当前 DSH 的 `CommandInvocation` 只有 `commandId / agent / rawInput / attachments / signal`，没有 `source` 字段；`commands.execute()` 在调用 handler 前把 `command/run` 写入 Session，并设置 `source: {kind: 'user'}`（当前 `CommandSourceMap` 只有这一种来源）。`/workbench confirm-review` 在 handler 中调用 `verifyHumanCommandInvocation(invocation)`：通过 `invocation.agent.session.readEvents(seq-1, seq)` 读取该 `commandId` 的权威 `command/run` 事件，要求 type=`command/run`、name=`workbench`、commandId 相同、`source.kind==='user'`，返回带私有 Symbol 的 attestation。`confirmRoundReviewByHuman` 只接受该 attestation；`commandId` 字符串、`actor_type`、普通 text 或 Agent 参数不能完成授权。非 user 来源、缺失/不匹配 commandId 的事件 fail closed。
+diff --git a/plugins/project-workbench/index.js b/plugins/project-workbench/index.js
+index 1452e61..617f1fa 100644
+--- a/plugins/project-workbench/index.js
++++ b/plugins/project-workbench/index.js
+@@ -374,7 +374,7 @@ export function apply(ctx, config = {}) {
+     defineTool({
+       name: 'workbench_handoff_receive',
+       description:
+-        'Save a ChatGPT review text as PENDING Human confirmation for a round. REQUIRES reviewed_commit equal to the round delivery commit; rejects old commits. Stores raw review text with SHA-256 (never silently overwrites) and appends unique findings, but does NOT set CHATGPT_REVIEWED. A Human must run /workbench confirm-review <round> <review-id>; the agent cannot confirm. Local only.',
++        'Save a ChatGPT review text as PENDING Human confirmation for a round. REQUIRES reviewed_commit equal to the round delivery commit; rejects old commits. Stores raw review text with SHA-256 (never silently overwrites) and appends unique findings, but does NOT set CHATGPT_REVIEWED. A Human must run /workbench confirm-review <round> <review-id>; the agent cannot confirm. Serialize review intake through one Harness writer; do not call concurrently for the same workspace. reviewer is descriptive metadata only, never an identity credential. Local only.',
+       parameters: {
+         type: 'object',
+         properties: {
+@@ -382,6 +382,7 @@ export function apply(ctx, config = {}) {
+           round: { type: 'string', description: 'Round id; default: latest round' },
+           reviewed_commit: { type: 'string', description: 'Delivery commit the review applies to (must equal round commit)' },
+           source: { type: 'string', description: 'Review source label; default: ChatGPT review text supplied by Human' },
++          reviewer: { type: 'string', description: 'Optional descriptive reviewer/role label only; NOT an authentication credential and cannot authorize any state transition.' },
+           workspace: { type: 'string' },
+         },
+         required: ['text', 'reviewed_commit'],
+@@ -396,6 +397,7 @@ export function apply(ctx, config = {}) {
+           const result = receiveRoundReview({
+             cwd, round, text: a.text, reviewedCommit: a.reviewed_commit,
+             source: a.source || 'ChatGPT review text submitted via workbench_handoff_receive',
++            reviewer: a.reviewer ?? null,
+           })
+           // keep the latest pointer's small summary field the UI reads
+           try {
+diff --git a/plugins/project-workbench/lib/handoff.js b/plugins/project-workbench/lib/handoff.js
+index 62c0fd5..71ec72f 100644
+--- a/plugins/project-workbench/lib/handoff.js
++++ b/plugins/project-workbench/lib/handoff.js
+@@ -41,12 +41,19 @@ export function parseReview(text) {
+   else if (/\bPASS\b/.test(upper)) verdict = 'PASS'
+ 
+   const seen = new Map()
+-  source.split('\n').forEach((line, index) => {
++  const lines = source.split('\n')
++  lines.forEach((line, index) => {
+     const match = line.match(/\bF[-\s_]?(\d{1,3})\b/i)
+     if (!match) return
+     const id = `F-${String(Number(match[1])).padStart(2, '0')}`
+     if (seen.has(id)) return
+-    seen.set(id, { id, line: index + 1, excerpt: line.trim().slice(0, 240) })
++    let severity = null
++    for (let i = index + 1; i < Math.min(index + 8, lines.length); i += 1) {
++      if (/\bF[-\s_]?\d{1,3}\b/i.test(lines[i])) break
++      const found = lines[i].match(/\bSeverity\s*:\s*(P[0-2])\b/i)
++      if (found) { severity = found[1].toUpperCase(); break }
++    }
++    seen.set(id, { id, line: index + 1, excerpt: line.trim().slice(0, 240), ...(severity ? { severity } : {}) })
+   })
+ 
+   return { verdict, findings: [...seen.values()] }
+@@ -70,6 +77,7 @@ export function buildHandoff({
+   includeDiff = true,
+   allowEmpty = false,
+   checks = '',
++  mode = 'delivery',
+   now = new Date(),
+ } = {}) {
+   if (!cwd) throw new Error('cwd is required')
+@@ -82,7 +90,7 @@ export function buildHandoff({
+   const info = getGitInfo(cwd)
+   const repo = project.repo || info?.repo || null
+ 
+-  const rawFiles = Array.isArray(files) && files.length > 0 ? files : null
++  const rawFiles = Array.isArray(files) ? files : null
+   let requested = null
+   if (rawFiles) {
+     requested = rawFiles.map((entry) => {
+@@ -118,6 +126,7 @@ export function buildHandoff({
+     )
+   }
+   if (changed.length === 0 && !allowEmpty) throw new Error('No changed files were found for this round.')
++  const cumulativeCount = info && base && commit ? getChangedFiles(cwd, base, commit).length : null
+ 
+   const diff = includeDiff && info && base && commit ? getDiff(cwd, base, commit) : null
+   const diffBytes = diff ? Buffer.byteLength(diff) : 0
+@@ -193,9 +202,16 @@ export function buildHandoff({
+   page += `| Commit | \`${commit ?? '—'}\`${repo && commit ? ` · [commit](${`https://github.com/${repo}/commit/${commit}`})` : ''} |\n`
+   page += `| Base | \`${base ?? '—'}\`${compareUrl ? ` · [compare](${compareUrl})` : ''} |\n`
+   page += `| Branch | ${info?.branch ?? '—'} |\n`
++  page += `| Mode | ${mode}${mode === 'assessment' ? ' — report-only; no source-code changes in this Round' : ''} |\n`
+   page += `| Generated | ${generatedAt} |\n\n`
+   page += `## Ask\n\n${questionText}\n\n`
+-  page += `## Changed files\n\n| File | Change | Lines | Bytes | SHA-256 | Links |\n|---|---|---:|---:|---|---|\n${rows}\n\n`
++  page += `## This Round's changed files\n\n| File | Change | Lines | Bytes | SHA-256 | Links |\n|---|---|---:|---:|---|---|\n${rows}\n\n`
++  page += '## Change scope\n\n'
++  page += `- This Round's declared changes: **${changed.length}** file(s) (table above).\n`
++  if (cumulativeCount !== null) {
++    page += `- Cumulative base → commit delta: **${cumulativeCount}** file(s)${compareUrl ? ` — [compare](${compareUrl})` : ''}. This includes earlier Rounds and is **not** this Round's change list.\n`
++  }
++  page += `- Mode: **${mode}**${mode === 'assessment' ? ' — report-only; no source-code changes in this Round.' : ''}\n\n`
+   if (shownDiff) {
+     page += `## Diff (base → commit)\n\n`
+     if (diffTruncated) page += `_Diff 太大（${diffBytes} bytes），下面只显示前 ${maxDiffBytes} bytes；完整内容请用 compare 链接。_\n\n`
+@@ -222,10 +238,13 @@ export function buildHandoff({
+     slug,
+     project: { name: project.name, id: project.id ?? null },
+     repo,
++    mode,
+     branch: info?.branch ?? null,
+     commit: commit ?? null,
+     base: base ?? null,
+     question: questionText,
++    declared_change_count: changed.length,
++    cumulative_change_count: cumulativeCount,
+     files: withText.map(({ _text, ...rest }) => rest),
+     diff_bytes: diffBytes,
+     diff_truncated: diffTruncated,
+diff --git a/plugins/project-workbench/lib/memory.js b/plugins/project-workbench/lib/memory.js
+index 8d23f9e..d21c413 100644
+--- a/plugins/project-workbench/lib/memory.js
++++ b/plugins/project-workbench/lib/memory.js
+@@ -125,13 +125,25 @@ function readdirNames(dir) {
+   }
+ }
+ 
++function canonicalJson(value) {
++  if (value === null) return 'null'
++  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`
++  if (typeof value === 'object') {
++    return `{${Object.keys(value)
++      .filter((key) => value[key] !== undefined)
++      .sort()
++      .map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`)
++      .join(',')}}`
++  }
++  return JSON.stringify(value)
++}
++
+ export function contextRevision(cwd) {
+   const p = statePaths(cwd)
+   const parts = []
+   for (const file of [p.project, p.plan, p.current]) {
+     try {
+-      const doc = JSON.parse(readFileSync(file, 'utf8'))
+-      parts.push(JSON.stringify(doc))
++      parts.push(canonicalJson(JSON.parse(readFileSync(file, 'utf8'))))
+     } catch {
+       return null
+     }
+@@ -141,6 +153,28 @@ export function contextRevision(cwd) {
+   } catch {
+     parts.push('')
+   }
++
++  // A new Round / review / finding must invalidate workbench_context's cache.
++  // Strip context_revision itself so storing this hash on the record is not
++  // self-referential. Old records without the field hash identically.
++  let roundNames = []
++  try { roundNames = readdirSync(p.rounds).filter((name) => name.endsWith('.json')).sort() } catch { /* no rounds yet */ }
++  for (const name of roundNames) {
++    try {
++      const doc = JSON.parse(readFileSync(join(p.rounds, name), 'utf8'))
++      if (doc && typeof doc === 'object' && !Array.isArray(doc)) delete doc.context_revision
++      parts.push(`round:${name}\n${canonicalJson(doc)}`)
++    } catch {
++      return null
++    }
++  }
++  try {
++    const rows = readFileSync(p.findings, 'utf8').split(/\r?\n/).filter((line) => line.trim()).map((line) => JSON.parse(line))
++    parts.push(`findings:\n${rows.map(canonicalJson).join('\n')}`)
++  } catch (error) {
++    if (error?.code !== 'ENOENT') return null
++    parts.push('findings:\n')
++  }
+   return sha256(parts.join('\n'))
+ }
+ 
+diff --git a/plugins/project-workbench/lib/reports.js b/plugins/project-workbench/lib/reports.js
+index 376b286..26c44bd 100644
+--- a/plugins/project-workbench/lib/reports.js
++++ b/plugins/project-workbench/lib/reports.js
+@@ -1,7 +1,9 @@
+ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+ import { join, relative } from 'node:path'
+ import {
++  contextRevision,
+   MemoryError,
++  loadFindings,
+   loadCurrent,
+   loadDecisions,
+   loadPlan,
+@@ -161,7 +163,7 @@ export function renderL1({ project, plan, current, decisions, round, now = new D
+   return lines.join('\n')
+ }
+ 
+-export function renderL2({ project, round, manifest, delivery = {}, question = '' }) {
++export function renderL2({ project, round, manifest, delivery = {}, question = '', findings = [] }) {
+   const lines = []
+   lines.push(`# L2 — Delivery & Review Report — ${round.round}`, '')
+   lines.push(`- Project: **${project.name}** (${project.id}) — \`${project.repo}\``)
+@@ -196,6 +198,19 @@ export function renderL2({ project, round, manifest, delivery = {}, question = '
+   for (const x of delivery.verificationLimits ?? []) lines.push(`- limit: ${md(x)}`)
+   if (!(delivery.verificationLimits ?? []).length) lines.push('- No additional verification limit stated.')
+   lines.push('')
++  lines.push('## Active findings')
++  lines.push('')
++  const activeFindings = (findings ?? []).filter((f) => !['closed', 'withdrawn'].includes(f.status))
++  if (activeFindings.length === 0) {
++    lines.push('- none')
++  } else {
++    lines.push('| ID | Severity | Source round | Status | Summary |')
++    lines.push('|---|---|---|---|---|')
++    for (const f of activeFindings) {
++      lines.push(`| ${md(f.id ?? '—')} | ${md(f.severity ?? 'unclassified')} | ${md(f.round ?? '—')} | ${md(f.status ?? '—')} | ${md(String(f.summary ?? '—').slice(0, 180))} |`)
++    }
++  }
++  lines.push('')
+   lines.push('## Relation to plan, architecture and prior decisions', '')
+   lines.push(md(delivery.relation ?? '—'))
+   lines.push('')
+@@ -216,6 +231,26 @@ export function reportPaths(cwd, slug) {
+   }
+ }
+ 
++function appendReportLinks(cwd, pagePath, reportSha256) {
++  const names = { L1: 'L1.md', L2: 'L2.md', L3: 'L3.json' }
++  const rows = ['L1', 'L2', 'L3']
++    .map((layer) => `| ${layer} | [${names[layer]}](./${names[layer]}) | \`${reportSha256[layer]}\` |`)
++    .join('\n')
++  const block = [
++    '',
++    '## Report files in this publication',
++    '',
++    '| Layer | Report | SHA-256 |',
++    '|---|---|---|',
++    rows,
++    '',
++    'These files are siblings of this page in the same Round directory. The displayed SHA-256 values are the fixed report hashes for this publication; use them to verify the files you read.',
++    '',
++  ].join('\n')
++  const abs = join(cwd, pagePath)
++  writeFileSync(abs, `${readFileSync(abs, 'utf8').trimEnd()}\n${block}`, 'utf8')
++}
++
+ /**
+  * Convert the legacy one-page builder into the P0 round pipeline: record,
+  * evidence index and L1/L2/L3 projections. Legacy export fields remain.
+@@ -253,7 +288,7 @@ export function buildRound({
+ 
+   const handoff = buildHandoff({
+     cwd, project: projectDoc, round, question, commit: c, base: b, files,
+-    includeFull: false, includeDiff: false, allowEmpty: mode === 'assessment', checks,
++    includeFull: false, includeDiff: false, allowEmpty: mode === 'assessment', checks, mode,
+     now,
+   })
+   const manifest = JSON.parse(readFileSync(join(cwd, handoff.manifestPath), 'utf8'))
+@@ -276,12 +311,21 @@ export function buildRound({
+     manifest,
+     delivery: { objective, completed, incomplete, implementation, checks, knownIssues, verificationLimits, relation, fileReasons },
+     question,
++    findings: loadFindings(cwd),
+   })
+   const l3 = `${JSON.stringify(evidence, null, 2)}\n`
++  const reportSha256 = { L1: sha256(l1), L2: sha256(l2), L3: sha256(l3) }
+ 
+   writeFileSync(join(cwd, paths.L1), l1, 'utf8')
+   writeFileSync(join(cwd, paths.L2), l2, 'utf8')
+   writeFileSync(join(cwd, paths.L3), l3, 'utf8')
++  appendReportLinks(cwd, handoff.pagePath, reportSha256)
++  try {
++    const manifestAfter = JSON.parse(readFileSync(join(cwd, handoff.manifestPath), 'utf8'))
++    manifestAfter.reports = paths
++    manifestAfter.report_sha256 = reportSha256
++    writeFileSync(join(cwd, handoff.manifestPath), `${JSON.stringify(manifestAfter, null, 2)}\n`, 'utf8')
++  } catch { /* manifest remains valid if it cannot be enriched */ }
+ 
+   let task = null
+   if (taskText && String(taskText).trim()) {
+@@ -307,7 +351,7 @@ export function buildRound({
+     plan_changes: planChanges,
+     question,
+     reports: paths,
+-    report_sha256: { L1: sha256(l1), L2: sha256(l2), L3: sha256(l3) },
++    report_sha256: reportSha256,
+     evidence_index_path: paths.L3,
+     status_history: [],
+     publication: null,
+@@ -315,6 +359,9 @@ export function buildRound({
+     human_acceptance: null,
+   }
+   writeRoundDoc(cwd, record)
++  record.context_revision = contextRevision(cwd)
++  if (!record.context_revision) throw new MemoryError('CONTEXT_REVISION_UNAVAILABLE', 'cannot compute context revision after round record is written')
++  writeRoundDoc(cwd, record)
+ 
+   return {
+     ok: true,
+diff --git a/plugins/project-workbench/lib/rounds.js b/plugins/project-workbench/lib/rounds.js
+index 3eacc10..186e52d 100644
+--- a/plugins/project-workbench/lib/rounds.js
++++ b/plugins/project-workbench/lib/rounds.js
+@@ -85,6 +85,9 @@ export function validateRounds(cwd) {
+     if (!['delivery', 'assessment'].includes(record?.mode)) errors.push(`round ${id}: mode must be delivery|assessment`)
+     if (!record?.commit) errors.push(`round ${id}: commit is required`)
+     if (!record?.base_commit) errors.push(`round ${id}: base_commit is required`)
++    if (record?.context_revision !== undefined && (typeof record.context_revision !== 'string' || !/^[0-9a-f]{64}$/.test(record.context_revision))) {
++      errors.push(`round ${id}: context_revision must be a 64-character lowercase SHA-256 hex string when present`)
++    }
+     if (!Array.isArray(record?.status_history)) errors.push(`round ${id}: status_history must be an array`)
+     const seen = new Set()
+     for (const h of record?.status_history ?? []) {
+@@ -102,6 +105,9 @@ export function validateRounds(cwd) {
+     const reviews = Array.isArray(record?.reviews) ? record.reviews : []
+     for (const r of reviews) {
+       if (!r?.id) errors.push(`round ${id}: review lacks id`)
++      if (r?.reviewer !== undefined && (typeof r.reviewer !== 'string' || !r.reviewer.trim())) {
++        errors.push(`round ${id}: review ${r.id} reviewer must be a non-empty string when present`)
++      }
+       if (r.reviewed_commit !== record.commit) errors.push(`round ${id}: review ${r.id} reviewed_commit does not equal round commit`)
+       errors.push(...validateReviewFile(cwd, record, r))
+       if (!REVIEW_STATUSES.includes(r.status)) errors.push(`round ${id}: review ${r.id} has invalid status ${r.status}`)
+@@ -172,11 +178,15 @@ function severityFromExcerpt(excerpt) {
+  * never overwrites the original review. Findings are appended to the global
+  * ledger with stable IDs.
+  */
+-export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 'ChatGPT review text submitted via workbench_handoff_receive', now = new Date() } = {}) {
++export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 'ChatGPT review text submitted via workbench_handoff_receive', reviewer = null, now = new Date() } = {}) {
+   const record = readRoundDoc(cwd, round)
+   if (!record) throw new MemoryError('ROUND_NOT_FOUND', `round ${round} not found`)
+   if (!text || !String(text).trim()) throw new MemoryError('REVIEW_EMPTY', 'review text is required')
+   if (!reviewedCommit) throw new MemoryError('REVIEW_COMMIT_REQUIRED', 'reviewed_commit is required')
++  const cleanReviewer = reviewer === null || reviewer === undefined ? null : String(reviewer).trim()
++  if (reviewer !== null && reviewer !== undefined && !cleanReviewer) {
++    throw new MemoryError('REVIEWER_INVALID', 'reviewer must be a non-empty descriptive label when supplied')
++  }
+   if (String(reviewedCommit).toLowerCase() !== String(record.commit).toLowerCase()) {
+     throw new MemoryError('REVIEW_COMMIT_MISMATCH', `reviewed_commit ${reviewedCommit} does not match round commit ${record.commit}`)
+   }
+@@ -208,7 +218,7 @@ export function receiveRoundReview({ cwd, round, text, reviewedCommit, source =
+       reviewed_commit: record.commit,
+       review_id: reviewId,
+       source_id: f.id,
+-      severity: severityFromExcerpt(f.excerpt),
++      severity: f.severity ?? severityFromExcerpt(f.excerpt),
+       summary: f.excerpt,
+       status: 'open',
+       created_at: at,
+@@ -226,6 +236,7 @@ export function receiveRoundReview({ cwd, round, text, reviewedCommit, source =
+     status: 'pending_human_confirmation',
+     received_at: at,
+     source,
++    ...(cleanReviewer ? { reviewer: cleanReviewer } : {}),
+     reviewed_commit: record.commit,
+     verdict: parsed.verdict,
+     text_sha256: digest,
+diff --git a/plugins/project-workbench/test/memory.test.mjs b/plugins/project-workbench/test/memory.test.mjs
+index 1e83ae7..c2204b1 100644
+--- a/plugins/project-workbench/test/memory.test.mjs
++++ b/plugins/project-workbench/test/memory.test.mjs
+@@ -11,7 +11,7 @@ import {
+   contextRevision, migrateDocument, statePaths, writeJson, MemoryError,
+ } from '../lib/memory.js'
+ import { validateRounds, receiveRoundReview, confirmRoundReviewByHuman, recordHumanAcceptance, updateFindingStatus, latestRound, verifyHumanCommandInvocation } from '../lib/rounds.js'
+-import { buildRound, readRoundReport, readEvidenceIndex, getEvidence, filterEvidenceEntries, searchEvidenceContent } from '../lib/reports.js'
++import { buildRound, readRoundReport, readEvidenceIndex, getEvidence, filterEvidenceEntries, searchEvidenceContent, renderL2 } from '../lib/reports.js'
+ import { buildPreflight } from '../lib/preflight.js'
+ import { buildInbox } from '../lib/inbox.js'
+ import { startReviewRound } from '../lib/round-start.js'
+@@ -19,6 +19,7 @@ import { publishRound } from '../lib/publish.js'
+ import { verifyPublishedFile } from '../lib/github.js'
+ import { addProjects, validateWorkspaceMapping } from '../lib/registry.js'
+ import { sha256 } from '../lib/util.js'
++import { apply } from '../index.js'
+ 
+ function git(cwd, args) { return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }).trim() }
+ 
+@@ -487,3 +488,125 @@ test('evidence content search returns bounded snippets and does not expose paylo
+   assert.equal(searchEvidenceContent(cwd, 'DEMO-SEARCH', { query: 'does-not-exist-anywhere' }).hits.length, 0)
+   assert.throws(() => searchEvidenceContent(cwd, 'DEMO-SEARCH', { query: '  ' }), /query/)
+ })
++
++function contextToolFor(cwd) {
++  const tools = new Map()
++  const ctx = {
++    effect(fn) { fn() },
++    on() {},
++    tools: { register(t) { tools.set(t.name, t); return () => {} } },
++    get(name) { if (name === 'commands') return { register() { return () => {} } }; return undefined },
++    workingDirectory: { get() { return cwd } },
++    sessions: {}, agents: {},
++  }
++  apply(ctx, {})
++  return tools
++}
++
++test('context revision covers rounds/findings and refreshes workbench_context', async () => {
++  const { cwd, base, head } = demoMemory()
++  const tools = contextToolFor(cwd)
++  const context = tools.get('workbench_context')
++  const exec = { agent: { id: 'ctx-test', session: { id: 'ctx-test' } } }
++  const before = contextRevision(cwd)
++  const c1 = await context.execute({}, exec)
++  assert.equal(c1.unchanged, false)
++  assert.equal((await context.execute({}, exec)).unchanged, true)
++
++  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-CTX', commit: head, base, question: 'q' })
++  const rec = latestRound(cwd)
++  assert.match(rec.context_revision, /^[0-9a-f]{64}$/)
++  assert.equal(rec.context_revision, contextRevision(cwd))
++  assert.notEqual(contextRevision(cwd), before)
++  assert.equal((await context.execute({}, exec)).unchanged, false)
++
++  // Storing the field must not change the hash (no circular dependency).
++  const tweaked = { ...rec, context_revision: '0'.repeat(64) }
++  const fixed = contextRevision(cwd)
++  writeJson(join(cwd, 'state', 'rounds', 'DEMO-CTX.json'), tweaked)
++  assert.equal(contextRevision(cwd), fixed)
++  writeJson(join(cwd, 'state', 'rounds', 'DEMO-CTX.json'), rec)
++
++  rec.publication = { verified: true, commit: 'handoffcommit', published_at: new Date().toISOString() }
++  rec.status_history = [{ status: 'HARNESS_REPORTED', at: new Date().toISOString(), by: 'test', evidence_refs: ['publication:handoffcommit'] }]
++  writeJson(join(cwd, 'state', 'rounds', 'DEMO-CTX.json'), rec)
++  assert.equal((await context.execute({}, exec)).unchanged, false)
++
++  const beforeFinding = contextRevision(cwd)
++  receiveRoundReview({ cwd, round: 'DEMO-CTX', text: 'Verdict: PASS_WITH_FINDINGS\n- F-01 [P1]: issue', reviewedCommit: head })
++  assert.notEqual(contextRevision(cwd), beforeFinding)
++  assert.equal((await context.execute({}, exec)).unchanged, false)
++  assert.equal(validateRounds(cwd).ok, true)
++
++  const oldStyle = latestRound(cwd)
++  delete oldStyle.context_revision
++  writeJson(join(cwd, 'state', 'rounds', 'DEMO-CTX.json'), oldStyle)
++  assert.equal(validateRounds(cwd).ok, true)
++})
++
++test('sequential review intake preserves both reviews/findings; reviewer labels never authorize Human transitions', () => {
++  const { cwd, base, head } = demoMemory()
++  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-SEQ', commit: head, base, question: 'q' })
++  const rec = latestRound(cwd)
++  rec.publication = { verified: true, commit: 'handoffcommit', published_at: new Date().toISOString() }
++  rec.status_history = [{ status: 'HARNESS_REPORTED', at: new Date().toISOString(), by: 'test', evidence_refs: ['publication:handoffcommit'] }]
++  writeJson(join(cwd, 'state', 'rounds', 'DEMO-SEQ.json'), rec)
++  const first = receiveRoundReview({ cwd, round: 'DEMO-SEQ', text: 'Verdict: PASS_WITH_FINDINGS\n- F-01 [P1]: first issue', reviewedCommit: head, reviewer: 'ChatGPT / product reviewer' })
++  const second = receiveRoundReview({ cwd, round: 'DEMO-SEQ', text: 'Verdict: PASS_WITH_FINDINGS\n- F-01 [P1]: second issue', reviewedCommit: head, reviewer: 'Claude / architecture reviewer' })
++  const after = latestRound(cwd)
++  assert.equal(after.reviews.length, 2)
++  assert.deepEqual(after.reviews.map((r) => r.status), ['pending_human_confirmation', 'pending_human_confirmation'])
++  assert.deepEqual(after.reviews.map((r) => r.reviewer), ['ChatGPT / product reviewer', 'Claude / architecture reviewer'])
++  assert.notEqual(first.findings[0].id, second.findings[0].id)
++  assert.equal(new Set(after.reviews.flatMap((r) => r.finding_ids)).size, 2)
++  assert.equal(after.status_history.at(-1).status, 'HARNESS_REPORTED')
++  assert.equal(validateRounds(cwd).ok, true)
++  assert.throws(() => receiveRoundReview({ cwd, round: 'DEMO-SEQ', text: 'Verdict: PASS', reviewedCommit: head, reviewer: '   ' }), /REVIEWER_INVALID|reviewer/)
++  assert.throws(() => confirmRoundReviewByHuman({ cwd, round: 'DEMO-SEQ', reviewId: first.review.id, source: 'x' }), /HUMAN_COMMAND_REQUIRED|attestation/)
++  assert.throws(() => recordHumanAcceptance({ cwd, round: 'DEMO-SEQ', commit: head, source: 'x' }), /CHATGPT_REVIEWED/)
++})
++
++test('handoff page links reports with hashes and distinguishes round changes from cumulative delta', () => {
++  const { cwd, base, head } = demoMemory()
++  const b = buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-SCOPE', mode: 'assessment', commit: head, base, files: [], question: 'q' })
++  assert.equal(b.ok, true)
++  const rec = latestRound(cwd)
++  assert.equal(rec.mode, 'assessment')
++  assert.equal(rec.changed_files.length, 0)
++  const page = readFileSync(join(cwd, 'handoff', 'rounds', 'DEMO-SCOPE', 'handoff.md'), 'utf8')
++  assert.match(page, /## Report files in this publication/)
++  assert.match(page, /\[L1\.md\]\(\.\/L1\.md\)/)
++  assert.match(page, /\[L2\.md\]\(\.\/L2\.md\)/)
++  assert.match(page, /\[L3\.json\]\(\.\/L3\.json\)/)
++  assert.match(page, new RegExp(rec.report_sha256.L1))
++  assert.match(page, /## This Round's changed files/)
++  assert.match(page, /Cumulative base → commit delta/)
++  assert.match(page, /report-only; no source-code changes/)
++  const manifest = JSON.parse(readFileSync(join(cwd, 'handoff', 'rounds', 'DEMO-SCOPE', 'manifest.json'), 'utf8'))
++  const cumulative = git(cwd, ['diff', '--name-only', `${base}..${head}`]).split('\n').filter(Boolean).length
++  assert.equal(manifest.declared_change_count, 0)
++  assert.equal(manifest.cumulative_change_count, cumulative)
++  assert.deepEqual(manifest.report_sha256, rec.report_sha256)
++  assert.equal(sha256(readFileSync(join(cwd, rec.reports.L1))), rec.report_sha256.L1)
++})
++
++test('L2 Active findings includes active statuses and excludes closed/withdrawn', () => {
++  const l2 = renderL2({
++    project: { id: 'demo', name: 'Demo', repo: 'o/demo' },
++    round: { round: 'DEMO-F', mode: 'delivery', branch: 'b', commit: 'c', base_commit: 'b', created_at: new Date().toISOString() },
++    manifest: { files: [] },
++    delivery: {},
++    question: 'q',
++    findings: [
++      { id: 'F-0001', severity: 'P1', round: 'R-1', status: 'open', summary: 'still open' },
++      { id: 'F-0002', severity: 'P2', round: 'R-2', status: 'addressed', summary: 'addressed but not closed' },
++      { id: 'F-0003', severity: 'P2', round: 'R-3', status: 'closed', summary: 'closed should be hidden' },
++      { id: 'F-0004', severity: 'P2', round: 'R-4', status: 'withdrawn', summary: 'withdrawn should be hidden' },
++    ],
++  })
++  assert.match(l2, /## Active findings/)
++  assert.match(l2, /F-0001/)
++  assert.match(l2, /F-0002/)
++  assert.doesNotMatch(l2, /F-0003/)
++  assert.doesNotMatch(l2, /F-0004/)
++})
+diff --git a/plugins/project-workbench/test/workbench.test.mjs b/plugins/project-workbench/test/workbench.test.mjs
+index d36e94a..c70bb19 100644
+--- a/plugins/project-workbench/test/workbench.test.mjs
++++ b/plugins/project-workbench/test/workbench.test.mjs
+@@ -124,6 +124,8 @@ test('parseReview handles duplicates and missing verdict', () => {
+   const parsed = parseReview('F-01 something\nF-01 again\nF-3 other')
+   assert.equal(parsed.verdict, null)
+   assert.deepEqual(parsed.findings.map((f) => f.id), ['F-01', 'F-03'])
++  const spaced = parseReview('F-01 — first\n\nSeverity: P1\n\nF-02 — second\n\nSeverity: P2\n')
++  assert.deepEqual(spaced.findings.map((f) => f.severity), ['P1', 'P2'])
+ })
+ 
+ async function startFakeGitHub({ defaultBranch = 'main' } = {}) {
+diff --git a/state/current.json b/state/current.json
+index 05e962c..0cf8a73 100644
+--- a/state/current.json
++++ b/state/current.json
+@@ -1,8 +1,8 @@
+ {
+   "schema_version": 1,
+-  "revision": 17,
+-  "as_of": "2026-12-17T20:15:00+08:00",
+-  "updated_at": "2026-12-17T12:05:22.588Z",
++  "revision": 18,
++  "as_of": "2026-12-17T20:35:00+08:00",
++  "updated_at": "2026-12-17T12:26:46.502Z",
+   "project_id": "project-workbench",
+   "current_phase": "P1",
+   "current_milestone": "M3",
+@@ -48,9 +48,9 @@
+       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
+     ]
+   },
+-  "technical_state": "Round 08 is HARNESS_REPORTED: Human-only assists /workbench inbox (read-only registry summary), /workbench round-start (local review branch only; refuses dirty/unknown), workbench_evidence_index(content:true) + /workbench search (bounded evidence snippets). 26/26 tests. No Agent tool add/rename; no AGENTS.md, L1/L2/L3, status or Human permission changes. Round 08 publication commit 65efdc1f99883313440dc6b920b73b2350f5530d, 83/83 files verified.",
++  "technical_state": "Round 09 fixes implemented (Human authorized): contextRevision now covers rounds/findings; new round records record deterministic context_revision (self field excluded); review receive documents single-Harness-writer serialization and accepts optional descriptive reviewer; L2 has Active findings; handoff page links L1/L2/L3 with SHA-256; scope distinguishes this Round's files from cumulative base→commit delta and assessment report-only mode; review severity parsing recognizes following `Severity:` lines. 30/30 tests.",
+   "plan_changes": [
+-    "Round 08: add Human-only inbox, round-start and read-only evidence keyword search assists; no plan scope or privilege change."
++    "Round 09: fix PW-20261217-01 F-01/F-02/F-03 plus required context/handoff review semantics; no plan scope change."
+   ],
+   "risks": [
+     {
+@@ -94,14 +94,15 @@
+   "open_decision_ids": [
+     "D-0002"
+   ],
+-  "next_action": "Await ChatGPT independent review of Round 08; do not merge main.",
++  "next_action": "Build/publish Round 09 for independent ChatGPT review; do not merge main.",
+   "last_change": {
+-    "at": "2026-12-17T12:05:22.588Z",
++    "at": "2026-12-17T12:26:46.502Z",
+     "by": "agent",
+-    "source": "workbench_handoff_publish verified 83/83 handoff files and recorded HARNESS_REPORTED for AI-DOS-20261217-08",
++    "source": "Human implementation authorization after ChatGPT PASS_WITH_FINDINGS review PW-20261217-01; fixes F-01/F-02/F-03",
+     "evidence_refs": [
+-      "publication:65efdc1f99883313440dc6b920b73b2350f5530d",
+-      "EV-ASSIST-COMMANDS-TESTS"
++      "review:PW-20261217-01:R-01",
++      "EV-ROUND09-CONTEXT",
++      "EV-ROUND09-LINKS"
+     ]
+   },
+   "next_node": "Await next explicit Human-authorised task"
+diff --git a/state/findings.jsonl b/state/findings.jsonl
+index 8354859..1a0ebcc 100644
+--- a/state/findings.jsonl
++++ b/state/findings.jsonl
+@@ -1,5 +1,5 @@
+ {"schema_version":1,"id":"F-0001","round":"AI-DOS-20261217-03","reviewed_commit":"4935b3a52552f3862245d7c3d7ea348dc67ca3df","review_id":"R-01","source_id":"F-01","severity":"P1","summary":"- F-01 [P1]: Agent 可通过调用 workbench_handoff_receive 自行提升 CHATGPT_REVIEWED。","status":"addressed","created_at":"2026-12-17T10:01:04.895Z","updated_at":"2026-12-17T10:30:48.925Z","closure_evidence":["plugins/project-workbench/lib/rounds.js","plugins/project-workbench/test/memory.test.mjs","EV-F01-RUNTIME","plugins/project-workbench/lib/rounds.js","plugins/project-workbench/index.js","plugins/project-workbench/test/memory.test.mjs","EV-F01-SOURCE-RUNTIME","EV-F01-SOURCE-UNIT-TESTS"],"history":[{"status":"open","at":"2026-12-17T10:01:04.895Z","by":"ChatGPT review","evidence_refs":["R-01"]},{"status":"addressed","at":"2026-12-17T10:04:15.714Z","by":"agent-or-human","note":"F-01 fixed in Round AI-DOS-20261217-04: receive saves pending_human_confirmation only; confirmRoundReviewByHuman is only callable through the DSH Human command handler and records commandId/source/time/round/commit/review hash. Awaiting independent review.","evidence_refs":["plugins/project-workbench/lib/rounds.js","plugins/project-workbench/test/memory.test.mjs","EV-F01-RUNTIME"]},{"status":"open","at":"2026-12-17T10:30:47.034Z","by":"agent-or-human","note":"Round 04 ChatGPT review: F-01 not fully closed — commands.register handler did not validate the DSH Human command source; reopened for Round 05 source verification.","evidence_refs":[]},{"status":"addressed","at":"2026-12-17T10:30:48.925Z","by":"agent-or-human","note":"Round 05 fix: verifyHumanCommandInvocation reads matching Session command/run event via readEvents and requires source.kind=user; private-Symbol attestation required by confirmRoundReviewByHuman; no agent confirm/accept tool; 18/18 tests and real DSH command/turn negative evidence.","evidence_refs":["plugins/project-workbench/lib/rounds.js","plugins/project-workbench/index.js","plugins/project-workbench/test/memory.test.mjs","EV-F01-SOURCE-RUNTIME","EV-F01-SOURCE-UNIT-TESTS"]}]}
+ {"schema_version":1,"id":"F-0002","round":"AI-DOS-20261217-03","reviewed_commit":"4935b3a52552f3862245d7c3d7ea348dc67ca3df","review_id":"R-01","source_id":"F-02","severity":"P1","summary":"- F-02 [P1]: 尚未验证全新顶层 DSH Session 是否自动注入 AGENTS.md 并读取正确项目记忆。","status":"addressed","created_at":"2026-12-17T10:01:04.895Z","updated_at":"2026-12-17T10:04:17.668Z","closure_evidence":["EV-F02-TOPLEVEL","session-b8c691ba-4344-415d-95e1-841f355240be","session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"],"history":[{"status":"open","at":"2026-12-17T10:01:04.895Z","by":"ChatGPT review","evidence_refs":["R-01"]},{"status":"addressed","at":"2026-12-17T10:04:17.668Z","by":"agent-or-human","note":"F-02 verified in Round AI-DOS-20261217-04: two fresh top-level DSH Sessions (delegationDepth 0) in workbench-repo auto-received agent-instructions AGENTS.md (seq 9) and called workbench_context with no arguments, returning the correct Project Workbench L1. Awaiting independent review.","evidence_refs":["EV-F02-TOPLEVEL","session-b8c691ba-4344-415d-95e1-841f355240be","session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"]}]}
+-{"schema_version":1,"id":"F-0003","round":"PW-20261217-01","reviewed_commit":"a33a0e118ec1ab28477b9df264af5c98ea2ae30a","review_id":"R-01","source_id":"F-01","severity":"unclassified","summary":"F-01 — Context revision excludes rounds and findings","status":"open","created_at":"2026-12-17T12:19:35.807Z","updated_at":"2026-12-17T12:19:35.807Z","closure_evidence":[],"history":[{"status":"open","at":"2026-12-17T12:19:35.807Z","by":"ChatGPT review","evidence_refs":["R-01"]}]}
+-{"schema_version":1,"id":"F-0004","round":"PW-20261217-01","reviewed_commit":"a33a0e118ec1ab28477b9df264af5c98ea2ae30a","review_id":"R-01","source_id":"F-02","severity":"unclassified","summary":"F-02 — Review receive has no concurrent-write protection","status":"open","created_at":"2026-12-17T12:19:35.807Z","updated_at":"2026-12-17T12:19:35.807Z","closure_evidence":[],"history":[{"status":"open","at":"2026-12-17T12:19:35.807Z","by":"ChatGPT review","evidence_refs":["R-01"]}]}
+-{"schema_version":1,"id":"F-0005","round":"PW-20261217-01","reviewed_commit":"a33a0e118ec1ab28477b9df264af5c98ea2ae30a","review_id":"R-01","source_id":"F-03","severity":"unclassified","summary":"F-03 — Handoff page lacks direct L1/L2/L3 report navigation","status":"open","created_at":"2026-12-17T12:19:35.807Z","updated_at":"2026-12-17T12:19:35.807Z","closure_evidence":[],"history":[{"status":"open","at":"2026-12-17T12:19:35.807Z","by":"ChatGPT review","evidence_refs":["R-01"]}]}
++{"schema_version":1,"id":"F-0003","round":"PW-20261217-01","reviewed_commit":"a33a0e118ec1ab28477b9df264af5c98ea2ae30a","review_id":"R-01","source_id":"F-01","severity":"P1","summary":"F-01 — Context revision excludes rounds and findings","status":"addressed","created_at":"2026-12-17T12:19:35.807Z","updated_at":"2026-12-17T12:26:50.519Z","closure_evidence":["plugins/project-workbench/lib/memory.js","plugins/project-workbench/lib/reports.js","plugins/project-workbench/test/memory.test.mjs","EV-ROUND09-CONTEXT"],"history":[{"status":"open","at":"2026-12-17T12:19:35.807Z","by":"ChatGPT review","evidence_refs":["R-01"]},{"status":"open","at":"2026-12-17T12:30:00.000Z","by":"review-parser-fix","note":"Severity recovered from the original review Severity line; parser previously left unclassified.","evidence_refs":["R-01"]},{"status":"addressed","at":"2026-12-17T12:26:50.519Z","by":"agent-or-human","note":"Round 09: contextRevision includes sorted canonical state/rounds + findings and ignores the context_revision field to avoid self-reference; buildRound stores context_revision; workbench_context cache invalidates on new Round/review/finding; tests prove it.","evidence_refs":["plugins/project-workbench/lib/memory.js","plugins/project-workbench/lib/reports.js","plugins/project-workbench/test/memory.test.mjs","EV-ROUND09-CONTEXT"]}]}
++{"schema_version":1,"id":"F-0004","round":"PW-20261217-01","reviewed_commit":"a33a0e118ec1ab28477b9df264af5c98ea2ae30a","review_id":"R-01","source_id":"F-02","severity":"P2","summary":"F-02 — Review receive has no concurrent-write protection","status":"addressed","created_at":"2026-12-17T12:19:35.807Z","updated_at":"2026-12-17T12:26:52.381Z","closure_evidence":["plugins/project-workbench/README.md","plugins/project-workbench/index.js","plugins/project-workbench/test/memory.test.mjs","EV-ROUND09-SERIAL-REVIEW"],"history":[{"status":"open","at":"2026-12-17T12:19:35.807Z","by":"ChatGPT review","evidence_refs":["R-01"]},{"status":"open","at":"2026-12-17T12:30:00.000Z","by":"review-parser-fix","note":"Severity recovered from the original review Severity line; parser previously left unclassified.","evidence_refs":["R-01"]},{"status":"addressed","at":"2026-12-17T12:26:52.381Z","by":"agent-or-human","note":"Round 09: documented single-Harness-writer serialized review intake and prohibition of parallel workbench_handoff_receive; handler description updated; optional reviewer is a descriptive label only. Added sequential two-review test proving both pending reviews and both finding sets are preserved; no lock/scheduler introduced.","evidence_refs":["plugins/project-workbench/README.md","plugins/project-workbench/index.js","plugins/project-workbench/test/memory.test.mjs","EV-ROUND09-SERIAL-REVIEW"]}]}
++{"schema_version":1,"id":"F-0005","round":"PW-20261217-01","reviewed_commit":"a33a0e118ec1ab28477b9df264af5c98ea2ae30a","review_id":"R-01","source_id":"F-03","severity":"P2","summary":"F-03 — Handoff page lacks direct L1/L2/L3 report navigation","status":"addressed","created_at":"2026-12-17T12:19:35.807Z","updated_at":"2026-12-17T12:26:53.904Z","closure_evidence":["plugins/project-workbench/lib/handoff.js","plugins/project-workbench/lib/reports.js","plugins/project-workbench/test/memory.test.mjs","EV-ROUND09-LINKS"],"history":[{"status":"open","at":"2026-12-17T12:19:35.807Z","by":"ChatGPT review","evidence_refs":["R-01"]},{"status":"open","at":"2026-12-17T12:30:00.000Z","by":"review-parser-fix","note":"Severity recovered from the original review Severity line; parser previously left unclassified.","evidence_refs":["R-01"]},{"status":"addressed","at":"2026-12-17T12:26:53.904Z","by":"agent-or-human","note":"Round 09: handoff page now links L1/L2/L3 relativistically with full SHA-256 and manifest report hashes; reports remain same directory. L2 has Active findings (excludes closed/withdrawn). Page distinguishes this Round's declared changes from cumulative base→commit delta and marks assessment report-only mode; files:[] now means zero declared changes.","evidence_refs":["plugins/project-workbench/lib/handoff.js","plugins/project-workbench/lib/reports.js","plugins/project-workbench/test/memory.test.mjs","EV-ROUND09-LINKS"]}]}
