@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 16,
-  "as_of": "2026-12-17T20:05:00+08:00",
-  "updated_at": "2026-12-17T12:02:45.822Z",
+  "revision": 17,
+  "as_of": "2026-12-17T20:15:00+08:00",
+  "updated_at": "2026-12-17T12:05:22.588Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,9 +48,9 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "Round 08 in progress: Human-only read-only assists added in a separate worktree from the accepted Round07 baseline — /workbench inbox (registry-wide pending review summary), /workbench round-start (clean local branch helper; refuses dirty/unknown), workbench_evidence_index(content:true) + /workbench search (bounded evidence-content snippets). 26/26 tests. No Agent tool add/rename, no AGENTS.md, no permission/status semantics change.",
+  "technical_state": "Round 08 is HARNESS_REPORTED: Human-only assists /workbench inbox (read-only registry summary), /workbench round-start (local review branch only; refuses dirty/unknown), workbench_evidence_index(content:true) + /workbench search (bounded evidence snippets). 26/26 tests. No Agent tool add/rename; no AGENTS.md, L1/L2/L3, status or Human permission changes. Round 08 publication commit 65efdc1f99883313440dc6b920b73b2350f5530d, 83/83 files verified.",
   "plan_changes": [
-    "Round 08: add Human-only inbox/round-start/search assists; no plan scope/priviledge changes."
+    "Round 08: add Human-only inbox, round-start and read-only evidence keyword search assists; no plan scope or privilege change."
   ],
   "risks": [
     {
@@ -94,13 +94,14 @@
   "open_decision_ids": [
     "D-0002"
   ],
-  "next_action": "Build/publish Round 08 for independent ChatGPT review; do not merge main.",
+  "next_action": "Await ChatGPT independent review of Round 08; do not merge main.",
   "last_change": {
-    "at": "2026-12-17T12:02:45.822Z",
+    "at": "2026-12-17T12:05:22.588Z",
     "by": "agent",
-    "source": "Human instruction: implement the not-pre-aligned pre-vetted assist patches (inbox, round-start, read-only evidence keyword search)",
+    "source": "workbench_handoff_publish verified 83/83 handoff files and recorded HARNESS_REPORTED for AI-DOS-20261217-08",
     "evidence_refs": [
-      "EV-ROUND08-ASSIST-COMMANDS"
+      "publication:65efdc1f99883313440dc6b920b73b2350f5530d",
+      "EV-ASSIST-COMMANDS-TESTS"
     ]
   },
   "next_node": "Await next explicit Human-authorised task"

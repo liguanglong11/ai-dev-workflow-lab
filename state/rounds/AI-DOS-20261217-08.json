@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "round": "AI-DOS-20261217-08",
+  "project_id": "project-workbench",
+  "mode": "delivery",
+  "created_at": "2026-12-17T12:03:20.113Z",
+  "task": {
+    "task_id": "AI-DOS-20261217-08",
+    "title": "Round AI-DOS-20261217-08：添加不需要预对齐的 Human-only 辅助效率补丁 —— 只读 inbox、仅建本地分支的 round-start、证据正文 keyword 搜索（有界 snippet）；不改 Agent 工具契约、AGENTS.md、L1/L2/L3 或 Human 权限。",
+    "text_path": "state/tasks/AI-DOS-20261217-08.md",
+    "text_sha256": "27525f4071c2f03e2d298f071954c46301e56a1f4d0255266c3ccc3091c5e16e"
+  },
+  "commit": "6730a639dbeeff2e61c1c9df5648bc29a3dcb0fe",
+  "base_commit": "5e3a2ce44bfaa14547cece8a141044f6387b3564",
+  "branch": "review/ai-dos-20261217-08-project-workbench-assist-commands",
+  "changed_files": [
+    {
+      "path": "plugins/project-workbench/README.md",
+      "status": "modified",
+      "lines": 78,
+      "bytes": 7895,
+      "sha256": "6f2f197e3fc2b525957b45a85db9ddffc6948506543d66a5ec625fab85cab390"
+    },
+    {
+      "path": "plugins/project-workbench/index.js",
+      "status": "modified",
+      "lines": 931,
+      "bytes": 45059,
+      "sha256": "6491fae868baa4e8a8ad7a3a40d2488be4a3c98113edfe70b0e6a3dff9f2a0c6"
+    },
+    {
+      "path": "plugins/project-workbench/lib/inbox.js",
+      "status": "added",
+      "lines": 51,
+      "bytes": 2259,
+      "sha256": "8a929cb583c75f6f68c6aca1b687301457343a77e21be81af6fe086842fb05d0"
+    },
+    {
+      "path": "plugins/project-workbench/lib/reports.js",
+      "status": "modified",
+      "lines": 412,
+      "bytes": 19722,
+      "sha256": "e0ecc6e7a9e1943cf4d1c41c78f1fcac7017d9ae1dfd74e6985cfa76d8ad3285"
+    },
+    {
+      "path": "plugins/project-workbench/lib/round-start.js",
+      "status": "added",
+      "lines": 34,
+      "bytes": 1897,
+      "sha256": "d8d18214426cd058a8b7e6d597cb6ae1071583a36df2c02a7c23f3371c65a54f"
+    },
+    {
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "status": "modified",
+      "lines": 489,
+      "bytes": 30619,
+      "sha256": "cf94c8cade4ffb6acc1ba6e1c5c9d557e9cf9a9a51dff3ada04d17937094e475"
+    },
+    {
+      "path": "state/current.json",
+      "status": "modified",
+      "lines": 107,
+      "bytes": 3972,
+      "sha256": "eeb454246ce486362f5f356c72b1c2af2345e76b312c08ddef865c3b3909fa0b"
+    }
+  ],
+  "plan_changes": [
+    "Round 08: add Human-only inbox, round-start and read-only evidence keyword search assists; no plan scope or privilege change."
+  ],
+  "question": "请独立复审 Round AI-DOS-20261217-08：三个无需预对齐的 Human-only 辅助效率补丁。(1) /workbench inbox 是否只读且正确汇总已注册本地项目的 pending review / latest / next；(2) /workbench round-start 是否只在 git 状态 clean、分支名 review/…、round 未占用时本地建分支，绝不写 memory/commit/push，并拒绝 dirty 或 unknown；(3) workbench_evidence_index(content:true)+query 与 /workbench search 是否只读、返回有上限的 snippet、不泄露整份 payload，且默认 metadata 行为不变。请确认没有新增/重命名 Agent 工具（仍 14 个）、不改 AGENTS.md / L1-L2-L3 结构 / 状态晋级或 Human 权限边界。",
+  "reports": {
+    "L1": "handoff/rounds/AI-DOS-20261217-08/L1.md",
+    "L2": "handoff/rounds/AI-DOS-20261217-08/L2.md",
+    "L3": "handoff/rounds/AI-DOS-20261217-08/L3.json"
+  },
+  "report_sha256": {
+    "L1": "e7c71a50fb15b8fef534d274e4b7bb9ea838905aaa001ddf03e9eb5aad0a1820",
+    "L2": "344d2e738b124b4eb063419824586dca98d51e9877b417b91b00eacd266dc2d2",
+    "L3": "3318ef558d315c51711a5bcb328debced80002c293bc1b9fe45daa42339e2c73"
+  },
+  "evidence_index_path": "handoff/rounds/AI-DOS-20261217-08/L3.json",
+  "status_history": [
+    {
+      "status": "HARNESS_REPORTED",
+      "at": "2026-12-17T12:03:23.000Z",
+      "by": "workbench_handoff_publish",
+      "evidence_refs": [
+        "publication:65efdc1f99883313440dc6b920b73b2350f5530d",
+        "report_hash:37615ad245cf92d7461fbd1d3db9903f2c9ec97e8f583da336350cbd5af5d14b"
+      ]
+    }
+  ],
+  "publication": {
+    "branch": "handoff",
+    "commit": "65efdc1f99883313440dc6b920b73b2350f5530d",
+    "published_at": "2026-12-17T12:03:23.000Z",
+    "verified": true,
+    "files_verified": 83,
+    "report_sha256": {
+      "L1": "e7c71a50fb15b8fef534d274e4b7bb9ea838905aaa001ddf03e9eb5aad0a1820",
+      "L2": "344d2e738b124b4eb063419824586dca98d51e9877b417b91b00eacd266dc2d2",
+      "L3": "3318ef558d315c51711a5bcb328debced80002c293bc1b9fe45daa42339e2c73"
+    },
+    "report_hash": "37615ad245cf92d7461fbd1d3db9903f2c9ec97e8f583da336350cbd5af5d14b",
+    "stable_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/current.md",
+    "round_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/rounds/AI-DOS-20261217-08/handoff.md",
+    "branch_created": false
+  },
+  "reviews": [],
+  "human_acceptance": null
+}
