@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-17T10:32:07.321Z",
+  "round": "AI-DOS-20261217-05",
+  "slug": "AI-DOS-20261217-05",
+  "project": {
+    "name": "Project Workbench",
+    "id": "project-workbench"
+  },
+  "repo": "liguanglong11/ai-dev-workflow-lab",
+  "branch": "review/ai-dos-20261217-05-project-workbench-human-command-source",
+  "commit": "b50fb7a563752cf7d481296f233d2d0fcc65ec4e",
+  "base": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "question": "请独立复审 Round AI-DOS-20261217-05：F-01 的 Human 命令入口来源校验是否真正闭环？DSH 0.3.0-rc.1 的 CommandInvocation 本身没有 source 字段，当前实现经 Session.readEvents 读到同 commandId 的 command/run 事件并强制 source.kind === 'user'，再用私有 Symbol attestation 阻止仅靠 commandId 字符串授权；请检查这是否符合实际 DSH API 与最小可行安全降级。另请确认：Agent 工具面仍无 confirm/accept；普通消息文本中的 /workbench confirm-review 不触发命令；错误 commit、hash 篡改、重复确认、HUMAN_ACCEPTED 边界与 F-02 既有证据没有回归。请给 PASS / PASS_WITH_FINDINGS / FAIL 与逐条 F-xx finding。",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "status": "added",
+      "lines": 24,
+      "bytes": 1467,
+      "sha256": "2b740705f4ccb73b3c32600f18339788a07d4ba2bca055cfdd279d3531ae53d5",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/AGENTS.md",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/AGENTS.md"
+    },
+    {
+      "path": "plugins/project-workbench/README.md",
+      "status": "added",
+      "lines": 78,
+      "bytes": 7087,
+      "sha256": "a680d7a9d741ce5c70d46172d7871923ef3a3ead25d5606605ef61b9b0439bfa",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/plugins/project-workbench/README.md",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/plugins/project-workbench/README.md"
+    },
+    {
+      "path": "plugins/project-workbench/index.js",
+      "status": "added",
+      "lines": 888,
+      "bytes": 40810,
+      "sha256": "90237a4cb2fb4c3fc6076bc22f12f49c7bfa0f8bd04fcfea528a6ebe95343dd0",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/plugins/project-workbench/index.js",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/plugins/project-workbench/index.js"
+    },
+    {
+      "path": "plugins/project-workbench/lib/rounds.js",
+      "status": "added",
+      "lines": 397,
+      "bytes": 20961,
+      "sha256": "15d221c9e75e5237ada4753e9e33c275021dea5b72c8cb8283af2ebd75572b06",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/plugins/project-workbench/lib/rounds.js",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/plugins/project-workbench/lib/rounds.js"
+    },
+    {
+      "path": "plugins/project-workbench/locale/en.json",
+      "status": "added",
+      "lines": 6,
+      "bytes": 650,
+      "sha256": "dc3b0fdb6dade1d1479c404d88963b22a365cd0377bcf126cf6aca2afb4aa44a",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/plugins/project-workbench/locale/en.json",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/plugins/project-workbench/locale/en.json"
+    },
+    {
+      "path": "plugins/project-workbench/locale/zh.json",
+      "status": "added",
+      "lines": 6,
+      "bytes": 604,
+      "sha256": "cf9ccdd1194dcc941605211bfcac8c23ea58387123ee820b3a0dfb6d951d5868",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/plugins/project-workbench/locale/zh.json",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/plugins/project-workbench/locale/zh.json"
+    },
+    {
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "status": "added",
+      "lines": 342,
+      "bytes": 22076,
+      "sha256": "ecf3e5a564bad02e643579b138b66738823f27831d6fecb38e3e50c31e17b6a7",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/plugins/project-workbench/test/memory.test.mjs",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/plugins/project-workbench/test/memory.test.mjs"
+    },
+    {
+      "path": "state/current.json",
+      "status": "added",
+      "lines": 110,
+      "bytes": 4458,
+      "sha256": "2a036831207c97acb115fc4a31ebe33f7378e5f33e1937fc9a4e2ce9e2d7e197",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/state/current.json",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/state/current.json"
+    },
+    {
+      "path": "state/findings.jsonl",
+      "status": "added",
+      "lines": 2,
+      "bytes": 3251,
+      "sha256": "88399baf76f33e1800140f25c3e3584efb062d7131f20464ae58ac26ae9627db",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/state/findings.jsonl",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/state/findings.jsonl"
+    },
+    {
+      "path": "state/plan.json",
+      "status": "added",
+      "lines": 100,
+      "bytes": 3547,
+      "sha256": "8ff05e49b1e6ce6d3649590c5005e25aa43fa77c78ca3abab1a954be5016fca4",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/state/plan.json",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b50fb7a563752cf7d481296f233d2d0fcc65ec4e/state/plan.json"
+    }
+  ],
+  "diff_bytes": 0,
+  "diff_truncated": false,
+  "include_full": false
+}
