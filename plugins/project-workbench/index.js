@@ -608,7 +608,7 @@ export function apply(ctx, config = {}) {
           if (!round) throw new Error('No round found. Run workbench_handoff_build first.')
           const r = readEvidenceIndex(cwd, round)
           const all = r.index.entries
-          const filtered = typeof a.query === 'string' && a.query.trim() || typeof a.kind === 'string' && a.kind.trim()
+          const filtered = Boolean((typeof a.query === 'string' && a.query.trim()) || (typeof a.kind === 'string' && a.kind.trim()))
           const matched = filterEvidenceEntries(all, { query: a.query ?? '', kind: a.kind ?? '' })
           const entries = matched.map((e) => ({ id: e.id, kind: e.kind, title: e.title, file: e.file ?? null, bytes: e.bytes ?? null, lines: e.lines ?? null, sha256: e.sha256 ?? null }))
           return jsonSafe({
