@@ -1,0 +1,1 @@
+cd /Users/wang/Downloads/AI-DOS/workbench-repo/plugins/project-workbench && node --test test/*.test.mjs -> tests 16, pass 16, fail 0 (8 original workbench tests + 8 new memory/round/publish tests).

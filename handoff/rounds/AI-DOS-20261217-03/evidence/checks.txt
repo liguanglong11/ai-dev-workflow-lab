@@ -1,0 +1,1 @@
+node --test test/*.test.mjs → 16 tests, 16 pass, 0 fail（8 原有 + 8 新增 memory/round/publish 测试；含 fake GitHub API 全文件回读、commit mismatch、duplicate review、三态、assessment round）。实际 Harness：workbench_context 两次同 revision（第二次 unchanged）；隔离 validation workspace 新 subagent Session 恢复 T-01 completed/T-02 in_progress；VALIDATION-01 完成 publish→review→findings→Human acceptance 边界模拟。
