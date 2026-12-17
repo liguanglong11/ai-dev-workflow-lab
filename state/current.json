@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 12,
-  "as_of": "2026-12-17T19:25:00+08:00",
-  "updated_at": "2026-12-17T11:12:40.536Z",
+  "revision": 13,
+  "as_of": "2026-12-17T19:35:00+08:00",
+  "updated_at": "2026-12-17T11:17:13.872Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,7 +48,7 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "v1.0.0 Round 07 P2 fix: preflight now reports git status as clean/dirty/unknown via checks.git.status; a failed git status --porcelain yields status='unknown', dirty=null and an explicit advisory warning (never clean). gitStatus failure is read-only; no cleanup/repair. 23/23 tests. No contract or scope changes beyond this diagnostic.",
+  "technical_state": "v1.0.0 Round 07 P2 fix is HARNESS_REPORTED: preflight git status is now clean/dirty/unknown (checks.git.status; unknown => dirty=null plus explicit advisory warning, never clean). 23/23 tests. No contract/scope changes beyond this diagnostic. Round 07 publication commit 67830b4b450f209bdaeaab7fb4d3caa1c650b62f, 70/70 files verified.",
   "plan_changes": [
     "Round 07: minimal P2 fix only (preflight Git tri-state); no plan scope change."
   ],
@@ -96,11 +96,11 @@
   ],
   "next_action": "Stop and wait for ChatGPT independent review of AI-DOS-20261217-05. Do not merge main; do not start the AIPM Source Manifest task before review.",
   "last_change": {
-    "at": "2026-12-17T11:12:40.536Z",
+    "at": "2026-12-17T11:17:13.872Z",
     "by": "agent",
-    "source": "Round AI-DOS-20261217-07 P2 review fix: preflight git status clean/dirty/unknown; 23/23 tests",
+    "source": "workbench_handoff_publish verified 70/70 handoff files and recorded HARNESS_REPORTED for AI-DOS-20261217-07",
     "evidence_refs": [
-      "EV-GIT-STATUS-TRI-STATE",
+      "publication:67830b4b450f209bdaeaab7fb4d3caa1c650b62f",
       "EV-GIT-STATUS-TRI-STATE-TESTS"
     ]
   },

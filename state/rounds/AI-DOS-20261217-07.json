@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "round": "AI-DOS-20261217-07",
+  "project_id": "project-workbench",
+  "mode": "delivery",
+  "created_at": "2026-12-17T11:13:48.855Z",
+  "task": {
+    "task_id": "AI-DOS-20261217-07",
+    "title": "Round AI-DOS-20261217-07 P2 最小修复：preflight 的 git status 改为三态 clean/dirty/unknown；未知状态产生 advisory warning 且不得视作 clean。",
+    "text_path": "state/tasks/AI-DOS-20261217-07.md",
+    "text_sha256": "6f1f197a20de0c2243df6eb93653daa757559a6e4abfcac848c447bf4bf91939"
+  },
+  "commit": "9631a96bf17c39fe1c20610c89d3b4f1dcf23f81",
+  "base_commit": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "branch": "review/ai-dos-20261217-07-project-workbench-preflight-git-status",
+  "changed_files": [
+    {
+      "path": "plugins/project-workbench/README.md",
+      "status": "added",
+      "lines": 78,
+      "bytes": 7490,
+      "sha256": "8f0f819526f36a352116fcf58bcb83c697ddd0154742b28f4136c9207fa87e19"
+    },
+    {
+      "path": "plugins/project-workbench/index.js",
+      "status": "added",
+      "lines": 907,
+      "bytes": 42889,
+      "sha256": "5fc466ab4f33c431449a13cc0ab513dc717ab3b58c902c54f6e0f6308c7ca485"
+    },
+    {
+      "path": "plugins/project-workbench/lib/preflight.js",
+      "status": "added",
+      "lines": 95,
+      "bytes": 4434,
+      "sha256": "9d9532628f14529a339b2a262b14eef7a1c676fb94279fb5e2df6b39e219bcea"
+    },
+    {
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "status": "added",
+      "lines": 442,
+      "bytes": 27619,
+      "sha256": "03386bce37c4214141762bd568b9407bb7684f2222532fd74389131777778d14"
+    },
+    {
+      "path": "state/current.json",
+      "status": "added",
+      "lines": 108,
+      "bytes": 3951,
+      "sha256": "99f24f5e7eae05f367b1423d9a285b00239ce0561fd647975344831b099e0571"
+    }
+  ],
+  "plan_changes": [
+    "Round 07: minimal P2 fix only (preflight Git tri-state); no plan scope change."
+  ],
+  "question": "请独立复审 Round AI-DOS-20261217-07 的最小 P2 修复：preflight 的 git status 是否已正确区分 clean/dirty/unknown？当 git status --porcelain 失败时是否返回 status=unknown 且 dirty=null，并产生明确 advisory warning（绝不 clean）？是否仍为只读、无自动清理/修复，且未改变 preflight 可选调用方式的兼容性、工具契约、AGENTS/Boundary/L1-L2-L3/status/evidence_index？请给 PASS / PASS_WITH_FINDINGS / FAIL 与逐条 finding。",
+  "reports": {
+    "L1": "handoff/rounds/AI-DOS-20261217-07/L1.md",
+    "L2": "handoff/rounds/AI-DOS-20261217-07/L2.md",
+    "L3": "handoff/rounds/AI-DOS-20261217-07/L3.json"
+  },
+  "report_sha256": {
+    "L1": "fc0093535003d1d02e0a4d9a9bffa450778799b1231591d439cfba76c39d72fc",
+    "L2": "5440a5c264cef591ab483c37db0b95d548ce53500a5db8185f8d4ffd32c21bd0",
+    "L3": "02c10064103ace9df5503643ae8859d12a553ed57130bbb233296535a371e59c"
+  },
+  "evidence_index_path": "handoff/rounds/AI-DOS-20261217-07/L3.json",
+  "status_history": [
+    {
+      "status": "HARNESS_REPORTED",
+      "at": "2026-12-17T11:15:27.743Z",
+      "by": "workbench_handoff_publish",
+      "evidence_refs": [
+        "publication:67830b4b450f209bdaeaab7fb4d3caa1c650b62f",
+        "report_hash:2e48b2a44fd0e9936dcf357a689ec761f630788bb0da8fe967289d3f8eccdd69"
+      ]
+    }
+  ],
+  "publication": {
+    "branch": "handoff",
+    "commit": "67830b4b450f209bdaeaab7fb4d3caa1c650b62f",
+    "published_at": "2026-12-17T11:15:27.743Z",
+    "verified": true,
+    "files_verified": 70,
+    "report_sha256": {
+      "L1": "fc0093535003d1d02e0a4d9a9bffa450778799b1231591d439cfba76c39d72fc",
+      "L2": "5440a5c264cef591ab483c37db0b95d548ce53500a5db8185f8d4ffd32c21bd0",
+      "L3": "02c10064103ace9df5503643ae8859d12a553ed57130bbb233296535a371e59c"
+    },
+    "report_hash": "2e48b2a44fd0e9936dcf357a689ec761f630788bb0da8fe967289d3f8eccdd69",
+    "stable_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/current.md",
+    "round_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/rounds/AI-DOS-20261217-07/handoff.md",
+    "branch_created": false
+  },
+  "reviews": [],
+  "human_acceptance": null
+}

@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-17T11:13:48.855Z",
+  "round": "AI-DOS-20261217-07",
+  "slug": "AI-DOS-20261217-07",
+  "project": {
+    "name": "Project Workbench",
+    "id": "project-workbench"
+  },
+  "repo": "liguanglong11/ai-dev-workflow-lab",
+  "branch": "review/ai-dos-20261217-07-project-workbench-preflight-git-status",
+  "commit": "9631a96bf17c39fe1c20610c89d3b4f1dcf23f81",
+  "base": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "question": "请独立复审 Round AI-DOS-20261217-07 的最小 P2 修复：preflight 的 git status 是否已正确区分 clean/dirty/unknown？当 git status --porcelain 失败时是否返回 status=unknown 且 dirty=null，并产生明确 advisory warning（绝不 clean）？是否仍为只读、无自动清理/修复，且未改变 preflight 可选调用方式的兼容性、工具契约、AGENTS/Boundary/L1-L2-L3/status/evidence_index？请给 PASS / PASS_WITH_FINDINGS / FAIL 与逐条 finding。",
+  "files": [
+    {
+      "path": "plugins/project-workbench/README.md",
+      "status": "added",
+      "lines": 78,
+      "bytes": 7490,
+      "sha256": "8f0f819526f36a352116fcf58bcb83c697ddd0154742b28f4136c9207fa87e19",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/9631a96bf17c39fe1c20610c89d3b4f1dcf23f81/plugins/project-workbench/README.md",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/9631a96bf17c39fe1c20610c89d3b4f1dcf23f81/plugins/project-workbench/README.md"
+    },
+    {
+      "path": "plugins/project-workbench/index.js",
+      "status": "added",
+      "lines": 907,
+      "bytes": 42889,
+      "sha256": "5fc466ab4f33c431449a13cc0ab513dc717ab3b58c902c54f6e0f6308c7ca485",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/9631a96bf17c39fe1c20610c89d3b4f1dcf23f81/plugins/project-workbench/index.js",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/9631a96bf17c39fe1c20610c89d3b4f1dcf23f81/plugins/project-workbench/index.js"
+    },
+    {
+      "path": "plugins/project-workbench/lib/preflight.js",
+      "status": "added",
+      "lines": 95,
+      "bytes": 4434,
+      "sha256": "9d9532628f14529a339b2a262b14eef7a1c676fb94279fb5e2df6b39e219bcea",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/9631a96bf17c39fe1c20610c89d3b4f1dcf23f81/plugins/project-workbench/lib/preflight.js",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/9631a96bf17c39fe1c20610c89d3b4f1dcf23f81/plugins/project-workbench/lib/preflight.js"
+    },
+    {
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "status": "added",
+      "lines": 442,
+      "bytes": 27619,
+      "sha256": "03386bce37c4214141762bd568b9407bb7684f2222532fd74389131777778d14",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/9631a96bf17c39fe1c20610c89d3b4f1dcf23f81/plugins/project-workbench/test/memory.test.mjs",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/9631a96bf17c39fe1c20610c89d3b4f1dcf23f81/plugins/project-workbench/test/memory.test.mjs"
+    },
+    {
+      "path": "state/current.json",
+      "status": "added",
+      "lines": 108,
+      "bytes": 3951,
+      "sha256": "99f24f5e7eae05f367b1423d9a285b00239ce0561fd647975344831b099e0571",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/9631a96bf17c39fe1c20610c89d3b4f1dcf23f81/state/current.json",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/9631a96bf17c39fe1c20610c89d3b4f1dcf23f81/state/current.json"
+    }
+  ],
+  "diff_bytes": 0,
+  "diff_truncated": false,
+  "include_full": false
+}
