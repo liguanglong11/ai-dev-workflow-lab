@@ -85,6 +85,14 @@
         "command:cmd-5ca03297-5",
         "command_event_seq:39"
       ]
+    },
+    {
+      "status": "HUMAN_ACCEPTED",
+      "at": "2026-12-17T11:27:04.497Z",
+      "by": "Human",
+      "evidence_refs": [
+        "acceptance:/workbench accept AI-DOS-20261217-07 9631a96bf17c39fe1c20610c89d3b4f1dcf23f81"
+      ]
     }
   ],
   "publication": {
@@ -128,5 +136,11 @@
       }
     }
   ],
-  "human_acceptance": null
+  "human_acceptance": {
+    "accepted_at": "2026-12-17T11:27:04.497Z",
+    "accepted_commit": "9631a96bf17c39fe1c20610c89d3b4f1dcf23f81",
+    "accepted_by": "Human",
+    "source": "/workbench accept AI-DOS-20261217-07 9631a96bf17c39fe1c20610c89d3b4f1dcf23f81",
+    "note": ""
+  }
 }

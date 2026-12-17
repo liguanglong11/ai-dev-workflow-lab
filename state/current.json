@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 14,
-  "as_of": "2026-12-17T19:25:00+08:00",
-  "updated_at": "2026-12-17T11:23:35.324Z",
+  "revision": 15,
+  "as_of": "2026-12-17T19:30:00+08:00",
+  "updated_at": "2026-12-17T11:27:12.415Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,7 +48,7 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "v1.0.0 Round 07 is CHATGPT_REVIEWED after the Human ran /workbench confirm-review AI-DOS-20261217-07 R-01 (review R-01 verdict PASS, 0 findings; command_id cmd-5ca03297-5; command_source_kind user; command_event_seq 39; reviewed_commit 9631a96...; review_sha256 c1424119...). Preflight git tri-state fix stands (23/23 tests, HARNESS_REPORTED). HUMAN_ACCEPTED remains unset and requires a separate explicit Human action.",
+  "technical_state": "v1.0.0 Round 07 is HUMAN_ACCEPTED after the explicit Human command /workbench accept AI-DOS-20261217-07 9631a96... (accepted_at 2026-12-17T11:27:04.497Z; accepted_commit 9631a96...). Earlier status: HARNESS_REPORTED, CHATGPT_REVIEWED (R-01 PASS, 0 findings). Preflight git tri-state fix and 23/23 tests stand. This acceptance does not authorise merge or landing.",
   "plan_changes": [
     "Round 07: minimal P2 fix only (preflight Git tri-state); no plan scope change."
   ],
@@ -94,15 +94,15 @@
   "open_decision_ids": [
     "D-0002"
   ],
-  "next_action": "Await a separate explicit Human acceptance decision for Round 07; do not merge main; do not infer HUMAN_ACCEPTED from ChatGPT PASS or CHATGPT_REVIEWED.",
+  "next_action": "Round 07 is HUMAN_ACCEPTED. Await the next explicit Human instruction. Do not merge main; Human acceptance is not merge/landing authorization.",
   "last_change": {
-    "at": "2026-12-17T11:23:35.324Z",
+    "at": "2026-12-17T11:27:12.415Z",
     "by": "agent",
-    "source": "Human explicit confirmation via DSH command /workbench confirm-review AI-DOS-20261217-07 R-01; review R-01 (PASS, 0 findings) confirmed",
+    "source": "Human explicit acceptance via DSH command /workbench accept AI-DOS-20261217-07 9631a96...; accepted_commit matches fixed delivery commit",
     "evidence_refs": [
-      "review:R-01",
-      "command:cmd-5ca03297-5"
+      "acceptance:9631a96bf17c39fe1c20610c89d3b4f1dcf23f81",
+      "review:R-01"
     ]
   },
-  "next_node": "Human acceptance decision for AI-DOS-20261217-07 (if any) → next authorised Round"
+  "next_node": "Await next explicit Human-authorised task"
 }
