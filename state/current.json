@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 4,
+  "revision": 5,
   "as_of": "2026-12-17T10:04:00.000Z",
-  "updated_at": "2026-12-17T10:04:11.210Z",
+  "updated_at": "2026-12-17T10:06:30.340Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,7 +48,7 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "v1.0.0 Round 04: F-01 fixed — workbench_handoff_receive saves a pending review only; CHATGPT_REVIEWED requires a Human DSH command /workbench confirm-review and records commandId/source/time/round/commit/review hash. 17/17 tests pass. F-02 verified in two fresh top-level DSH Sessions: AGENTS.md auto-injected, workbench_context called with no arguments, correct Project Workbench L1 restored.",
+  "technical_state": "v1.0.0 Round 04 is HARNESS_REPORTED: F-01 fixed — workbench_handoff_receive saves a pending review only; CHATGPT_REVIEWED requires a Human DSH command /workbench confirm-review and records commandId/source/time/round/commit/review hash; 17/17 tests pass. F-02 verified in two fresh top-level DSH Sessions. Round 04 handoff publication commit 21f7c46f418d58eebdc7d9bac90f8c5acb3d1c3b, 28/28 files read back verified.",
   "plan_changes": [
     "Round 04: P1-1 and P1-2 now target F-01 (review permission boundary) and F-02 (top-level Session AGENTS.md validation); M3 renamed P1 review remediation. No new scope."
   ],
@@ -96,14 +96,11 @@
   ],
   "next_action": "Stop and wait for ChatGPT independent review of AI-DOS-20261217-04. Do not merge main; do not start the AIPM Source Manifest task before review.",
   "last_change": {
-    "at": "2026-12-17T10:04:11.210Z",
+    "at": "2026-12-17T10:06:30.340Z",
     "by": "agent",
-    "source": "AI-DOS-20261217-04 F-01 fix is implemented and tested; F-02 validated in two fresh top-level DSH Sessions; 17/17 tests pass",
+    "source": "workbench_handoff_publish verified 28/28 files and recorded HARNESS_REPORTED for AI-DOS-20261217-04",
     "evidence_refs": [
-      "EV-F01-UNIT-TESTS",
-      "EV-F01-RUNTIME",
-      "EV-F02-TOPLEVEL",
-      "session-64adadf6-cd61-4403-a380-df1a4699aec3"
+      "publication:21f7c46f418d58eebdc7d9bac90f8c5acb3d1c3b"
     ]
   },
   "next_node": "ChatGPT independent review of AI-DOS-20261217-04 → Human decision"

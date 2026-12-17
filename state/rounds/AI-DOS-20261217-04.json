@@ -1,0 +1,377 @@
+{
+  "schema_version": 1,
+  "round": "AI-DOS-20261217-04",
+  "project_id": "project-workbench",
+  "mode": "delivery",
+  "created_at": "2026-12-17T10:05:32.008Z",
+  "task": {
+    "task_id": "AI-DOS-20261217-04",
+    "title": "AI-DOS-20261217-04: 只修复 F-01（CHATGPT_REVIEWED 权限边界）并在独立测试 Workspace 验证 F-02（全新顶层 DSH Session 自动注入 AGENTS.md 与正确项目记忆）。",
+    "text_path": "state/tasks/AI-DOS-20261217-04.md",
+    "text_sha256": "af59864cb7687cfa0dcd66b5f5da1fcde6a07e1c385011e64c291b18d961e639"
+  },
+  "commit": "cbb993b6419db5771b503c79e9f17b55b226493c",
+  "base_commit": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "branch": "review/ai-dos-20261217-04-project-workbench-review-fixes",
+  "changed_files": [
+    {
+      "path": "AGENTS.md",
+      "status": "added",
+      "lines": 23,
+      "bytes": 1372,
+      "sha256": "5fef9d02cae2061fe99c65adf43ec991a1d8bee1943f4017eb0e83d0df760ae3"
+    },
+    {
+      "path": "handoff/current.md",
+      "status": "added",
+      "lines": 18,
+      "bytes": 646,
+      "sha256": "e3858c98a05b34f80cf72756186f1a73c8edb9b9bea5e1f2dd2b2a38782a3f67"
+    },
+    {
+      "path": "handoff/latest.json",
+      "status": "added",
+      "lines": 29,
+      "bytes": 1562,
+      "sha256": "53548962f477372bdec17317ebee1bd40bf81f33462482fe9433d0ca311f7b66"
+    },
+    {
+      "path": "handoff/rounds/AI-DOS-20261217-03/L1.md",
+      "status": "added",
+      "lines": 65,
+      "bytes": 5343,
+      "sha256": "41bf0d1cbf07f71ecaeec2c4d1d3710d697e5088b44617aad99ac8b953bece19"
+    },
+    {
+      "path": "handoff/rounds/AI-DOS-20261217-03/L2.md",
+      "status": "added",
+      "lines": 84,
+      "bytes": 10390,
+      "sha256": "733be2f780145885484062c6e63a33010c1a64bc0009ad25a7a1fdbfd207c1ff"
+    },
+    {
+      "path": "handoff/rounds/AI-DOS-20261217-03/L3.json",
+      "status": "added",
+      "lines": 337,
+      "bytes": 11625,
+      "sha256": "6aca7646f37be804c2280149ad117c39618b923605004e4b77bd21a1cc77c696"
+    },
+    {
+      "path": "handoff/rounds/AI-DOS-20261217-03/evidence/EV-SOURCE-BASELINE.txt",
+      "status": "added",
+      "lines": 1,
+      "bytes": 305,
+      "sha256": "67d92e11bade517ef6a46f56c9f55907f3e3ae3589adcdf55db179c6ad8ed3cd"
+    },
+    {
+      "path": "handoff/rounds/AI-DOS-20261217-03/evidence/EV-TESTS-16.txt",
+      "status": "added",
+      "lines": 1,
+      "bytes": 197,
+      "sha256": "97e5e0794a13711f5ba078a108e3e6e3f29fc758440eddbabd76fbbebe782027"
+    },
+    {
+      "path": "handoff/rounds/AI-DOS-20261217-03/evidence/EV-VALIDATION-01.txt",
+      "status": "added",
+      "lines": 1,
+      "bytes": 894,
+      "sha256": "7480503134e23dbd86646f7982dc0d17fb25d2301ecf41a8961dd7bb576078b3"
+    },
+    {
+      "path": "handoff/rounds/AI-DOS-20261217-03/evidence/checks.txt",
+      "status": "added",
+      "lines": 1,
+      "bytes": 471,
+      "sha256": "d164837b8c9e984e05c8cfad4c87774327e8f671a060cd49eb450a1c672ef2cb"
+    },
+    {
+      "path": "handoff/rounds/AI-DOS-20261217-03/evidence/diff.patch",
+      "status": "added",
+      "lines": 4549,
+      "bytes": 199363,
+      "sha256": "d7b4a66f33e100bf24e141114d9b2dfb42db6b2fa8e8786f0bd33862660d2caa"
+    },
+    {
+      "path": "handoff/rounds/AI-DOS-20261217-03/evidence/git-log.txt",
+      "status": "added",
+      "lines": 2,
+      "bytes": 142,
+      "sha256": "f1c2d6a94b78534510e6800d9e492df600fd081069c3d87c3ea5bb21ffcb5477"
+    },
+    {
+      "path": "handoff/rounds/AI-DOS-20261217-03/handoff.md",
+      "status": "added",
+      "lines": 61,
+      "bytes": 17238,
+      "sha256": "2c964bc07714dfd72e6be6ab1359f8e7d4c88ca564611f8492b3de7480ff1e10"
+    },
+    {
+      "path": "handoff/rounds/AI-DOS-20261217-03/manifest.json",
+      "status": "added",
+      "lines": 263,
+      "bytes": 15274,
+      "sha256": "50d13c9c2e348c81b27ce358373beac8f9973c79cd97fe4a591027ad6d0fb691"
+    },
+    {
+      "path": "handoff/rounds/AI-DOS-20261217-03/publication.json",
+      "status": "added",
+      "lines": 8,
+      "bytes": 381,
+      "sha256": "cc3d73de6b8be825f4a72d995c72fec1848d79e3cec43f1684553e7596f17cc5"
+    },
+    {
+      "path": "handoff/rounds/AI-DOS-20261217-03/review-request.txt",
+      "status": "added",
+      "lines": 5,
+      "bytes": 230,
+      "sha256": "751c3b9f24ba2f714b0975cf871e76e30a7fade407b312fff66a107e2ff7e1cb"
+    },
+    {
+      "path": "plugins/project-workbench/README.md",
+      "status": "added",
+      "lines": 74,
+      "bytes": 6182,
+      "sha256": "fc283ecc41b7e64bf7dc32b5afadbe30f0abc7f5d008fa12641f940039902115"
+    },
+    {
+      "path": "plugins/project-workbench/SOURCE_BASELINE.json",
+      "status": "added",
+      "lines": 84,
+      "bytes": 2439,
+      "sha256": "6a428a13e5e179b215ec4abd356bf8c9eb55a574e16a3ffc431fc4c58edad851"
+    },
+    {
+      "path": "plugins/project-workbench/SOURCE_BASELINE.md",
+      "status": "added",
+      "lines": 28,
+      "bytes": 2161,
+      "sha256": "e89d2a376357e678eadf74f164efe20bd584958ad8c8a3fba0cf190e9c72c38c"
+    },
+    {
+      "path": "plugins/project-workbench/client.js",
+      "status": "added",
+      "lines": 319,
+      "bytes": 11307,
+      "sha256": "ede9e86a506c4113b335f344faf4364fb5d16d93f173ede187034f90ebec77e4"
+    },
+    {
+      "path": "plugins/project-workbench/cordis.patch.yml",
+      "status": "added",
+      "lines": 4,
+      "bytes": 94,
+      "sha256": "cd58f3952768314364da8a600fb8c7a14be7ef2b3c4d75a51b7e4a5ee8f38ea8"
+    },
+    {
+      "path": "plugins/project-workbench/icon.svg",
+      "status": "added",
+      "lines": 6,
+      "bytes": 594,
+      "sha256": "8ba0f2c0c7ddffe86bc6cae958a661a0fc6af0c897b2ebf84be4b4c5c179881a"
+    },
+    {
+      "path": "plugins/project-workbench/index.js",
+      "status": "added",
+      "lines": 883,
+      "bytes": 40413,
+      "sha256": "8a3ea7be16a97c0376404b8007c79a74d6e7b351dc7704861248498fe6be541d"
+    },
+    {
+      "path": "plugins/project-workbench/lib/git.js",
+      "status": "added",
+      "lines": 84,
+      "bytes": 2798,
+      "sha256": "93981e009e1290e21a099c65f3283ef5fb2d94e87b387ed3cce16e2cf47059af"
+    },
+    {
+      "path": "plugins/project-workbench/lib/github.js",
+      "status": "added",
+      "lines": 309,
+      "bytes": 9900,
+      "sha256": "75c5f3f45e38d263b28a03f9b355b09ac7cd9ea4ab3687746f1980f1e0c8eab1"
+    },
+    {
+      "path": "plugins/project-workbench/lib/handoff.js",
+      "status": "added",
+      "lines": 344,
+      "bytes": 12771,
+      "sha256": "deb23aab6198e7c6ca03d421f4c4a138fff9b4e99b03124dc82a8df63f103695"
+    },
+    {
+      "path": "plugins/project-workbench/lib/memory.js",
+      "status": "added",
+      "lines": 372,
+      "bytes": 18415,
+      "sha256": "68149d180c1890690d48c56adbf9c577e9d28c57a5cda2f20a91014a471ad865"
+    },
+    {
+      "path": "plugins/project-workbench/lib/publish.js",
+      "status": "added",
+      "lines": 199,
+      "bytes": 7261,
+      "sha256": "7a755d64629fb70a3b480768f602ca7190a75a7aa9ce9f384b1487a026a2d551"
+    },
+    {
+      "path": "plugins/project-workbench/lib/registry.js",
+      "status": "added",
+      "lines": 176,
+      "bytes": 6555,
+      "sha256": "181b320a09bbd2e806d6a03eda9b87cf65d25086993e5536f5569849f9f37bc1"
+    },
+    {
+      "path": "plugins/project-workbench/lib/reports.js",
+      "status": "added",
+      "lines": 368,
+      "bytes": 17466,
+      "sha256": "eb9813ba716fcf1cd72de6a17cf0521e40f38231acd2aa1065e5e49cb35953df"
+    },
+    {
+      "path": "plugins/project-workbench/lib/rounds.js",
+      "status": "added",
+      "lines": 341,
+      "bytes": 17710,
+      "sha256": "e78d40c6b194a2c42d89bf5a2095922214577acd7f0a3819ef86147f5be4ff16"
+    },
+    {
+      "path": "plugins/project-workbench/lib/util.js",
+      "status": "added",
+      "lines": 96,
+      "bytes": 2744,
+      "sha256": "7128d6ac19fedc00e4e439788d01200be042256556261e7e735dcf4aaddff083"
+    },
+    {
+      "path": "plugins/project-workbench/locale/en.json",
+      "status": "added",
+      "lines": 6,
+      "bytes": 604,
+      "sha256": "e70b44c04a4492e698f66cf866826bf085ed66696f1847c6353c30f57e4f4b4c"
+    },
+    {
+      "path": "plugins/project-workbench/locale/zh.json",
+      "status": "added",
+      "lines": 6,
+      "bytes": 556,
+      "sha256": "c0412dcceca207c79d0aa67c22a1e09c61b8e47a698c2ffb72f598c917bdcc72"
+    },
+    {
+      "path": "plugins/project-workbench/package.json",
+      "status": "added",
+      "lines": 34,
+      "bytes": 735,
+      "sha256": "b7d89616aed0cb93dd00116630db9ee49cbfbfb1a77ee226665c5bef03b3a970"
+    },
+    {
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "status": "added",
+      "lines": 293,
+      "bytes": 18852,
+      "sha256": "5a892e71c8d9c0c50028c98953ebbb604cd83411d9845b9c81b5d5641bd55c29"
+    },
+    {
+      "path": "plugins/project-workbench/test/workbench.test.mjs",
+      "status": "added",
+      "lines": 280,
+      "bytes": 11462,
+      "sha256": "b2abe465e85b040150120ade347b70df49cac0954981e4af5d1f85c3d9b96f23"
+    },
+    {
+      "path": "state/current.json",
+      "status": "added",
+      "lines": 110,
+      "bytes": 4119,
+      "sha256": "0b75008011d0bdfdb7c13f034f7d346e92d1bc951071b9d71aefa7f956a7680a"
+    },
+    {
+      "path": "state/decisions.jsonl",
+      "status": "added",
+      "lines": 3,
+      "bytes": 1089,
+      "sha256": "4f1dca3f9cae1ba5a15cf49d18fd85e609aedf3af361a1b1b90a7ed479f12bd1"
+    },
+    {
+      "path": "state/findings.jsonl",
+      "status": "added",
+      "lines": 2,
+      "bytes": 2239,
+      "sha256": "4c3fb4b8b807b1177d77a34b01d27df70c1c6708db7e2c50ba19b8a11e85db42"
+    },
+    {
+      "path": "state/plan.json",
+      "status": "added",
+      "lines": 100,
+      "bytes": 3493,
+      "sha256": "64ae258bc9428d5c1334bd1aeb408fef6b43c6accda1e8ca1ba1eb6dc0aa7084"
+    },
+    {
+      "path": "state/project.json",
+      "status": "added",
+      "lines": 11,
+      "bytes": 394,
+      "sha256": "b5a60c751e9512fc24c9c3241a2a5fd9466c611f021fcf6b7af4fe025a3170f7"
+    },
+    {
+      "path": "state/reviews/AI-DOS-20261217-03/cbe6f9e047eb7dc025ccaf9dca583bb9047cb1463f267deaba5e65d65f73efbf.md",
+      "status": "added",
+      "lines": 5,
+      "bytes": 361,
+      "sha256": "cbe6f9e047eb7dc025ccaf9dca583bb9047cb1463f267deaba5e65d65f73efbf"
+    },
+    {
+      "path": "state/rounds/AI-DOS-20261217-03.json",
+      "status": "added",
+      "lines": 266,
+      "bytes": 9276,
+      "sha256": "3550d604db1407c3feb3cddda490159cd15d6d940ecf1508070ca5e1a0c533a5"
+    },
+    {
+      "path": "state/tasks/AI-DOS-20261217-03.md",
+      "status": "added",
+      "lines": 1,
+      "bytes": 155,
+      "sha256": "a4773a2d1755bc1f86481941680e8d9171b8f54a350db1cd73128609d978c247"
+    }
+  ],
+  "plan_changes": [
+    "Round 04: P1-1/P1-2 redefined to F-01 and F-02; M3 renamed P1 review remediation — Round 04 F-01/F-02. No new scope."
+  ],
+  "question": "请独立复审 Round AI-DOS-20261217-04：F-01 是否真正关闭了 Agent 自升 CHATGPT_REVIEWED 的路径（receive 仅 pending、确认只经 DSH Human command、确认绑定 commit/review hash/时间/来源/commandId），HUMAN_ACCEPTED 边界是否未受损；F-02 的两个全新顶层 Session 自动注入 AGENTS.md 与自动调用 workbench_context 的证据是否充分、是否可能串项目。请给 PASS / PASS_WITH_FINDINGS / FAIL 与逐条 F-xx findings（文件+行号）。",
+  "reports": {
+    "L1": "handoff/rounds/AI-DOS-20261217-04/L1.md",
+    "L2": "handoff/rounds/AI-DOS-20261217-04/L2.md",
+    "L3": "handoff/rounds/AI-DOS-20261217-04/L3.json"
+  },
+  "report_sha256": {
+    "L1": "0b6180a9e3288e84a3ee0a3a38e57152d258d4becdc18bed9ddb0cb5b65aa374",
+    "L2": "ce485c6c3ca7af5dd8e4631d87f84f4314df35923071906ab543e1f69ea26f71",
+    "L3": "44b1eadb43bebda2969bbef567669bc92d1ecbc56bff693adeabccca7ce409b5"
+  },
+  "evidence_index_path": "handoff/rounds/AI-DOS-20261217-04/L3.json",
+  "status_history": [
+    {
+      "status": "HARNESS_REPORTED",
+      "at": "2026-12-17T10:05:43.792Z",
+      "by": "workbench_handoff_publish",
+      "evidence_refs": [
+        "publication:21f7c46f418d58eebdc7d9bac90f8c5acb3d1c3b",
+        "report_hash:3855ac63f14cddde88cff7ea4302ff35da7ac7e1b537d9f6f47197155df54ecf"
+      ]
+    }
+  ],
+  "publication": {
+    "branch": "handoff",
+    "commit": "21f7c46f418d58eebdc7d9bac90f8c5acb3d1c3b",
+    "published_at": "2026-12-17T10:05:43.792Z",
+    "verified": true,
+    "files_verified": 28,
+    "report_sha256": {
+      "L1": "0b6180a9e3288e84a3ee0a3a38e57152d258d4becdc18bed9ddb0cb5b65aa374",
+      "L2": "ce485c6c3ca7af5dd8e4631d87f84f4314df35923071906ab543e1f69ea26f71",
+      "L3": "44b1eadb43bebda2969bbef567669bc92d1ecbc56bff693adeabccca7ce409b5"
+    },
+    "report_hash": "3855ac63f14cddde88cff7ea4302ff35da7ac7e1b537d9f6f47197155df54ecf",
+    "stable_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/current.md",
+    "round_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/rounds/AI-DOS-20261217-04/handoff.md",
+    "branch_created": false
+  },
+  "reviews": [],
+  "human_acceptance": null
+}

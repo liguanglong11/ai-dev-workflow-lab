@@ -1,0 +1,5 @@
+cbb993b fix(project-workbench): require Human confirmation for CHATGPT_REVIEWED (F-01)
+0c46929 docs(state): record HARNESS_REPORTED publication in current state
+19def4a docs(round): record AI-DOS-20261217-03 L1/L2/L3 evidence and HARNESS_REPORTED
+4935b3a feat(project-workbench): implement v1 project memory and delivery loop
+eec7635 chore: import Project Workbench v0.1.0 source baseline
