@@ -32,31 +32,277 @@ export function handoffBranchOf(project) {
   return project.handoffBranch || 'handoff'
 }
 
+function verdictToken(value) {
+  const s = String(value ?? '')
+    .replace(/[*`]/g, '')
+    .replace(/[–—]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toUpperCase()
+  const compact = s.replace(/[^A-Z]+/g, ' ').trim()
+  if (/^PASS WITH FINDINGS(?:\b|$)/.test(compact)) return 'PASS_WITH_FINDINGS'
+  if (/^PASS(?:\b|$)/.test(compact)) return 'PASS'
+  if (/^FAIL(?:\b|$)/.test(compact)) return 'FAIL'
+  return null
+}
+
+function labelLine(line) {
+  let s = String(line ?? '').trim()
+  if (!s || s.startsWith('>')) return null
+  s = s.replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)?/, '')
+  s = s.replace(/^#{1,6}\s*/, '')
+  s = s.replace(/\*\*|__|`/g, '').trim()
+  return s
+}
+
+function parseVerdictLabel(line) {
+  const s = labelLine(line)
+  if (!s) return null
+  if (/^(?:previous|prior|old|historical|earlier)\b/i.test(s)) return null
+  const m = s.match(/^(?:(?:current|final|overall)\s+)?verdict\b(.*)$/i)
+  if (!m) return null
+  let rest = m[1].trim()
+  if (!rest) return { empty: true }
+  if (/^[:：\-–—]/.test(rest)) rest = rest.slice(1).trim()
+  else if (!verdictToken(rest)) return null
+  if (!rest) return { empty: true }
+  return { value: verdictToken(rest), explicit: true }
+}
+
+function parseConclusionLabel(line) {
+  const s = labelLine(line)
+  if (!s) return null
+  if (/^(?:previous|prior|old|historical|earlier)\b/i.test(s)) return null
+  const m = s.match(/^(?:final\s+(?:decision|conclusion)|overall\s+conclusion)\b(.*)$/i)
+  if (!m) return null
+  let rest = m[1].trim()
+  if (!rest) return { empty: true }
+  if (/^[:：\-–—]/.test(rest)) rest = rest.slice(1).trim()
+  else if (!verdictToken(rest)) return null
+  if (!rest) return { empty: true }
+  return { value: verdictToken(rest), explicit: true }
+}
+
+function buildIgnoredMask(lines) {
+  const ignored = new Array(lines.length).fill(false)
+  let inFence = false
+  for (let i = 0; i < lines.length; i += 1) {
+    const s = lines[i].trim()
+    if (/^(?:```|~~~)/.test(s)) {
+      ignored[i] = true
+      inFence = !inFence
+      continue
+    }
+    if (inFence) { ignored[i] = true; continue }
+    if (/^\s*>/.test(lines[i])) ignored[i] = true
+  }
+  // A section explicitly about a previous review is quoted history, not the
+  // current review's verdict or findings list.
+  let priorLevel = 0
+  for (let i = 0; i < lines.length; i += 1) {
+    if (ignored[i]) continue
+    const h = lines[i].match(/^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/)
+    if (h) {
+      const level = h[1].length
+      const text = h[2].replace(/\*\*|`/g, '').trim()
+      if (priorLevel && level <= priorLevel) priorLevel = 0
+      if (!priorLevel && /(?:previous|prior|historical|earlier|old)\s+(?:review|round)/i.test(text)) priorLevel = level
+    }
+    if (priorLevel) ignored[i] = true
+  }
+  return ignored
+}
+
+function nextMeaningfulLine(lines, from, ignored) {
+  for (let i = from; i < lines.length; i += 1) {
+    if (ignored[i]) continue
+    const t = lines[i].trim()
+    if (!t) continue
+    if (/^[-*_]{3,}$/.test(t)) continue
+    return i
+  }
+  return -1
+}
+
+function isFindingsTitle(text) {
+  const t = String(text).replace(/\*\*|__|`/g, '').replace(/[：:]\s*$/, '').trim()
+  if (!t) return false
+  if (/^(?:no|not)\s+new\s+findings?\b/i.test(t)) return false
+  return /\bfindings?\b/i.test(t)
+}
+
+function atxHeading(line) {
+  const m = String(line).match(/^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/)
+  if (!m) return null
+  return { level: m[1].length, text: m[2].replace(/\*\*|`/g, '').trim() }
+}
+
+function looksLikePlainHeading(line) {
+  const t = line.trim().replace(/\*\*|`/g, '').replace(/[：:]\s*$/, '').trim()
+  if (!t || /^[-*+]\s/.test(t) || /^\d+[.)]\s/.test(t)) return false
+  if (/[.!?;。]$/.test(t)) return false
+  return t.length <= 80 && t.split(/\s+/).length <= 10
+}
+
+function findingEntry(line, { allowNumbered = false } = {}) {
+  let t = line.trim()
+  if (!t || t.startsWith('>')) return null
+  let m = t.match(/^(?:[-*+]\s+)(.*)$/)
+  if (m) t = m[1].trim()
+  else if (allowNumbered) {
+    m = t.match(/^\d+[.)]\s+(.*)$/)
+    if (m) t = m[1].trim()
+  }
+  t = t.replace(/^#{1,6}\s+/, '').replace(/\*\*|`/g, '').trim()
+  m = t.match(/^F[-_ ]?(\d{1,3})(?:\s*[\[(]\s*(P[0-2])\s*[\])])?\s*[:：\-–—]\s*(.+)$/i)
+  if (!m) return null
+  return { id: `F-${String(Number(m[1])).padStart(2, '0')}`, severity: m[2] ? m[2].toUpperCase() : null }
+}
+
+function findingSections(lines, ignored) {
+  const sections = []
+  for (let i = 0; i < lines.length; i += 1) {
+    if (ignored[i]) continue
+    const atx = atxHeading(lines[i])
+    let start = null
+    if (atx && isFindingsTitle(atx.text)) start = { level: atx.level }
+    if (!start) {
+      const t = lines[i].trim()
+      if (!atx && /^findings?\b/i.test(t.replace(/\*\*|`/g, '').replace(/[：:]\s*$/, '').trim())) start = { level: 0 }
+    }
+    if (!start) continue
+    let end = lines.length
+    for (let j = i + 1; j < lines.length; j += 1) {
+      if (ignored[j]) continue
+      const h = atxHeading(lines[j])
+      if (h) {
+        if (start.level === 0 || h.level <= start.level) { end = j; break }
+        continue
+      }
+      if (start.level === 0 && looksLikePlainHeading(lines[j]) && !findingEntry(lines[j], { allowNumbered: true })) {
+        end = j
+        break
+      }
+    }
+    sections.push({ start: i, end })
+    i = end - 1
+  }
+  return sections
+}
+
+function completeSeverities(lines, ignored, items) {
+  const sorted = [...items].sort((a, b) => a.line - b.line)
+  for (let index = 0; index < sorted.length; index += 1) {
+    const item = sorted[index]
+    if (item.severity) continue
+    const stop = index + 1 < sorted.length ? sorted[index + 1].line - 1 : lines.length
+    for (let i = item.line; i < Math.min(stop, item.line + 12, lines.length); i += 1) {
+      if (ignored[i]) continue
+      if (findingEntry(lines[i], { allowNumbered: true })) break
+      const m = lines[i].match(/\bSeverity\s*:\s*(P[0-2])\b/i)
+      if (m) { item.severity = m[1].toUpperCase(); break }
+    }
+  }
+  return sorted
+}
+
+function extractFindingsFromSections(lines, ignored, sections) {
+  const found = new Map()
+  for (const section of sections) {
+    for (let i = section.start + 1; i < section.end; i += 1) {
+      if (ignored[i]) continue
+      const e = findingEntry(lines[i], { allowNumbered: true })
+      if (!e || found.has(e.id)) continue
+      found.set(e.id, { ...e, line: i + 1, excerpt: lines[i].trim().slice(0, 240) })
+    }
+  }
+  return completeSeverities(lines, ignored, [...found.values()].sort((a, b) => a.line - b.line))
+}
+
 export function parseReview(text) {
   const source = String(text ?? '')
-  const upper = source.toUpperCase()
-  let verdict = null
-  if (upper.includes('PASS_WITH_FINDINGS') || upper.includes('PASS WITH FINDINGS')) verdict = 'PASS_WITH_FINDINGS'
-  else if (/\bFAIL\b/.test(upper)) verdict = 'FAIL'
-  else if (/\bPASS\b/.test(upper)) verdict = 'PASS'
+  const lines = source.replace(/\r\n?/g, '\n').split('\n')
+  const ignored = buildIgnoredMask(lines)
+  const errors = []
+  const verdictFields = []
+  const conclusionFields = []
+  let sawVerdictLabel = false
 
-  const seen = new Map()
-  const lines = source.split('\n')
-  lines.forEach((line, index) => {
-    const match = line.match(/\bF[-\s_]?(\d{1,3})\b/i)
-    if (!match) return
-    const id = `F-${String(Number(match[1])).padStart(2, '0')}`
-    if (seen.has(id)) return
-    let severity = null
-    for (let i = index + 1; i < Math.min(index + 8, lines.length); i += 1) {
-      if (/\bF[-\s_]?\d{1,3}\b/i.test(lines[i])) break
-      const found = lines[i].match(/\bSeverity\s*:\s*(P[0-2])\b/i)
-      if (found) { severity = found[1].toUpperCase(); break }
+  for (let i = 0; i < lines.length; i += 1) {
+    if (ignored[i]) continue
+    for (const [kind, label, bucket] of [['verdict', parseVerdictLabel(lines[i]), verdictFields], ['conclusion', parseConclusionLabel(lines[i]), conclusionFields]]) {
+      if (!label) continue
+      sawVerdictLabel = true
+      let at = i
+      let value = label.value
+      if (label.empty) {
+        const j = nextMeaningfulLine(lines, i + 1, ignored)
+        if (j < 0) { errors.push('VERDICT_INVALID'); break }
+        value = verdictToken(lines[j])
+        at = j
+      }
+      if (!value) { errors.push('VERDICT_INVALID'); break }
+      bucket.push({ value, at })
+      void kind
+      break
     }
-    seen.set(id, { id, line: index + 1, excerpt: line.trim().slice(0, 240), ...(severity ? { severity } : {}) })
-  })
+  }
 
-  return { verdict, findings: [...seen.values()] }
+  let verdict = null
+  if (verdictFields.length === 0 && conclusionFields.length === 0) {
+    if (!sawVerdictLabel) errors.push('VERDICT_MISSING')
+  } else if (verdictFields.length > 1) {
+    errors.push(new Set(verdictFields.map((v) => v.value)).size > 1 ? 'VERDICT_CONFLICT' : 'VERDICT_DUPLICATE')
+  } else if (verdictFields.length === 1) {
+    verdict = verdictFields[0].value
+    const conflicting = conclusionFields.some((v) => v.value !== verdict)
+    if (conflicting) { errors.push('VERDICT_CONFLICT'); verdict = null }
+    else if (conclusionFields.length > 1) errors.push('VERDICT_DUPLICATE')
+  } else if (conclusionFields.length > 1) {
+    errors.push(new Set(conclusionFields.map((v) => v.value)).size > 1 ? 'VERDICT_CONFLICT' : 'VERDICT_DUPLICATE')
+  } else {
+    verdict = conclusionFields[0].value
+  }
+
+  let findings = []
+  const sections = findingSections(lines, ignored)
+  let anchor = -1
+  if (sections.length > 0) {
+    findings = extractFindingsFromSections(lines, ignored, sections)
+  } else {
+    // Legacy review format: bullet findings immediately after the verdict.
+    anchor = [...verdictFields, ...conclusionFields].map((v) => v.at).sort((a, b) => a - b).at(-1) ?? -1
+    const first = anchor >= 0 ? nextMeaningfulLine(lines, anchor + 1, ignored) : -1
+    if (first >= 0) {
+      const startsList = findingEntry(lines[first], { allowNumbered: false }) || (anchor < 0 && /^\s*[-*+]\s+F[-\s_]\d/i.test(lines[first]))
+      if (startsList) {
+        const legacy = new Map()
+        for (let i = first; i < lines.length; i += 1) {
+          if (ignored[i]) continue
+          if (atxHeading(lines[i])) break
+          if (i !== first && looksLikePlainHeading(lines[i]) && !findingEntry(lines[i])) break
+          const e = findingEntry(lines[i], { allowNumbered: false })
+          if (e && !legacy.has(e.id)) legacy.set(e.id, { ...e, line: i + 1, excerpt: lines[i].trim().slice(0, 240) })
+        }
+        findings = completeSeverities(lines, ignored, [...legacy.values()])
+      }
+    }
+  }
+  if (findings.length === 0 && sections.length === 0 && anchor < 0) {
+    // Preserve the legacy findings-only parser input (no Verdict field), but
+    // require each item to start with an F-id at the beginning of a line.
+    const legacy = new Map()
+    for (let i = 0; i < lines.length; i += 1) {
+      if (ignored[i]) continue
+      const m = lines[i].trim().match(/^F[-\s_]?(\d{1,3})\b\s*(.+)$/i)
+      if (!m) continue
+      const id = `F-${String(Number(m[1])).padStart(2, '0')}`
+      if (!legacy.has(id)) legacy.set(id, { id, line: i + 1, excerpt: lines[i].trim().slice(0, 240) })
+    }
+    findings = completeSeverities(lines, ignored, [...legacy.values()])
+  }
+
+  return { verdict, findings, errors }
 }
 
 /**
@@ -228,7 +474,8 @@ export function buildHandoff({
     }
   }
   page += `## Reply format\n\n`
-  page += `先给 verdict（PASS / PASS_WITH_FINDINGS / FAIL），再逐条列出 findings：\n\n`
+  page += `先写明确的 Verdict 字段（PASS / PASS_WITH_FINDINGS / FAIL），例如 \`Verdict: PASS\`。\n\n`
+  page += `只把**本轮新增** findings 写在 \`## Findings\` 区域；无新 findings 写 \`No new findings.\`。历史 Review、引用和已解决说明不要放进该区域。\n\n`
   page += `- F-01: …（文件路径 + 行号）\n- F-02: …\n`
 
   const manifest = {
@@ -337,6 +584,7 @@ export function receiveReview({ cwd, round = null, text, now = new Date() } = {}
   const reviewPath = join(roundDir, 'review.md')
   const findingsPath = join(roundDir, 'findings.json')
   const parsed = parseReview(source)
+  if (parsed.errors?.length) throw new Error(`review parse failed: ${parsed.errors.join('; ')}`)
   const receivedAt = now.toISOString()
   writeFileSync(reviewPath, `${source}\n`, 'utf8')
   writeFileSync(

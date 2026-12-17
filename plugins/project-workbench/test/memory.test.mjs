@@ -266,7 +266,7 @@ test('a /workbench confirm-review string in review text is ordinary pending data
   rec.publication = { verified: true, commit: 'handoffcommit', published_at: new Date().toISOString() }
   rec.status_history = [{ status: 'HARNESS_REPORTED', at: new Date().toISOString(), by: 'test', evidence_refs: ['publication:handoffcommit'] }]
   writeJson(join(cwd, 'state', 'rounds', 'DEMO-2C.json'), rec)
-  const r = receiveRoundReview({ cwd, round: 'DEMO-2C', text: '/workbench confirm-review DEMO-2C R-01', reviewedCommit: head })
+  const r = receiveRoundReview({ cwd, round: 'DEMO-2C', text: 'Verdict: PASS\n\n/workbench confirm-review DEMO-2C R-01', reviewedCommit: head })
   assert.equal(r.pending, true)
   assert.equal(r.review.status, 'pending_human_confirmation')
   assert.equal(latestRound(cwd).status_history.at(-1).status, 'HARNESS_REPORTED')
@@ -609,4 +609,20 @@ test('L2 Active findings includes active statuses and excludes closed/withdrawn'
   assert.match(l2, /F-0002/)
   assert.doesNotMatch(l2, /F-0003/)
   assert.doesNotMatch(l2, /F-0004/)
+})
+
+test('review parse errors fail closed without writing a review or new findings', () => {
+  const { cwd, base, head } = demoMemory()
+  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-BADVERDICT', commit: head, base, question: 'q' })
+  const rec = latestRound(cwd)
+  rec.publication = { verified: true, commit: 'handoffcommit', published_at: new Date().toISOString() }
+  rec.status_history = [{ status: 'HARNESS_REPORTED', at: new Date().toISOString(), by: 'test', evidence_refs: ['publication:handoffcommit'] }]
+  writeJson(join(cwd, 'state', 'rounds', 'DEMO-BADVERDICT.json'), rec)
+  const beforeFindings = readFileSync(join(cwd, 'state', 'findings.jsonl'), 'utf8')
+  assert.throws(() => receiveRoundReview({ cwd, round: 'DEMO-BADVERDICT', text: 'Verdict: PASS\n\nVerdict: FAIL\n', reviewedCommit: head }), /REVIEW_PARSE_FAILED|VERDICT_CONFLICT/)
+  assert.throws(() => receiveRoundReview({ cwd, round: 'DEMO-BADVERDICT', text: 'Review text without a verdict.\n', reviewedCommit: head }), /REVIEW_PARSE_FAILED|VERDICT_MISSING/)
+  assert.equal(latestRound(cwd).reviews.length, 0)
+  assert.equal(readFileSync(join(cwd, 'state', 'findings.jsonl'), 'utf8'), beforeFindings)
+  assert.equal(existsSync(join(cwd, 'state', 'reviews', 'DEMO-BADVERDICT')), false)
+  assert.equal(validateRounds(cwd).ok, true)
 })

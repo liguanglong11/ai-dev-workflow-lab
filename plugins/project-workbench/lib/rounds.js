@@ -199,6 +199,9 @@ export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 
   if (existing) return { ok: true, duplicate: true, round: record.round, review: existing, text: `Review already recorded (${existing.id}); no overwrite.` }
 
   const parsed = parseReview(String(text))
+  if (parsed.errors?.length) {
+    throw new MemoryError('REVIEW_PARSE_FAILED', `review parse failed: ${parsed.errors.join('; ')}`)
+  }
   const at = now.toISOString()
   const reviewSeq = (record.reviews?.length ?? 0) + 1
   const reviewId = `R-${String(reviewSeq).padStart(2, '0')}`

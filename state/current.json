@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 19,
-  "as_of": "2026-12-17T20:36:00+08:00",
-  "updated_at": "2026-12-17T12:36:36.504Z",
+  "revision": 20,
+  "as_of": "2026-12-17T20:55:00+08:00",
+  "updated_at": "2026-12-17T12:53:02.828Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,9 +48,9 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "Round 09 is HARNESS_REPORTED: fixes PW-20261217-01 F-01/F-02/F-03 — contextRevision includes rounds/findings and round.context_revision is stored; review intake serialized-single-Harness-writer rule + optional descriptive reviewer; handoff L1/L2/L3 links with SHA-256, L2 Active findings, cumulative vs Round changes vs assessment distinction; 30/30 tests. Publication b55a00c77f46f4e64a7c1dc0c299df3ccd28ef9e, 112/112 files verified.",
+  "technical_state": "Round PW-20261217-06 (task title Round 06) parser fix implemented: parseReview reads verdict only from explicit Verdict fields / explicit final conclusion, ignores previous-review blocks/quotes/fences and historical PASS/FAIL; findings only from current Findings section, with old inline-block format still supported; missing/duplicate/conflicting verdict returns errors and receive rejects without writes. 44/44 tests; no historical Review metadata changed (MAICut not modified).",
   "plan_changes": [
-    "Round 09: fix PW-20261217-01 F-01/F-02/F-03; no plan scope change."
+    "Round 06 (PW-20261217-06): Review Parser defect review and minimal fix; no plan scope change."
   ],
   "risks": [
     {
@@ -94,14 +94,14 @@
   "open_decision_ids": [
     "D-0002"
   ],
-  "next_action": "Await ChatGPT independent review of Round 09; do not merge main.",
+  "next_action": "Build/publish Round PW-20261217-06 for independent review; do not merge main.",
   "last_change": {
-    "at": "2026-12-17T12:36:36.504Z",
+    "at": "2026-12-17T12:53:02.828Z",
     "by": "agent",
-    "source": "workbench_handoff_publish verified 112/112 handoff files and recorded HARNESS_REPORTED for AI-DOS-20261217-09",
+    "source": "Human-authorized task: Project Workbench Round 06 Review Parser audit/fix (MAICut Round04 PASS review misfiled as FAIL with false findings)",
     "evidence_refs": [
-      "publication:b55a00c77f46f4e64a7c1dc0c299df3ccd28ef9e",
-      "EV-ROUND09-CHECKS"
+      "EV-REVIEW-PARSER-FIX",
+      "EV-MAICUT-ROUND04-REVIEW"
     ]
   },
   "next_node": "Await next explicit Human-authorised task"

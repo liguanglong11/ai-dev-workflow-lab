@@ -23,6 +23,12 @@
 - `CHATGPT_REVIEWED`：只有 Human 通过 `/workbench confirm-review <round> <review-id>` 确认一条 pending review 后才设置。`workbench_handoff_receive` 只保存原文（hash）+ findings，review `status = pending_human_confirmation`，不改变三态；必须 `reviewed_commit == round.commit`，重复文本幂等、不覆盖。Agent 没有确认工具，不能靠 actor 字符串自称 Human。
 - `HUMAN_ACCEPTED`：只有 Human 输入 `/workbench accept <round> <commit> [note]` 才记录（带 source、commit、时间）。不等于 merge/landing 授权。
 
+## Review 解析边界
+
+- `parseReview` 只从当前 Review 的明确 `Verdict` 字段（或 `Final conclusion` / `Final decision` 显式结论段）读取 verdict；previous review 标题块、引用块、代码块和正文提及的 PASS/FAIL 不参与判定。
+- Findings 只从当前 Review 的明确 `Findings` 区域提取；正文中提到的 F-01、`F-01/P1 — RESOLVED` 和历史 Review 列表不会生成新 finding。兼容 `Verdict: ...` 后紧跟 bullet list 的既有格式。
+- 缺失、重复或冲突的 verdict 会进入 `parseReview(...).errors`，`workbench_handoff_receive` / `receiveReview` fail closed，不写 review 或 finding。
+
 ## 工具
 
 原有工具保持兼容：`workbench_status`、`workbench_project_add`、`workbench_project_new`、`workbench_handoff_build`、`workbench_handoff_publish`、`workbench_handoff_receive`。
