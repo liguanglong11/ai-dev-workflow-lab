@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 2,
+  "revision": 3,
   "as_of": "2026-12-17T09:40:54.442Z",
-  "updated_at": "2026-12-17T09:44:22.102Z",
+  "updated_at": "2026-12-17T09:46:22.530Z",
   "project_id": "project-workbench",
   "current_phase": "P0",
   "current_milestone": "M1",
@@ -39,7 +39,7 @@
       "plugins/project-workbench/test/memory.test.mjs"
     ]
   },
-  "technical_state": "Project Workbench v1.0.0 implements the P0 loop: versioned project memory, L1/L2/L3 reports/evidence, three-state review records, on-demand context, all-file publication readback. 16/16 tests pass. Isolated validation workspace completed context + full delivery/review/acceptance simulation.",
+  "technical_state": "Project Workbench v1.0.0 implements the P0 loop and has been validated in the real DSH runtime. Round AI-DOS-20261217-03 is HARNESS_REPORTED: delivery commit 4935b3a..., publication commit beff70b...; 14/14 handoff files read back verified. 16/16 tests pass. Isolated validation completed context, report, evidence, review-binding, findings, three-state and Human-acceptance checks.",
   "plan_changes": [
     "P0 scope delivered as planned; P1/P2 unchanged and not started."
   ],
@@ -73,13 +73,13 @@
   "open_decision_ids": [
     "D-0002"
   ],
-  "next_action": "Stop after AI-DOS-20261217-03 handoff publication and wait for ChatGPT independent review; no main merge and no P1/P2 implementation without new Human authorization.",
+  "next_action": "Stop and wait for ChatGPT independent review of AI-DOS-20261217-03. Do not merge main; P1/P2 not authorised.",
   "last_change": {
-    "at": "2026-12-17T09:44:22.102Z",
+    "at": "2026-12-17T09:46:22.530Z",
     "by": "agent",
-    "source": "AI-DOS-20261217-03 implementation + unit test + isolated validation completion",
+    "source": "workbench_handoff_publish success: all 14 handoff files verified; HARNESS_REPORTED recorded",
     "evidence_refs": [
-      "EV-P0-IMPLEMENTATION",
+      "publication:beff70b299d16179b9cb1211db2ba729bf954041",
       "EV-VALIDATION-01",
       "EV-TESTS-16"
     ]
