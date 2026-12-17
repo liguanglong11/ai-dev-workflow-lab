@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 6,
-  "as_of": "2026-12-17T10:35:00.000Z",
-  "updated_at": "2026-12-17T10:30:42.647Z",
+  "revision": 7,
+  "as_of": "2026-12-17T10:40:00.000Z",
+  "updated_at": "2026-12-17T10:36:43.492Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,7 +48,7 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "v1.0.0 Round 05: closed F-01 Human command source gap — verifyHumanCommandInvocation reads the invoking Session command/run event via readEvents and requires matching commandId, name=workbench and source.kind=user; returns private-Symbol attestation. confirmRoundReviewByHuman accepts only that attestation (no raw commandId/actor strings), records command_source_kind and command_event_seq. No confirm/accept agent tool. 18/18 tests; real DSH /workbench confirm-review succeeded with command/run source.kind=user event seq5 (cmd-5ca03297-4); Agent assistant text /workbench confirm-review did not create a command/run event.",
+  "technical_state": "v1.0.0 Round 05: closed F-01 Human command source gap — verifyHumanCommandInvocation reads the invoking Session command/run event via readEvents and requires matching commandId, name=workbench and source.kind=user; returns private-Symbol attestation. confirmRoundReviewByHuman accepts only that attestation (no raw commandId/actor strings), records command_source_kind and command_event_seq. No confirm/accept agent tool. 19/19 tests; real DSH /workbench confirm-review succeeded with command/run source.kind=user event seq5 (cmd-5ca03297-4); Agent assistant text /workbench confirm-review did not create a command/run event. Also fixed publishRound to reuse resolved GitHub token/apiBase for all-file readback (anonymous GitHub API quota produced a false PUBLISH_VERIFY_FAILED).",
   "plan_changes": [
     "Round 05: tightened P1-1 acceptance to require DSH command/run source.kind=user and commandId attestation; M3 title notes Round 05 F-01 source. No new scope."
   ],
@@ -96,14 +96,12 @@
   ],
   "next_action": "Stop and wait for ChatGPT independent review of AI-DOS-20261217-05. Do not merge main; do not start the AIPM Source Manifest task before review.",
   "last_change": {
-    "at": "2026-12-17T10:30:42.647Z",
+    "at": "2026-12-17T10:36:43.492Z",
     "by": "agent",
-    "source": "AI-DOS-20261217-05: F-01 command invocation source verification implemented; 18/18 tests; real Human command passed; agent command-as-message did not trigger handler",
+    "source": "Round05 publish readback exposed anonymous GitHub quota; publishRound now reuses resolved token/apiBase for all-file verification; 19/19 tests",
     "evidence_refs": [
       "EV-F01-SOURCE-UNIT-TESTS",
-      "EV-F01-SOURCE-RUNTIME",
-      "EV-F01-AGENT-MESSAGE-NEGATIVE",
-      "EV-DSH-COMMAND-API-FACTS"
+      "EV-F01-SOURCE-RUNTIME"
     ]
   },
   "next_node": "ChatGPT independent review of AI-DOS-20261217-05 → Human decision"
