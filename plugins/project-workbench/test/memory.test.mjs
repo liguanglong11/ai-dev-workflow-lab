@@ -10,7 +10,7 @@ import {
   initializeMemory, validateMemory, updateMemory, loadProject, loadPlan, loadCurrent,
   contextRevision, migrateDocument, statePaths, writeJson, MemoryError,
 } from '../lib/memory.js'
-import { validateRounds, receiveRoundReview, recordHumanAcceptance, updateFindingStatus, latestRound } from '../lib/rounds.js'
+import { validateRounds, receiveRoundReview, confirmRoundReviewByHuman, recordHumanAcceptance, updateFindingStatus, latestRound } from '../lib/rounds.js'
 import { buildRound, readRoundReport, readEvidenceIndex, getEvidence } from '../lib/reports.js'
 import { publishRound } from '../lib/publish.js'
 import { addProjects, validateWorkspaceMapping } from '../lib/registry.js'
@@ -139,7 +139,7 @@ test('assessment (report-only) round needs no code change and creates no new com
   assert.equal(validateRounds(cwd).ok, true)
 })
 
-test('round state machine: review binding, duplicate review, findings lifecycle, human acceptance', () => {
+test('review stays pending until a Human command confirms it; findings and Human acceptance boundaries hold', () => {
   const { cwd, base, head } = demoMemory()
   const b = buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-2', commit: head, base, question: 'q' })
   assert.equal(b.ok, true)
@@ -153,11 +153,43 @@ test('round state machine: review binding, duplicate review, findings lifecycle,
   assert.throws(() => receiveRoundReview({ cwd, round: 'DEMO-2', text: 'Verdict: PASS_WITH_FINDINGS\n- F-01 [P1]: issue\n', reviewedCommit: 'deadbeef' }), /does not match|REVIEW_COMMIT_MISMATCH/)
   const r1 = receiveRoundReview({ cwd, round: 'DEMO-2', text: 'Verdict: PASS_WITH_FINDINGS\n- F-01 [P1]: issue\n- F-02: another', reviewedCommit: head })
   assert.equal(validateRounds(cwd).ok, true)
-  assert.equal(r1.ok, true); assert.equal(r1.duplicate, undefined); assert.equal(r1.findings.length, 2)
+  assert.equal(r1.ok, true); assert.equal(r1.pending, true); assert.equal(r1.findings.length, 2)
   assert.equal(r1.review.verdict, 'PASS_WITH_FINDINGS')
+  assert.equal(r1.review.status, 'pending_human_confirmation')
+  assert.equal(latestRound(cwd).status_history.at(-1).status, 'HARNESS_REPORTED')
+  assert.equal(latestRound(cwd).status_history.some((h) => h.status === 'CHATGPT_REVIEWED'), false)
   const r2 = receiveRoundReview({ cwd, round: 'DEMO-2', text: 'Verdict: PASS_WITH_FINDINGS\n- F-01 [P1]: issue\n- F-02: another', reviewedCommit: head })
   assert.equal(r2.duplicate, true); assert.equal(latestRound(cwd).reviews.length, 1)
-  assert.equal(latestRound(cwd).status_history.at(-1).status, 'CHATGPT_REVIEWED')
+  // No agent tool may name a review-confirmation privilege; only the human command can confirm.
+  const indexSource = readFileSync(new URL('../index.js', import.meta.url), 'utf8')
+  const toolNames = [...indexSource.matchAll(/name: '(workbench_[a-z_]+)'/g)].map((m) => m[1])
+  assert.equal(toolNames.some((n) => n.includes('confirm') || n.includes('accept')), false)
+  assert.ok(indexSource.includes("raw.startsWith('confirm-review ')"))
+  // A caller-supplied actor label is NOT a Human confirmation.
+  assert.throws(() => confirmRoundReviewByHuman({ cwd, round: 'DEMO-2', reviewId: r1.review.id, source: '/workbench confirm-review DEMO-2 R-01', actor_type: 'human' }), /HUMAN_COMMAND_REQUIRED|commandId/)
+  assert.throws(() => confirmRoundReviewByHuman({ cwd, round: 'DEMO-2', reviewId: 'R-99', source: 'x', commandId: 'test-command-1' }), /not found/)
+  assert.throws(() => recordHumanAcceptance({ cwd, round: 'DEMO-2', commit: head, source: 'premature' }), /CHATGPT_REVIEWED/)
+  // The confirmation checks the stored review hash again, not just the record field.
+  const reviewPath = join(cwd, r1.review.text_path)
+  const originalText = readFileSync(reviewPath, 'utf8')
+  writeFileSync(reviewPath, `${originalText}tampered`, 'utf8')
+  assert.throws(() => confirmRoundReviewByHuman({ cwd, round: 'DEMO-2', reviewId: r1.review.id, source: 'x', commandId: 'test-command-1' }), /REVIEW_HASH_MISMATCH|hash mismatch/)
+  writeFileSync(reviewPath, originalText, 'utf8')
+  const cf = confirmRoundReviewByHuman({ cwd, round: 'DEMO-2', reviewId: r1.review.id, source: '/workbench confirm-review DEMO-2 R-01', commandId: 'test-command-1' })
+  assert.equal(cf.ok, true); assert.equal(cf.transitioned, true)
+  const confirmed = latestRound(cwd)
+  assert.equal(confirmed.status_history.at(-1).status, 'CHATGPT_REVIEWED')
+  assert.equal(confirmed.reviews[0].status, 'confirmed')
+  assert.equal(confirmed.reviews[0].confirmation.review_sha256, confirmed.reviews[0].text_sha256)
+  assert.equal(confirmed.reviews[0].confirmation.reviewed_commit, head)
+  assert.equal(confirmed.reviews[0].confirmation.round, 'DEMO-2')
+  assert.ok(confirmed.reviews[0].confirmation.confirmed_at)
+  assert.ok(confirmed.reviews[0].confirmation.source.includes('confirm-review'))
+  assert.equal(confirmed.human_acceptance, null)
+  assert.equal(confirmed.status_history.some((h) => h.status === 'HUMAN_ACCEPTED'), false)
+  assert.equal(confirmRoundReviewByHuman({ cwd, round: 'DEMO-2', reviewId: r1.review.id, source: '/workbench confirm-review DEMO-2 R-01', commandId: 'test-command-1' }).duplicate, true)
+  assert.equal(latestRound(cwd).reviews.length, 1)
+  assert.equal(validateRounds(cwd).ok, true)
   const finding = r1.findings[0]
   updateFindingStatus({ cwd, id: finding.id, status: 'addressed', evidenceRefs: ['next-round'], note: 'fixed' })
   assert.throws(() => updateFindingStatus({ cwd, id: finding.id, status: 'closed' }), /closure evidence/)
@@ -169,6 +201,23 @@ test('round state machine: review binding, duplicate review, findings lifecycle,
   assert.equal(latestRound(cwd).status_history.at(-1).status, 'HUMAN_ACCEPTED')
   assert.equal(latestRound(cwd).human_acceptance.accepted_commit, head)
   assert.equal(validateRounds(cwd).ok, true)
+})
+
+test('the CHATGPT_REVIEWED status state is fail-closed without a confirmed review', () => {
+  const { cwd, base, head } = demoMemory()
+  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-2B', commit: head, base, question: 'q' })
+  const rec = latestRound(cwd)
+  rec.publication = { verified: true, commit: 'handoffcommit', published_at: new Date().toISOString() }
+  rec.status_history = [{ status: 'HARNESS_REPORTED', at: new Date().toISOString(), by: 'test', evidence_refs: ['publication:handoffcommit'] }]
+  writeJson(join(cwd, 'state', 'rounds', 'DEMO-2B.json'), rec)
+  const r = receiveRoundReview({ cwd, round: 'DEMO-2B', text: 'Verdict: PASS', reviewedCommit: head })
+  const pending = latestRound(cwd)
+  pending.status_history.push({ status: 'CHATGPT_REVIEWED', at: new Date().toISOString(), by: 'forged', evidence_refs: ['R-01'] })
+  writeJson(join(cwd, 'state', 'rounds', 'DEMO-2B.json'), pending)
+  const v = validateRounds(cwd)
+  assert.equal(v.ok, false)
+  assert.ok(v.errors.some((e) => e.includes('Human-confirmed review')))
+  assert.equal(r.review.status, 'pending_human_confirmation')
 })
 
 test('invalid state history (e.g. skipped state) fails closed', () => {

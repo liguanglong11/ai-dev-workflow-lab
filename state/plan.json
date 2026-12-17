@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 1,
-  "updated_at": "2026-12-17T09:40:54.442Z",
+  "revision": 2,
+  "updated_at": "2026-12-17T10:01:29.241Z",
   "objective": "Deliver Project Workbench v1: a lightweight, file-based project-memory and fixed-commit delivery loop (P0-1 to P0-4 plus required auxiliary controls), validated in the real DSH runtime.",
   "phases": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "id": "M3",
-      "title": "P1 hardening",
+      "title": "P1 review remediation — Round 04 F-01/F-02",
       "phase": "P1"
     },
     {
@@ -56,7 +56,7 @@
       "id": "P0-3",
       "title": "Review / Findings / three-state mechanism",
       "milestone": "M1",
-      "acceptance": "HARNESS_REPORTED after verified publish; CHATGPT_REVIEWED requires reviewed_commit; HUMAN_ACCEPTED only by Human command"
+      "acceptance": "HARNESS_REPORTED after verified publish; CHATGPT_REVIEWED only after Human confirmation (reviewed_commit binding); HUMAN_ACCEPTED only by Human command"
     },
     {
       "id": "P0-4",
@@ -72,15 +72,15 @@
     },
     {
       "id": "P1-1",
-      "title": "Hardening after P0 review (evidence/report conformance)",
+      "title": "F-01: fix CHATGPT_REVIEWED permission boundary (review submission vs Human confirmation)",
       "milestone": "M3",
-      "acceptance": "deferred until review"
+      "acceptance": "agent receive saves pending review only; no confirmation tool; Human command records source/time/round/commit/review hash; HUMAN_ACCEPTED boundary unchanged; tests pass"
     },
     {
       "id": "P1-2",
-      "title": "Practical hardening from ChatGPT review findings",
+      "title": "F-02: verify fresh top-level DSH Session auto-injects AGENTS.md and loads correct project memory",
       "milestone": "M3",
-      "acceptance": "deferred until review"
+      "acceptance": "two independent top-level Sessions, no workspace argument, neutral prompts, correct Project Workbench L1, no cross-project mapping; fresh re-run after any fix"
     },
     {
       "id": "P2-1",
@@ -88,5 +88,13 @@
       "milestone": "M4",
       "acceptance": "out of scope for this round"
     }
-  ]
+  ],
+  "last_change": {
+    "at": "2026-12-17T10:01:29.241Z",
+    "by": "agent",
+    "source": "AI-DOS-20261217-04 task definition: reassign P1-1/P1-2 to review findings F-01/F-02 only",
+    "evidence_refs": [
+      "AI-DOS-20261217-04 task instruction"
+    ]
+  }
 }

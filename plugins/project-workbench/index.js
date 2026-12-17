@@ -9,7 +9,7 @@ import {
   contextRevision, initializeMemory, loadCurrent, loadDecisions, loadPlan, loadProject, readRoundDoc, updateMemory, validateMemory,
 } from './lib/memory.js'
 import { buildRound, getEvidence, readEvidenceIndex, readRoundReport, renderL1 } from './lib/reports.js'
-import { latestRound, receiveRoundReview, recordHumanAcceptance, updateFindingStatus, validateRounds, hasStatus } from './lib/rounds.js'
+import { confirmRoundReviewByHuman, latestRound, receiveRoundReview, recordHumanAcceptance, updateFindingStatus, validateRounds, hasStatus } from './lib/rounds.js'
 
 export const name = 'project-workbench'
 export const inject = ['tools', 'workingDirectory', 'webServer', 'agents', 'sessions']
@@ -371,7 +371,7 @@ export function apply(ctx, config = {}) {
     defineTool({
       name: 'workbench_handoff_receive',
       description:
-        'Record a ChatGPT review text for a round. REQUIRES reviewed_commit equal to the round delivery commit; rejects old commits. Stores raw review text with SHA-256 (never silently overwrites), appends unique findings, and moves the round to CHATGPT_REVIEWED. It never sets HUMAN_ACCEPTED. Local only.',
+        'Save a ChatGPT review text as PENDING Human confirmation for a round. REQUIRES reviewed_commit equal to the round delivery commit; rejects old commits. Stores raw review text with SHA-256 (never silently overwrites) and appends unique findings, but does NOT set CHATGPT_REVIEWED. A Human must run /workbench confirm-review <round> <review-id>; the agent cannot confirm. Local only.',
       parameters: {
         type: 'object',
         properties: {
@@ -392,14 +392,14 @@ export function apply(ctx, config = {}) {
           if (!round) throw new Error('No round found. Run workbench_handoff_build first.')
           const result = receiveRoundReview({
             cwd, round, text: a.text, reviewedCommit: a.reviewed_commit,
-            source: a.source || 'ChatGPT review text supplied by Human',
+            source: a.source || 'ChatGPT review text submitted via workbench_handoff_receive',
           })
           // keep the latest pointer's small summary field the UI reads
           try {
             const latest = readLatest(cwd)
             const record = readRoundDoc(cwd, round)
             if (latest && latest.round === round && record) {
-              latest.review = { received_at: record.reviews?.at(-1)?.received_at ?? new Date().toISOString(), verdict: record.reviews?.at(-1)?.verdict ?? null, findings: record.reviews?.at(-1)?.finding_ids?.length ?? 0 }
+              latest.review = { received_at: record.reviews?.at(-1)?.received_at ?? new Date().toISOString(), verdict: record.reviews?.at(-1)?.verdict ?? null, findings: record.reviews?.at(-1)?.finding_ids?.length ?? 0, status: record.reviews?.at(-1)?.status ?? null }
               writeLatestCompat(cwd, latest)
             }
           } catch { /* compatibility summary is optional */ }
@@ -667,12 +667,22 @@ export function apply(ctx, config = {}) {
       () =>
         commands.register({
           name: 'workbench',
-          description: 'Show Project Workbench status for this workspace (works in every project).',
-          input: { hint: 'empty=status | list | accept <round> <commit> [note]' },
+          description: 'Show Project Workbench status. Human-only: confirm-review <round> <review-id> confirms a pending ChatGPT review; accept <round> <commit> [note] records Human acceptance.',
+          input: { hint: 'empty=status | list | confirm-review <round> <review-id> | accept <round> <commit> [note]' },
           handler: async (invocation) => {
             const cwd = cwdOf(invocation?.agent)
             const raw = String(invocation?.rawInput ?? '').trim()
             try {
+              if (raw.startsWith('confirm-review ')) {
+                const [round, reviewId] = raw.slice('confirm-review '.length).split(/\s+/)
+                if (!round || !reviewId) return { kind: 'error', text: 'Usage: /workbench confirm-review <round> <review-id>' }
+                const hit = confirmRoundReviewByHuman({
+                  cwd, round, reviewId,
+                  source: '/workbench confirm-review ' + round + ' ' + reviewId,
+                  commandId: invocation?.commandId,
+                })
+                return { kind: 'success', text: hit.text }
+              }
               if (raw.startsWith('accept ')) {
                 const [round, commit, ...rest] = raw.slice('accept '.length).split(/\s+/)
                 if (!round || !commit) return { kind: 'error', text: 'Usage: /workbench accept <round> <commit> [note]' }

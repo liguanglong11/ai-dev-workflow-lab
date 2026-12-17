@@ -20,7 +20,7 @@
 ## 三态（状态只能向前，fail closed）
 
 - `HARNESS_REPORTED`：只有 `workbench_handoff_publish` 逐文件回读验证全部通过、并记录 publication commit + report hash 后才设置。
-- `CHATGPT_REVIEWED`：需要 review 原文 + `reviewed_commit == round.commit`；原文按 SHA 保存，重复文本幂等、不覆盖。Harness 不能仅自报此状态。
+- `CHATGPT_REVIEWED`：只有 Human 通过 `/workbench confirm-review <round> <review-id>` 确认一条 pending review 后才设置。`workbench_handoff_receive` 只保存原文（hash）+ findings，review `status = pending_human_confirmation`，不改变三态；必须 `reviewed_commit == round.commit`，重复文本幂等、不覆盖。Agent 没有确认工具，不能靠 actor 字符串自称 Human。
 - `HUMAN_ACCEPTED`：只有 Human 输入 `/workbench accept <round> <commit> [note]` 才记录（带 source、commit、时间）。不等于 merge/landing 授权。
 
 ## 工具
@@ -36,7 +36,7 @@ v1 新增：
 - `workbench_evidence_index` — L3 索引（无正文）；`workbench_evidence_get` — 按 id 读取单个证据（可 maxBytes）
 - `workbench_finding_update` — finding 生命周期；closed 需要 closure evidence
 
-命令：`/workbench`（状态）、`/workbench list`、`/workbench accept <round> <commit> [note]`（仅 Human）。
+命令：`/workbench`（状态）、`/workbench list`、`/workbench confirm-review <round> <review-id>`（仅 Human，把待确认 review 设为 CHATGPT_REVIEWED）、`/workbench accept <round> <commit> [note]`（仅 Human，记录 HUMAN_ACCEPTED）。
 
 ## 一个完整 round
 
@@ -44,8 +44,9 @@ v1 新增：
 2. 完成任务；用 `workbench_memory_update` 记录实际状态（必须带 source 与 evidence_refs）
 3. `workbench_handoff_build` → `state/rounds/<round>.json` + `handoff/rounds/<round>/{L1.md,L2.md,L3.json,manifest.json}` + 证据
 4. `workbench_handoff_publish` → 逐个上传文件 SHA-256 回读 → publication + `HARNESS_REPORTED`
-5. Human 把 ChatGPT review 文本给 DSH → `workbench_handoff_receive` + `reviewed_commit` → findings + `CHATGPT_REVIEWED`
-6. 修 finding → `workbench_finding_update`；只有 Human 用 `/workbench accept` 才能 `HUMAN_ACCEPTED`
+5. Human 把 ChatGPT review 文本给 DSH → `workbench_handoff_receive` + `reviewed_commit` → pending review 原文/hash + findings（不设 CHATGPT_REVIEWED）
+   → Human 执行 `/workbench confirm-review <round> <review-id>` → 记录确认来源/时间/commandId/commit/review hash → `CHATGPT_REVIEWED`
+6. 修 finding → `workbench_finding_update`；只有 Human 用 `/workbench accept` 才能 `HUMAN_ACCEPTED`（另一次明确确认，不等于 merge/landing）
 
 `workbench_handoff_build` 支持 `mode: "assessment"`（report-only round；不制造空 commit）。同一 round 不能重新绑定到另一个 commit；同 commit 重复 build 幂等。
 

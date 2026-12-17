@@ -17,6 +17,7 @@ import { sha256 } from './util.js'
 
 export const ROUND_STATUSES = ['HARNESS_REPORTED', 'CHATGPT_REVIEWED', 'HUMAN_ACCEPTED']
 export const FINDING_STATUSES = ['open', 'addressed', 'closed', 'withdrawn', 'accepted']
+export const REVIEW_STATUSES = ['pending_human_confirmation', 'confirmed']
 
 export function hasStatus(record, status) {
   return Array.isArray(record?.status_history) && record.status_history.some((h) => h.status === status)
@@ -91,19 +92,30 @@ export function validateRounds(cwd) {
     if (hasStatus(record, 'HARNESS_REPORTED') && !(record.publication?.verified === true && record.publication?.commit)) {
       errors.push(`round ${id}: HARNESS_REPORTED requires a verified publication`)
     }
-    if (hasStatus(record, 'CHATGPT_REVIEWED')) {
-      if (!Array.isArray(record.reviews) || record.reviews.length === 0) errors.push(`round ${id}: CHATGPT_REVIEWED has no reviews`)
-      for (const r of record.reviews ?? []) {
-        if (r.reviewed_commit !== record.commit) errors.push(`round ${id}: review ${r.id} reviewed_commit does not equal round commit`)
-        errors.push(...validateReviewFile(cwd, record, r))
+    const reviews = Array.isArray(record?.reviews) ? record.reviews : []
+    for (const r of reviews) {
+      if (!r?.id) errors.push(`round ${id}: review lacks id`)
+      if (r.reviewed_commit !== record.commit) errors.push(`round ${id}: review ${r.id} reviewed_commit does not equal round commit`)
+      errors.push(...validateReviewFile(cwd, record, r))
+      if (!REVIEW_STATUSES.includes(r.status)) errors.push(`round ${id}: review ${r.id} has invalid status ${r.status}`)
+      if (r.status === 'confirmed') {
+        const c = r.confirmation
+        if (!c || !c.confirmed_at || !c.source || !c.confirmed_by || !c.command_id || c.round !== record.round || c.reviewed_commit !== record.commit || c.review_sha256 !== r.text_sha256) {
+          errors.push(`round ${id}: review ${r.id} confirmation record is incomplete or does not bind reviewed_commit/review hash`)
+        }
+      } else if (r.confirmation) {
+        errors.push(`round ${id}: unconfirmed review ${r.id} must not have a confirmation record`)
       }
+    }
+    if (hasStatus(record, 'CHATGPT_REVIEWED')) {
+      if (reviews.length === 0) errors.push(`round ${id}: CHATGPT_REVIEWED has no reviews`)
+      if (!reviews.some((r) => r.status === 'confirmed' && r.confirmation)) errors.push(`round ${id}: CHATGPT_REVIEWED requires a Human-confirmed review`)
+    } else if (reviews.some((r) => r.status === 'confirmed' && r.confirmation)) {
+      errors.push(`round ${id}: confirmed review requires CHATGPT_REVIEWED status`)
     }
     if (hasStatus(record, 'HUMAN_ACCEPTED')) {
       const a = record.human_acceptance
       if (!a || a.accepted_commit !== record.commit || !a.accepted_at || !a.source) errors.push(`round ${id}: HUMAN_ACCEPTED lacks a valid human acceptance record`)
-    }
-    for (const r of record.reviews ?? []) {
-      for (const fid of r.finding_ids ?? []) null // IDs are validated in the global findings file
     }
     if (record.reports) {
       for (const layer of ['L1', 'L2', 'L3']) {
@@ -153,7 +165,7 @@ function severityFromExcerpt(excerpt) {
  * never overwrites the original review. Findings are appended to the global
  * ledger with stable IDs.
  */
-export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 'ChatGPT review text supplied by Human', now = new Date() } = {}) {
+export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 'ChatGPT review text submitted via workbench_handoff_receive', now = new Date() } = {}) {
   const record = readRoundDoc(cwd, round)
   if (!record) throw new MemoryError('ROUND_NOT_FOUND', `round ${round} not found`)
   if (!text || !String(text).trim()) throw new MemoryError('REVIEW_EMPTY', 'review text is required')
@@ -204,6 +216,7 @@ export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 
 
   const review = {
     id: reviewId,
+    status: 'pending_human_confirmation',
     received_at: at,
     source,
     reviewed_commit: record.commit,
@@ -213,10 +226,69 @@ export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 
     finding_ids: created.map((f) => f.id),
   }
   record.reviews = [...(record.reviews ?? []), review]
-  appendStatus(record, 'CHATGPT_REVIEWED', { at, by: 'ChatGPT review received', evidenceRefs: [reviewId] })
   writeRoundDoc(cwd, record)
 
-  return { ok: true, round: record.round, review, findings: created, text: `Saved review ${reviewId} for ${record.round}: verdict=${review.verdict ?? 'unknown'}, findings=${created.length}.` }
+  return {
+    ok: true, pending: true, round: record.round, review, findings: created,
+    text: `Saved pending review ${reviewId} for ${record.round}: verdict=${review.verdict ?? 'unknown'}, findings=${created.length}. CHATGPT_REVIEWED is NOT set. Human must confirm with: /workbench confirm-review ${record.round} ${reviewId}`,
+  }
+}
+
+/**
+ * The ONLY authoritative CHATGPT_REVIEWED transition.
+ *
+ * This is intentionally NOT an agent tool. The DSH Human Command handler is the
+ * only caller. DSH creates that invocation from the composer (not a model
+ * message), and we require its commandId rather than accepting an actor string
+ * from arguments. The confirmation record binds round, commit, review hash,
+ * source and time. It does not accept the delivery, authorise merge/landing, or
+ * record HUMAN_ACCEPTED.
+ */
+export function confirmRoundReviewByHuman({ cwd, round, reviewId, source, commandId, now = new Date() } = {}) {
+  const record = readRoundDoc(cwd, round)
+  if (!record) throw new MemoryError('ROUND_NOT_FOUND', `round ${round} not found`)
+  if (!reviewId) throw new MemoryError('REVIEW_ID_REQUIRED', 'review id is required')
+  if (!commandId || !String(commandId).trim()) {
+    throw new MemoryError('HUMAN_COMMAND_REQUIRED', 'CHATGPT_REVIEWED requires a DSH Human Command invocation (commandId missing); actor strings are not accepted')
+  }
+  if (!source || !String(source).trim()) throw new MemoryError('CONFIRMATION_SOURCE_REQUIRED', 'Human confirmation source is required')
+  if (!hasStatus(record, 'HARNESS_REPORTED')) throw new MemoryError('INVALID_STATE_TRANSITION', 'review confirmation requires HARNESS_REPORTED first')
+  if (hasStatus(record, 'HUMAN_ACCEPTED')) throw new MemoryError('ROUND_ALREADY_ACCEPTED', 'round is already HUMAN_ACCEPTED')
+  const review = (record.reviews ?? []).find((r) => r.id === reviewId)
+  if (!review) throw new MemoryError('REVIEW_NOT_FOUND', `review ${reviewId} not found for round ${round}`)
+  if (String(review.reviewed_commit).toLowerCase() !== String(record.commit).toLowerCase()) {
+    throw new MemoryError('REVIEW_COMMIT_MISMATCH', `review ${reviewId} reviewed_commit does not match round commit ${record.commit}`)
+  }
+  const fileErrors = validateReviewFile(cwd, record, review)
+  if (fileErrors.length) throw new MemoryError('REVIEW_HASH_MISMATCH', fileErrors.join('; '))
+  if (review.status === 'confirmed' && review.confirmation) {
+    return { ok: true, duplicate: true, round: record.round, review, text: `Review ${review.id} was already confirmed by Human; no state change.` }
+  }
+  if (review.status !== 'pending_human_confirmation') {
+    throw new MemoryError('REVIEW_STATUS_CONFLICT', `review ${reviewId} is not pending Human confirmation (status ${review.status})`)
+  }
+  const at = now.toISOString()
+  review.status = 'confirmed'
+  review.confirmed_at = at
+  review.confirmation = {
+    confirmed_at: at,
+    confirmed_by: 'Human',
+    source: String(source),
+    command_id: String(commandId),
+    round: record.round,
+    reviewed_commit: record.commit,
+    review_sha256: review.text_sha256,
+  }
+  const transitioned = appendStatus(record, 'CHATGPT_REVIEWED', {
+    at,
+    by: 'Human command confirmation (DSH /workbench confirm-review)',
+    evidenceRefs: [review.id, `review_sha256:${review.text_sha256}`, `command:${String(commandId)}`],
+  })
+  writeRoundDoc(cwd, record)
+  return {
+    ok: true, round: record.round, review, transitioned,
+    text: `Human confirmed review ${review.id}; CHATGPT_REVIEWED recorded for ${record.round} @ ${record.commit}. This is not HUMAN_ACCEPTED and does not authorise merge or landing.`,
+  }
 }
 
 /**

@@ -18,4 +18,6 @@ Plan and actual state are separate files: an Agent result cannot overwrite the p
 1. `workbench_handoff_build`: round=the task id, commit=delivery HEAD, base=main merge-base.
 2. `workbench_handoff_publish`: only a verified publication becomes HARNESS_REPORTED.
 3. After the Human returns a ChatGPT review, call `workbench_handoff_receive` with its
-   reviewed commit. Only an explicit Human command may record HUMAN_ACCEPTED.
+   reviewed commit. This saves a pending review only; it never sets CHATGPT_REVIEWED.
+   Only a Human runs `/workbench confirm-review <round> <review-id>` to confirm it.
+   Only an explicit Human command may record HUMAN_ACCEPTED; neither is merge authorization.
