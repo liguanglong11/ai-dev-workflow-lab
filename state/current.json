@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 22,
-  "as_of": "2026-12-17T23:05:00+08:00",
-  "updated_at": "2026-12-17T14:58:11.958Z",
+  "revision": 23,
+  "as_of": "2026-12-17T23:28:00+08:00",
+  "updated_at": "2026-12-17T15:27:37.676Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,7 +48,7 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "Round PW-20261217-04 (review parser correctness batch) completed: findingSections plain-heading boundary fix keeps ordinary subheadings such as Required correction: inside Findings; F-01/F-02 parsed with P2 and unscoped finding-like lines fail with FINDINGS_UNSCOPED. Added hash-bound pending-review repair path; PW-20261217-03 R-01 now links F-0009+F-0010 (new F-0010 is F-02, P2, open). Original review SHA b7339413… unchanged; R-01 remains pending_human_confirmation; Round remains HARNESS_REPORTED; no CHATGPT_REVIEWED/HUMAN_ACCEPTED. 48/48 tests, validation PASSED.",
+  "technical_state": "Round PW-20261217-04 (review parser correctness batch) is HARNESS_REPORTED at publication 5d9985f62eecc9dcbff047e1c9d57fd751a76fb1 (158/158 handoff files verified). findingSections plain-heading boundary fixed; Required correction: no longer ends Findings. F-01/F-02 parsed P2; malformed unscoped findings produce FINDINGS_UNSCOPED. workbench_review_repair added; PW-20261217-03 R-01 now finding_ids F-0009+F-0010 (F-0010 is F-02, P2, open). Original review SHA b7339413… unchanged; R-01 remains pending_human_confirmation; Round03 remains HARNESS_REPORTED; no CHATGPT_REVIEWED/HUMAN_ACCEPTED. 48/48 tests; validate passed. state/findings only F-0010 added; other state unchanged.",
   "plan_changes": [
     "Round 04 (PW-20261217-04): review parser plain-heading boundary fix and pending-review finding metadata repair; no workflow-3.0 implementation and no plan scope change."
   ],
@@ -94,15 +94,14 @@
   "open_decision_ids": [
     "D-0002"
   ],
-  "next_action": "Await Human confirm-review of PW-20261217-03 R-01 now that finding_ids F-0009/F-0010 are complete; do not confirm as an agent, do not touch finding status or main.",
+  "next_action": "Await Human confirm-review of PW-20261217-03 R-01 now that finding_ids F-0009/F-0010 are complete; then await ChatGPT review of PW-20261217-04. Do not confirm/accept as agent; do not change finding status or main.",
   "last_change": {
-    "at": "2026-12-17T14:58:11.958Z",
+    "at": "2026-12-17T15:27:37.676Z",
     "by": "agent",
-    "source": "Human-authorized PW-20261217-04: Review Parser Findings boundary fix and pending review metadata completion",
+    "source": "Round PW-20261217-04 published and verified (publication 5d9985f6…); update Current state only",
     "evidence_refs": [
-      "EV-PARSER-BOUNDARY-FIX",
-      "EV-REVIEW-REPAIR",
-      "review:b7339413974a8baaeffecf25e6d563f489fd323771f6b1b7549069d2a22e44e1"
+      "publication:5d9985f62eecc9dcbff047e1c9d57fd751a76fb1",
+      "EV-PW04-TESTS"
     ]
   },
   "next_node": "Await next explicit Human-authorised task"

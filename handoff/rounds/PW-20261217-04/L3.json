@@ -1,0 +1,388 @@
+{
+  "schema_version": 1,
+  "round": "PW-20261217-04",
+  "project_id": "project-workbench",
+  "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+  "base_commit": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "generated_at": "2026-12-17T14:58:52.198Z",
+  "entries": [
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/PW-20261217-04/evidence/git-log.txt",
+      "bytes": 2211,
+      "lines": 28,
+      "sha256": "e452ec0a8a6f95933f73d7cae85ecd6b65c90fa919a709e97d7532cecc54dd36"
+    },
+    {
+      "id": "EV-003",
+      "kind": "file",
+      "title": "handoff/current.md",
+      "path": "handoff/current.md",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 634,
+      "lines": 18,
+      "sha256": "8e40d954a11adb743f7aa1f92f42b82477b15d39c66f953da9b3d7c403ca88db"
+    },
+    {
+      "id": "EV-004",
+      "kind": "file",
+      "title": "handoff/latest.json",
+      "path": "handoff/latest.json",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 1530,
+      "lines": 29,
+      "sha256": "d9fe16098b9852b3b3656788541e777940b2691ee60719165d3dd087ca568303"
+    },
+    {
+      "id": "EV-005",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/L1.md",
+      "path": "handoff/rounds/PW-20261217-03/L1.md",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 6642,
+      "lines": 67,
+      "sha256": "416a65f330e83cadaf340400955b5f7036274d40fa873083134514ce5fe3af0b"
+    },
+    {
+      "id": "EV-006",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/L2.md",
+      "path": "handoff/rounds/PW-20261217-03/L2.md",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 11560,
+      "lines": 71,
+      "sha256": "f691d285138c166b8e9020215ad85243dea8cbdc39e631614fd7519634957fd7"
+    },
+    {
+      "id": "EV-007",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/L3.json",
+      "path": "handoff/rounds/PW-20261217-03/L3.json",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 4266,
+      "lines": 118,
+      "sha256": "ea457c19da57e57c17a42ae5a2e19ebce4201af5658ab2a79fc5c53184ef13f8"
+    },
+    {
+      "id": "EV-008",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-01-ROUND-SUPPORTS-MULTI-COMMIT.txt",
+      "path": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-01-ROUND-SUPPORTS-MULTI-COMMIT.txt",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 612,
+      "lines": 1,
+      "sha256": "6ba88da8a38519e2ddf195f977b6826f4a5e508f75c6a36a19baa66b0a9dcb20"
+    },
+    {
+      "id": "EV-009",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-02-PER-TASK-INDUCTION.txt",
+      "path": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-02-PER-TASK-INDUCTION.txt",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 566,
+      "lines": 1,
+      "sha256": "3b06a06da12778eb359f1914ee189b3da68c5f722165524eeb71c6af8c33eb2e"
+    },
+    {
+      "id": "EV-010",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-03-PAUSE-SUPPORT.txt",
+      "path": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-03-PAUSE-SUPPORT.txt",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 464,
+      "lines": 1,
+      "sha256": "70a6dd8d781b300d04898079b0e3dead8d2abd6097877cfa5a9666a8afa12c49"
+    },
+    {
+      "id": "EV-011",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-04-STATE-DISTINCTION.txt",
+      "path": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-04-STATE-DISTINCTION.txt",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 571,
+      "lines": 1,
+      "sha256": "06fe87ea8fe145a4ab7c609cc6c309b01d932212655497f3888a83f7a88df3e8"
+    },
+    {
+      "id": "EV-012",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-05-INSTRUCTION-LOCATION.txt",
+      "path": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-05-INSTRUCTION-LOCATION.txt",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 739,
+      "lines": 1,
+      "sha256": "931759978e8b1a14a7f0e7c57eede7b4fc6f859bdbb00ac90ba2efeb1d95822d"
+    },
+    {
+      "id": "EV-013",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-06-STALE-PROJECT-STATE.txt",
+      "path": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-06-STALE-PROJECT-STATE.txt",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 540,
+      "lines": 1,
+      "sha256": "7610616f566c94ff49790afa9dc5813d3305fa1c62cd5ad6e17b388efd3e88ab"
+    },
+    {
+      "id": "EV-014",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-07-ASSESSMENT-PATH.txt",
+      "path": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-07-ASSESSMENT-PATH.txt",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 422,
+      "lines": 1,
+      "sha256": "3e2beeb845ddc1e7b481d9315a701e9db64f4a68732c8958779513ade1dc09c9"
+    },
+    {
+      "id": "EV-015",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-08-SIZE-LIMIT.txt",
+      "path": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-08-SIZE-LIMIT.txt",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 649,
+      "lines": 1,
+      "sha256": "c5c739d31af5eddc31c1ebeeb91a3352898086b6d9cc0bcf54c16316f84b3568"
+    },
+    {
+      "id": "EV-016",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-09-MINIMAL-PLAN.txt",
+      "path": "handoff/rounds/PW-20261217-03/evidence/EV-WF3-09-MINIMAL-PLAN.txt",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 763,
+      "lines": 1,
+      "sha256": "35c086250bca22cff323ea54a37032854f586998c3a81cdac8e4b7e57e13767e"
+    },
+    {
+      "id": "EV-017",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/evidence/checks.txt",
+      "path": "handoff/rounds/PW-20261217-03/evidence/checks.txt",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 394,
+      "lines": 1,
+      "sha256": "da76aaeb4d932284f1e2fb33a74820e6aa4f0f8a1be28e52ad396a8138700d83"
+    },
+    {
+      "id": "EV-018",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/evidence/git-log.txt",
+      "path": "handoff/rounds/PW-20261217-03/evidence/git-log.txt",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 2113,
+      "lines": 27,
+      "sha256": "6eecab8d12f12ccc2019412e5a85b5988d37679455db88f222df0d7202c56d7e"
+    },
+    {
+      "id": "EV-019",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/handoff.md",
+      "path": "handoff/rounds/PW-20261217-03/handoff.md",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 3597,
+      "lines": 53,
+      "sha256": "3c6f275a6a9c6a5a5e278a5818e192e4c505b7e80765c189516ce7a6b178d3d6"
+    },
+    {
+      "id": "EV-020",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/manifest.json",
+      "path": "handoff/rounds/PW-20261217-03/manifest.json",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 1916,
+      "lines": 32,
+      "sha256": "4c64573670cda69101316f3783f38a9f8b49458d6557ba48f9c2bc70293152cb"
+    },
+    {
+      "id": "EV-021",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/publication.json",
+      "path": "handoff/rounds/PW-20261217-03/publication.json",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 377,
+      "lines": 8,
+      "sha256": "a87ed0230cf102f4460e67d6d1d75c712dbdd08cf79a2d720f9ac7bc30982f13"
+    },
+    {
+      "id": "EV-022",
+      "kind": "file",
+      "title": "handoff/rounds/PW-20261217-03/review-request.txt",
+      "path": "handoff/rounds/PW-20261217-03/review-request.txt",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 226,
+      "lines": 5,
+      "sha256": "7ff14a27ba9ba299a472cc842100ef7daa3dd78e30747e7e9ed1ec969a06ea82"
+    },
+    {
+      "id": "EV-023",
+      "kind": "file",
+      "title": "plugins/project-workbench/README.md",
+      "path": "plugins/project-workbench/README.md",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 10086,
+      "lines": 93,
+      "sha256": "76ac011e8bc5b7759e3325d88a7f82a21644dc7dbffffcc64f47887ad84999c1"
+    },
+    {
+      "id": "EV-024",
+      "kind": "file",
+      "title": "plugins/project-workbench/index.js",
+      "path": "plugins/project-workbench/index.js",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 46765,
+      "lines": 962,
+      "sha256": "f9009fd5a221af03c26f6d21b269a3de39544532fec9ec6d8237f217c46f1aef"
+    },
+    {
+      "id": "EV-025",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/handoff.js",
+      "path": "plugins/project-workbench/lib/handoff.js",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 24682,
+      "lines": 633,
+      "sha256": "49fba141b9816c7e2d78a1773e2360d041c3d888b5972fa185e939cbbd234b31"
+    },
+    {
+      "id": "EV-026",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/rounds.js",
+      "path": "plugins/project-workbench/lib/rounds.js",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 27205,
+      "lines": 516,
+      "sha256": "dac12f9c595e8a793a148b8a7351a5e50b30d2f66384b6f70803e64b53b2bd6d"
+    },
+    {
+      "id": "EV-027",
+      "kind": "file",
+      "title": "plugins/project-workbench/test/fixtures/pw-20261217-03-review.md",
+      "path": "plugins/project-workbench/test/fixtures/pw-20261217-03-review.md",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 4995,
+      "lines": 77,
+      "sha256": "b7339413974a8baaeffecf25e6d563f489fd323771f6b1b7549069d2a22e44e1"
+    },
+    {
+      "id": "EV-028",
+      "kind": "file",
+      "title": "plugins/project-workbench/test/memory.test.mjs",
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 41922,
+      "lines": 668,
+      "sha256": "2886b59d6753c12542a6c807f5bd4306857d36affc4c59407ec847ff5184db89"
+    },
+    {
+      "id": "EV-029",
+      "kind": "file",
+      "title": "plugins/project-workbench/test/review-parser.test.mjs",
+      "path": "plugins/project-workbench/test/review-parser.test.mjs",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 7687,
+      "lines": 140,
+      "sha256": "73e65bd15179c5e59aa7cff0a567cc98615a7ae83feab8cdf4fd3d070fe499bf"
+    },
+    {
+      "id": "EV-030",
+      "kind": "file",
+      "title": "state/current.json",
+      "path": "state/current.json",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 4352,
+      "lines": 109,
+      "sha256": "ef900145209d51c9eb4e7a7772cadb34d5a9e1b623043e7c05cc5125ff25a20d"
+    },
+    {
+      "id": "EV-031",
+      "kind": "file",
+      "title": "state/findings.jsonl",
+      "path": "state/findings.jsonl",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 10219,
+      "lines": 10,
+      "sha256": "811c1f470f4675f86c73198f9c9adb51cbe5f912398e92c7d75c71ed51473f85"
+    },
+    {
+      "id": "EV-032",
+      "kind": "file",
+      "title": "state/reviews/PW-20261217-03/b7339413974a8baaeffecf25e6d563f489fd323771f6b1b7549069d2a22e44e1.md",
+      "path": "state/reviews/PW-20261217-03/b7339413974a8baaeffecf25e6d563f489fd323771f6b1b7549069d2a22e44e1.md",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 4995,
+      "lines": 77,
+      "sha256": "b7339413974a8baaeffecf25e6d563f489fd323771f6b1b7549069d2a22e44e1"
+    },
+    {
+      "id": "EV-033",
+      "kind": "file",
+      "title": "state/rounds/PW-20261217-03.json",
+      "path": "state/rounds/PW-20261217-03.json",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 5159,
+      "lines": 106,
+      "sha256": "95472a13dcd98db00c57e97ad3823f3ccdac4fa0fba641a71ef15e15d2e52a19"
+    },
+    {
+      "id": "EV-034",
+      "kind": "file",
+      "title": "state/tasks/PW-20261217-03.md",
+      "path": "state/tasks/PW-20261217-03.md",
+      "commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "bytes": 840,
+      "lines": 1,
+      "sha256": "6477d68b3b329a145886a535bbac75e723570fa5e5a044f741c5001d162120cd"
+    },
+    {
+      "id": "EV-035",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/PW-20261217-04/evidence/checks.txt",
+      "bytes": 462,
+      "lines": 1,
+      "sha256": "8868246b369359767b7214ecc49517adef08c83d1eb4dffdcf4df44f25a4937a"
+    },
+    {
+      "id": "EV-PW04-BOUNDARY-FIX",
+      "kind": "text",
+      "title": "PW-04 boundary root cause and fix",
+      "file": "handoff/rounds/PW-20261217-04/evidence/EV-PW04-BOUNDARY-FIX.txt",
+      "bytes": 737,
+      "lines": 1,
+      "sha256": "b83a66895c191612b3c275d887d9c72e36cfbc4d389abf9a7c3810d094a8111e",
+      "note": ""
+    },
+    {
+      "id": "EV-PW04-REVIEW-REPAIR",
+      "kind": "text",
+      "title": "Hash-bound pending review repair evidence",
+      "file": "handoff/rounds/PW-20261217-04/evidence/EV-PW04-REVIEW-REPAIR.txt",
+      "bytes": 929,
+      "lines": 1,
+      "sha256": "664339086caf5a9af897d496f92c121be66efc24c67c6de31254ac4fdaf487e0",
+      "note": ""
+    },
+    {
+      "id": "EV-PW04-INVARIANTS",
+      "kind": "text",
+      "title": "State invariants after repair",
+      "file": "handoff/rounds/PW-20261217-04/evidence/EV-PW04-INVARIANTS.txt",
+      "bytes": 691,
+      "lines": 1,
+      "sha256": "3f58d948774b69ecfd8b251faeb99367c96de3a43e3a996bd56f96f845f572aa",
+      "note": ""
+    },
+    {
+      "id": "EV-PW04-TESTS",
+      "kind": "text",
+      "title": "Test and validation evidence",
+      "file": "handoff/rounds/PW-20261217-04/evidence/EV-PW04-TESTS.txt",
+      "bytes": 664,
+      "lines": 1,
+      "sha256": "4ad327fac84923cde9a019bcd1d84a748b9899c197e7c12b4a16dd08faa55574",
+      "note": ""
+    }
+  ]
+}
