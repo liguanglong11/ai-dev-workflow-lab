@@ -19966,10 +19966,10 @@ index 0000000..8d23f9e
 +}
 diff --git a/plugins/project-workbench/lib/publish.js b/plugins/project-workbench/lib/publish.js
 new file mode 100644
-index 0000000..bdb3047
+index 0000000..3cc952f
 --- /dev/null
 +++ b/plugins/project-workbench/lib/publish.js
-@@ -0,0 +1,199 @@
+@@ -0,0 +1,204 @@
 +import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs'
 +import { join, relative } from 'node:path'
 +import {
@@ -20116,16 +20116,21 @@ index 0000000..bdb3047
 +    return { ...planResult, round: record.round, deliveryCommit: record.commit }
 +  }
 +
++  // Resolve the same credentials/API base used by publishHandoff up front, so
++  // the all-file readback never falls back to unauthenticated anonymous API
++  // calls (which can hit GitHub's 60/hour quota and produce false failures).
++  const tokenInfo = rest.tokenInfo ?? requireGitHubToken()
++  const apiBase = rest.apiBase ?? apiBaseOf()
 +  // Snapshot exactly what will be uploaded: publishHandoff updates latest.json /
 +  // review-request.txt / publication.json after the commit, so reading again below
 +  // would compare against post-publication local bytes.
 +  const files = collectHandoffFiles(cwd)
-+  const legacy = await publishHandoff({ cwd, project, round: record.round, now, ...rest })
++  const legacy = await publishHandoff({ cwd, project, round: record.round, now, ...rest, apiBase, tokenInfo })
 +  const failures = []
 +  for (const file of files) {
 +    const ok = await verifyPublishedFile({
-+      apiBase: rest.apiBase,
-+      token: rest.tokenInfo?.token,
++      apiBase,
++      token: tokenInfo.token,
 +      repo: project.repo,
 +      path: file.path,
 +      ref: legacy.commit,
@@ -21296,10 +21301,10 @@ index 0000000..5fee446
 +}
 diff --git a/plugins/project-workbench/test/memory.test.mjs b/plugins/project-workbench/test/memory.test.mjs
 new file mode 100644
-index 0000000..5405575
+index 0000000..844578d
 --- /dev/null
 +++ b/plugins/project-workbench/test/memory.test.mjs
-@@ -0,0 +1,342 @@
+@@ -0,0 +1,367 @@
 +import test from 'node:test'
 +import assert from 'node:assert/strict'
 +import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs'
@@ -21582,7 +21587,7 @@ index 0000000..5405575
 +  assert.ok(v.errors.some((e) => e.includes('before HARNESS_REPORTED')))
 +})
 +
-+async function startFakeGitHub({ corruptPath = null } = {}) {
++async function startFakeGitHub({ corruptPath = null, requireAuth = false } = {}) {
 +  const st = { blobs: new Map(), files: new Map(), requests: [], corruptPath }
 +  const server = createServer(async (req, res) => {
 +    const url = new URL(req.url, 'http://127.0.0.1')
@@ -21591,6 +21596,8 @@ index 0000000..5405575
 +    const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null
 +    const json = (status, value) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(value)) }
 +    const p = decodeURIComponent(url.pathname)
++    st.requests.push({ method: req.method, path: p, authorization: req.headers.authorization ?? null })
++    if (requireAuth && !req.headers.authorization) return json(401, { message: 'Requires authentication' })
 +    if (req.method === 'GET' && p === '/repos/o/demo/git/ref/heads/handoff') return json(404, { message: 'Not Found' })
 +    if (req.method === 'GET' && p === '/repos/o/demo/git/ref/heads/main') return json(200, { object: { sha: 'basecommit' } })
 +    if (req.method === 'GET' && p === '/repos/o/demo/git/commits/basecommit') return json(200, { sha: 'basecommit', tree: { sha: 'tree0' } })
@@ -21641,6 +21648,29 @@ index 0000000..5405575
 +    await assert.rejects(() => publishRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-5', apiBase: fake.apiBase, tokenInfo: { token: 't' } }), /PUBLISH_VERIFY_FAILED/)
 +    assert.equal(latestRound(cwd).status_history.length, 0)
 +  } finally { await new Promise((r) => fake.server.close(r)) }
++})
++
++
++test('publishRound uses the resolved GitHub token for all-file readback when tokenInfo is omitted', async () => {
++  const { cwd, base, head } = demoMemory()
++  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-6', commit: head, base, question: 'q' })
++  const fake = await startFakeGitHub({ requireAuth: true })
++  const oldToken = process.env.GITHUB_TOKEN
++  const oldApi = process.env.WORKBENCH_GITHUB_API_BASE
++  process.env.GITHUB_TOKEN = 't'
++  process.env.WORKBENCH_GITHUB_API_BASE = fake.apiBase
++  try {
++    const res = await publishRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-6' })
++    assert.equal(res.ok, true)
++    assert.ok(res.files_verified > 0)
++    const gets = fake.st.requests.filter((r) => r.method === 'GET' && r.path.includes('/contents/'))
++    assert.ok(gets.length > 0)
++    assert.ok(gets.every((r) => r.authorization === 'Bearer t'))
++  } finally {
++    if (oldToken === undefined) delete process.env.GITHUB_TOKEN; else process.env.GITHUB_TOKEN = oldToken
++    if (oldApi === undefined) delete process.env.WORKBENCH_GITHUB_API_BASE; else process.env.WORKBENCH_GITHUB_API_BASE = oldApi
++    await new Promise((r) => fake.server.close(r))
++  }
 +})
 diff --git a/plugins/project-workbench/test/workbench.test.mjs b/plugins/project-workbench/test/workbench.test.mjs
 new file mode 100644
@@ -21930,15 +21960,15 @@ index 0000000..d36e94a
 +})
 diff --git a/state/current.json b/state/current.json
 new file mode 100644
-index 0000000..73aa443
+index 0000000..db35b5f
 --- /dev/null
 +++ b/state/current.json
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,108 @@
 +{
 +  "schema_version": 1,
-+  "revision": 6,
-+  "as_of": "2026-12-17T10:35:00.000Z",
-+  "updated_at": "2026-12-17T10:30:42.647Z",
++  "revision": 7,
++  "as_of": "2026-12-17T10:40:00.000Z",
++  "updated_at": "2026-12-17T10:36:43.492Z",
 +  "project_id": "project-workbench",
 +  "current_phase": "P1",
 +  "current_milestone": "M3",
@@ -21984,7 +22014,7 @@ index 0000000..73aa443
 +      "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
 +    ]
 +  },
-+  "technical_state": "v1.0.0 Round 05: closed F-01 Human command source gap — verifyHumanCommandInvocation reads the invoking Session command/run event via readEvents and requires matching commandId, name=workbench and source.kind=user; returns private-Symbol attestation. confirmRoundReviewByHuman accepts only that attestation (no raw commandId/actor strings), records command_source_kind and command_event_seq. No confirm/accept agent tool. 18/18 tests; real DSH /workbench confirm-review succeeded with command/run source.kind=user event seq5 (cmd-5ca03297-4); Agent assistant text /workbench confirm-review did not create a command/run event.",
++  "technical_state": "v1.0.0 Round 05: closed F-01 Human command source gap — verifyHumanCommandInvocation reads the invoking Session command/run event via readEvents and requires matching commandId, name=workbench and source.kind=user; returns private-Symbol attestation. confirmRoundReviewByHuman accepts only that attestation (no raw commandId/actor strings), records command_source_kind and command_event_seq. No confirm/accept agent tool. 19/19 tests; real DSH /workbench confirm-review succeeded with command/run source.kind=user event seq5 (cmd-5ca03297-4); Agent assistant text /workbench confirm-review did not create a command/run event. Also fixed publishRound to reuse resolved GitHub token/apiBase for all-file readback (anonymous GitHub API quota produced a false PUBLISH_VERIFY_FAILED).",
 +  "plan_changes": [
 +    "Round 05: tightened P1-1 acceptance to require DSH command/run source.kind=user and commandId attestation; M3 title notes Round 05 F-01 source. No new scope."
 +  ],
@@ -22032,14 +22062,12 @@ index 0000000..73aa443
 +  ],
 +  "next_action": "Stop and wait for ChatGPT independent review of AI-DOS-20261217-05. Do not merge main; do not start the AIPM Source Manifest task before review.",
 +  "last_change": {
-+    "at": "2026-12-17T10:30:42.647Z",
++    "at": "2026-12-17T10:36:43.492Z",
 +    "by": "agent",
-+    "source": "AI-DOS-20261217-05: F-01 command invocation source verification implemented; 18/18 tests; real Human command passed; agent command-as-message did not trigger handler",
++    "source": "Round05 publish readback exposed anonymous GitHub quota; publishRound now reuses resolved token/apiBase for all-file verification; 19/19 tests",
 +    "evidence_refs": [
 +      "EV-F01-SOURCE-UNIT-TESTS",
-+      "EV-F01-SOURCE-RUNTIME",
-+      "EV-F01-AGENT-MESSAGE-NEGATIVE",
-+      "EV-DSH-COMMAND-API-FACTS"
++      "EV-F01-SOURCE-RUNTIME"
 +    ]
 +  },
 +  "next_node": "ChatGPT independent review of AI-DOS-20261217-05 → Human decision"
