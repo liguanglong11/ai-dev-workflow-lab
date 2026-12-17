@@ -13,6 +13,7 @@ import {
 import { validateRounds, receiveRoundReview, confirmRoundReviewByHuman, recordHumanAcceptance, updateFindingStatus, latestRound, verifyHumanCommandInvocation } from '../lib/rounds.js'
 import { buildRound, readRoundReport, readEvidenceIndex, getEvidence } from '../lib/reports.js'
 import { publishRound } from '../lib/publish.js'
+import { verifyPublishedFile } from '../lib/github.js'
 import { addProjects, validateWorkspaceMapping } from '../lib/registry.js'
 import { sha256 } from '../lib/util.js'
 
@@ -280,8 +281,8 @@ test('invalid state history (e.g. skipped state) fails closed', () => {
   assert.ok(v.errors.some((e) => e.includes('before HARNESS_REPORTED')))
 })
 
-async function startFakeGitHub({ corruptPath = null, requireAuth = false } = {}) {
-  const st = { blobs: new Map(), files: new Map(), requests: [], corruptPath }
+async function startFakeGitHub({ corruptPath = null, requireAuth = false, largePaths = [] } = {}) {
+  const st = { blobs: new Map(), files: new Map(), requests: [], corruptPath, largePaths: new Set(largePaths) }
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1')
     const chunks = []
@@ -303,11 +304,18 @@ async function startFakeGitHub({ corruptPath = null, requireAuth = false } = {})
     }
     if (req.method === 'POST' && p === '/repos/o/demo/git/commits') return json(201, { sha: 'newcommit' })
     if (req.method === 'POST' && p === '/repos/o/demo/git/refs') return json(201, { object: { sha: 'newcommit' } })
+    if (req.method === 'GET' && p.startsWith('/repos/o/demo/git/blobs/')) {
+      const sha = p.slice('/repos/o/demo/git/blobs/'.length)
+      const bytes = st.blobs.get(sha)
+      if (!bytes) return json(404, { message: 'Not Found' })
+      return json(200, { encoding: 'base64', content: bytes.toString('base64'), sha, size: bytes.length })
+    }
     if (req.method === 'GET' && p.startsWith('/repos/o/demo/contents/')) {
       const rel = p.slice('/repos/o/demo/contents/'.length)
       if (st.corruptPath && rel === st.corruptPath) return json(200, { type: 'file', content: Buffer.from('corrupted').toString('base64') })
       const bytes = st.files.get(rel)
       if (!bytes) return json(404, { message: 'Not Found' })
+      if (st.largePaths.has(rel)) return json(200, { type: 'file', encoding: 'none', content: '', sha: sha256(bytes), size: bytes.length })
       return json(200, { type: 'file', content: bytes.toString('base64') })
     }
     return json(404, { message: 'unhandled ' + req.method + ' ' + p })
@@ -364,4 +372,18 @@ test('publishRound uses the resolved GitHub token for all-file readback when tok
     if (oldApi === undefined) delete process.env.WORKBENCH_GITHUB_API_BASE; else process.env.WORKBENCH_GITHUB_API_BASE = oldApi
     await new Promise((r) => fake.server.close(r))
   }
+})
+
+
+test('verifyPublishedFile falls back to the Git Blobs API when Contents API omits a >1MB file', async () => {
+  const fake = await startFakeGitHub({ largePaths: ['handoff/big.bin'] })
+  const big = Buffer.alloc(1_100_000, 'x')
+  fake.st.files.set('handoff/big.bin', big)
+  fake.st.blobs.set(sha256(big), big)
+  try {
+    const ok = await verifyPublishedFile({
+      apiBase: fake.apiBase, token: 't', repo: 'o/demo', path: 'handoff/big.bin', ref: 'newcommit', expectedBuffer: big,
+    })
+    assert.equal(ok, true)
+  } finally { await new Promise((r) => fake.server.close(r)) }
 })

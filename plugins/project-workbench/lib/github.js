@@ -166,6 +166,11 @@ export async function githubGetContent(apiBase, token, repo, path, ref) {
   return request(apiBase, 'GET', `/repos/${repo}/contents/${encoded}${suffix}`, { token })
 }
 
+/** Read a Git blob by its object SHA (works for files >1MB, where the Contents API omits content). */
+export async function githubGetBlob(apiBase, token, repo, sha) {
+  return request(apiBase, 'GET', `/repos/${repo}/git/blobs/${encodeURIComponent(sha)}`, { token })
+}
+
 export async function githubPutFile(apiBase, token, repo, path, text, message, { branch, sha } = {}) {
   const encoded = path.split('/').map(encodeURIComponent).join('/')
   const body = {
@@ -300,8 +305,17 @@ export async function verifyPublishedFile({
 }) {
   try {
     const data = await githubGetContent(apiBase, token, repo, path, ref)
-    if (!data || data.type !== 'file' || typeof data.content !== 'string') return false
-    const bytes = Buffer.from(data.content.replaceAll('\n', ''), 'base64')
+    if (!data || data.type !== 'file') return false
+    let content = data.content
+    // GitHub's Contents API omits content (encoding "none") for files >1MB.
+    // Their blob SHA is still present, so read that blob through the Git Blobs API.
+    if (typeof content !== 'string' || (content === '' && data.encoding !== 'base64')) {
+      if (!data.sha || typeof data.sha !== 'string') return false
+      const blob = await githubGetBlob(apiBase, token, repo, data.sha)
+      if (!blob || blob.encoding !== 'base64' || typeof blob.content !== 'string') return false
+      content = blob.content
+    }
+    const bytes = Buffer.from(content.replaceAll('\n', ''), 'base64')
     return sha256(bytes) === sha256(expectedBuffer)
   } catch {
     return false
