@@ -1,0 +1,244 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { execFileSync } from 'node:child_process'
+import { createServer } from 'node:http'
+
+import {
+  initializeMemory, validateMemory, updateMemory, loadProject, loadPlan, loadCurrent,
+  contextRevision, migrateDocument, statePaths, writeJson, MemoryError,
+} from '../lib/memory.js'
+import { validateRounds, receiveRoundReview, recordHumanAcceptance, updateFindingStatus, latestRound } from '../lib/rounds.js'
+import { buildRound, readRoundReport, readEvidenceIndex, getEvidence } from '../lib/reports.js'
+import { publishRound } from '../lib/publish.js'
+import { addProjects, validateWorkspaceMapping } from '../lib/registry.js'
+import { sha256 } from '../lib/util.js'
+
+function git(cwd, args) { return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }).trim() }
+
+function demoMemory() {
+  const cwd = mkdtempSync(join(tmpdir(), 'pw-memory-test-'))
+  git(cwd, ['init', '-b', 'main'])
+  git(cwd, ['config', 'user.email', 'test@example.com'])
+  git(cwd, ['config', 'user.name', 'Test'])
+  writeFileSync(join(cwd, 'README.md'), 'demo\n')
+  git(cwd, ['add', '.']); git(cwd, ['commit', '-m', 'base'])
+  const base = git(cwd, ['rev-parse', 'HEAD'])
+  mkdirSync(join(cwd, 'src'))
+  writeFileSync(join(cwd, 'src', 'a.js'), 'export const n = 1\n')
+  git(cwd, ['add', '.']); git(cwd, ['commit', '-m', 'change'])
+  const head = git(cwd, ['rev-parse', 'HEAD'])
+  const decisions = [
+    { schema_version: 1, id: 'D-0001', title: 'Baseline approved', decision: 'Use Project Memory v1', status: 'confirmed', source: 'human test message', recorded_at: '2026-12-17T00:00:00.000Z' },
+    { schema_version: 1, id: 'D-0002', title: 'Next decision', decision: 'Pending scope choice', status: 'pending', source: 'human test message', recorded_at: '2026-12-17T00:00:00.000Z' },
+  ]
+  initializeMemory({
+    cwd, id: 'demo', name: 'Demo', repo: 'o/demo', objective: 'Demo objective',
+    phases: [{ id: 'P0', title: 'Core' }], milestones: [{ id: 'M1', title: 'First', phase: 'P0' }],
+    tasks: [{ id: 'T1', title: 'Do thing', milestone: 'M1', acceptance: 'Works' }], decisions,
+  })
+  return { cwd, base, head }
+}
+
+test('memory init: validates, separates plan/actual, supports revision checks and source', () => {
+  const { cwd } = demoMemory()
+  assert.equal(validateMemory(cwd).ok, true)
+  assert.equal(loadPlan(cwd).revision, 1)
+  const before = loadCurrent(cwd)
+  assert.equal(loadCurrent(cwd).task_status.T1, 'not_started')
+  const res = updateMemory({
+    cwd, target: 'current', expectedRevision: 1, source: 'unit test',
+    evidenceRefs: ['EV-DEMO'], patch: {
+      task_status: { T1: 'completed' }, task_evidence: { T1: ['EV-DEMO'] }, open_decision_ids: ['D-0002'],
+    },
+  })
+  assert.equal(res.ok, true)
+  assert.equal(res.revision, 2)
+  assert.equal(loadPlan(cwd).revision, 1)
+  assert.equal(loadPlan(cwd).objective, 'Demo objective')
+  assert.equal(loadCurrent(cwd).last_change.source, 'unit test')
+  assert.deepEqual(loadCurrent(cwd).task_evidence.T1, ['EV-DEMO'])
+  assert.throws(() => updateMemory({ cwd, target: 'current', expectedRevision: 1, patch: { next_action: 'stale' }, source: 'x' }), /MEMORY_REVISION_CONFLICT|does not match/)
+  assert.throws(() => updateMemory({ cwd, target: 'plan', expectedRevision: 1, patch: { task_status: {} }, source: 'x' }), /not writable/)
+  assert.throws(() => updateMemory({ cwd, target: 'current', expectedRevision: 2, patch: { next_action: 'x' }, source: '' }), /source is required/)
+  assert.notEqual(contextRevision(cwd), null)
+})
+
+test('memory validation catches missing evidence, schema failure, migration and mapping conflict', () => {
+  const { cwd } = demoMemory()
+  const doc = loadCurrent(cwd)
+  doc.task_status.T1 = 'completed'
+  writeJson(statePaths(cwd).current, doc)
+  const v = validateMemory(cwd)
+  assert.equal(v.ok, false)
+  assert.ok(v.errors.some((e) => e.includes('missing evidence')))
+
+  const f = demoMemory()
+  writeJson(statePaths(f.cwd).project, { ...loadProject(f.cwd), schema_version: 99 })
+  assert.equal(validateMemory(f.cwd).ok, false)
+  assert.equal(migrateDocument('project', { id: 'x' }).schema_version, 1)
+
+  const g = demoMemory()
+  assert.equal(validateMemory(g.cwd + '/missing').ok, false)
+  const oldHome = process.env.DSH_HOME
+  const home = mkdtempSync(join(tmpdir(), 'pw-home-'))
+  process.env.DSH_HOME = home
+  try {
+    addProjects([{ id: 'demo', name: 'Demo', repo: 'o/demo', localPath: g.cwd }])
+    assert.equal(validateWorkspaceMapping(g.cwd, loadProject(g.cwd)).ok, true)
+    const conflict = validateWorkspaceMapping(g.cwd, { ...loadProject(g.cwd), id: 'other' })
+    assert.equal(conflict.ok, false)
+  } finally { process.env.DSH_HOME = oldHome }
+})
+
+test('round build: round record, L1/L2/L3 required content and no inline diff', () => {
+  const { cwd, base, head } = demoMemory()
+  updateMemory({ cwd, target: 'current', expectedRevision: 1, source: 'unit test', patch: { task_status: { T1: 'completed' }, task_evidence: { T1: ['EV-DEMO'] }, open_decision_ids: ['D-0002'] } })
+  const b = buildRound({
+    cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-1', commit: head, base,
+    question: 'Please review?', objective: 'Do the demo', completed: ['T1 done'], incomplete: ['none'],
+    implementation: 'added src/a.js', checks: '10 tests passed', knownIssues: ['minor'], verificationLimits: ['unit only'],
+    relation: 'relates to plan', planChanges: ['none'], plan_changes: ['none'], taskId: 'T1',
+  })
+  assert.equal(b.ok, true)
+  assert.ok(b.evidence_count >= 3)
+  const rec = latestRound(cwd)
+  assert.equal(rec.round, 'DEMO-1')
+  assert.equal(rec.commit, head)
+  assert.equal(rec.status_history.length, 0)
+  const l1 = readRoundReport(cwd, 'DEMO-1', 'L1').text
+  const l2 = readRoundReport(cwd, 'DEMO-1', 'L2').text
+  for (const s of ['Plan vs actual', 'Completed / in progress / not started / paused', 'Human decisions', 'Next step', 'Risks']) assert.ok(l1.includes(s), s)
+  for (const s of ['Task objective', 'Completed / not completed', 'Changed files and reasons', 'Core implementation', 'Tests and verification', 'Known issues and verification limits', 'Relation to plan', 'Questions for ChatGPT review']) assert.ok(l2.includes(s), s)
+  assert.equal(l1.includes('diff --git'), false)
+  assert.equal(l2.includes('diff --git'), false)
+  assert.ok(l1.length < 20000 && l2.length < 20000)
+  assert.equal(validateRounds(cwd).ok, true)
+  // Evidence defaults to an index, not content.
+  const idx = readEvidenceIndex(cwd, 'DEMO-1').index
+  assert.ok(idx.entries.length >= 3)
+  assert.equal(JSON.stringify(idx).includes('diff --git'), false)
+  const ev = getEvidence(cwd, 'DEMO-1', idx.entries.find((e) => e.kind === 'diff').id)
+  assert.ok(ev.content.includes('diff --git'))
+  assert.throws(() => getEvidence(cwd, 'DEMO-1', 'NO-SUCH'), /not found/)
+  // Same round cannot be rebound to a different commit.
+  assert.throws(() => buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-1', commit: base, base }), /already bound|ROUND_ALREADY_BOUND/)
+})
+
+test('assessment (report-only) round needs no code change and creates no new commit', () => {
+  const { cwd, head } = demoMemory()
+  const b = buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-ASSESS', mode: 'assessment', commit: head, base: head, question: 'assess only' })
+  assert.equal(b.ok, true)
+  assert.equal(loadCurrent(cwd).revision, 1)
+  assert.equal(git(cwd, ['rev-parse', 'HEAD']), head)
+  const rec = latestRound(cwd)
+  assert.equal(rec.mode, 'assessment')
+  assert.equal(rec.changed_files.length, 0)
+  assert.equal(validateRounds(cwd).ok, true)
+})
+
+test('round state machine: review binding, duplicate review, findings lifecycle, human acceptance', () => {
+  const { cwd, base, head } = demoMemory()
+  const b = buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-2', commit: head, base, question: 'q' })
+  assert.equal(b.ok, true)
+  assert.throws(() => receiveRoundReview({ cwd, round: 'DEMO-2', text: 'Verdict: PASS\n', reviewedCommit: head }), /HARNESS_REPORTED|not reported/)
+  // Fake the only permitted gate: a verified publication. Validation checks it.
+  const rec = latestRound(cwd)
+  rec.publication = { verified: true, commit: 'handoffcommit', published_at: new Date().toISOString() }
+  rec.status_history = [{ status: 'HARNESS_REPORTED', at: new Date().toISOString(), by: 'test', evidence_refs: ['publication:handoffcommit'] }]
+  writeJson(join(cwd, 'state', 'rounds', 'DEMO-2.json'), rec)
+  assert.equal(validateRounds(cwd).ok, true)
+  assert.throws(() => receiveRoundReview({ cwd, round: 'DEMO-2', text: 'Verdict: PASS_WITH_FINDINGS\n- F-01 [P1]: issue\n', reviewedCommit: 'deadbeef' }), /does not match|REVIEW_COMMIT_MISMATCH/)
+  const r1 = receiveRoundReview({ cwd, round: 'DEMO-2', text: 'Verdict: PASS_WITH_FINDINGS\n- F-01 [P1]: issue\n- F-02: another', reviewedCommit: head })
+  assert.equal(validateRounds(cwd).ok, true)
+  assert.equal(r1.ok, true); assert.equal(r1.duplicate, undefined); assert.equal(r1.findings.length, 2)
+  assert.equal(r1.review.verdict, 'PASS_WITH_FINDINGS')
+  const r2 = receiveRoundReview({ cwd, round: 'DEMO-2', text: 'Verdict: PASS_WITH_FINDINGS\n- F-01 [P1]: issue\n- F-02: another', reviewedCommit: head })
+  assert.equal(r2.duplicate, true); assert.equal(latestRound(cwd).reviews.length, 1)
+  assert.equal(latestRound(cwd).status_history.at(-1).status, 'CHATGPT_REVIEWED')
+  const finding = r1.findings[0]
+  updateFindingStatus({ cwd, id: finding.id, status: 'addressed', evidenceRefs: ['next-round'], note: 'fixed' })
+  assert.throws(() => updateFindingStatus({ cwd, id: finding.id, status: 'closed' }), /closure evidence/)
+  updateFindingStatus({ cwd, id: finding.id, status: 'closed', evidenceRefs: ['EV-CLOSE'] })
+  assert.equal(validateRounds(cwd).ok, true)
+  assert.throws(() => recordHumanAcceptance({ cwd, round: 'DEMO-2', commit: 'wrong', source: 'human' }), /does not match/)
+  const acc = recordHumanAcceptance({ cwd, round: 'DEMO-2', commit: head, source: 'human command test' })
+  assert.equal(acc.ok, true)
+  assert.equal(latestRound(cwd).status_history.at(-1).status, 'HUMAN_ACCEPTED')
+  assert.equal(latestRound(cwd).human_acceptance.accepted_commit, head)
+  assert.equal(validateRounds(cwd).ok, true)
+})
+
+test('invalid state history (e.g. skipped state) fails closed', () => {
+  const { cwd, base, head } = demoMemory()
+  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-3', commit: head, base, question: 'q' })
+  const rec = latestRound(cwd)
+  rec.status_history = [{ status: 'CHATGPT_REVIEWED', at: new Date().toISOString(), by: 'x', evidence_refs: ['x'] }]
+  writeJson(join(cwd, 'state', 'rounds', 'DEMO-3.json'), rec)
+  const v = validateRounds(cwd)
+  assert.equal(v.ok, false)
+  assert.ok(v.errors.some((e) => e.includes('before HARNESS_REPORTED')))
+})
+
+async function startFakeGitHub({ corruptPath = null } = {}) {
+  const st = { blobs: new Map(), files: new Map(), requests: [], corruptPath }
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1')
+    const chunks = []
+    for await (const c of req) chunks.push(c)
+    const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null
+    const json = (status, value) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(value)) }
+    const p = decodeURIComponent(url.pathname)
+    if (req.method === 'GET' && p === '/repos/o/demo/git/ref/heads/handoff') return json(404, { message: 'Not Found' })
+    if (req.method === 'GET' && p === '/repos/o/demo/git/ref/heads/main') return json(200, { object: { sha: 'basecommit' } })
+    if (req.method === 'GET' && p === '/repos/o/demo/git/commits/basecommit') return json(200, { sha: 'basecommit', tree: { sha: 'tree0' } })
+    if (req.method === 'POST' && p === '/repos/o/demo/git/blobs') {
+      const bytes = Buffer.from(body.content, 'base64'); const sha = sha256(bytes); st.blobs.set(sha, bytes); return json(201, { sha })
+    }
+    if (req.method === 'POST' && p === '/repos/o/demo/git/trees') {
+      for (const e of body.tree) st.files.set(e.path, st.blobs.get(e.sha))
+      return json(201, { sha: 'tree1' })
+    }
+    if (req.method === 'POST' && p === '/repos/o/demo/git/commits') return json(201, { sha: 'newcommit' })
+    if (req.method === 'POST' && p === '/repos/o/demo/git/refs') return json(201, { object: { sha: 'newcommit' } })
+    if (req.method === 'GET' && p.startsWith('/repos/o/demo/contents/')) {
+      const rel = p.slice('/repos/o/demo/contents/'.length)
+      if (st.corruptPath && rel === st.corruptPath) return json(200, { type: 'file', content: Buffer.from('corrupted').toString('base64') })
+      const bytes = st.files.get(rel)
+      if (!bytes) return json(404, { message: 'Not Found' })
+      return json(200, { type: 'file', content: bytes.toString('base64') })
+    }
+    return json(404, { message: 'unhandled ' + req.method + ' ' + p })
+  })
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  return { server, apiBase: `http://127.0.0.1:${server.address().port}`, st }
+}
+
+test('publishRound verifies every file, records publication, and only then HARNESS_REPORTED', async () => {
+  const { cwd, base, head } = demoMemory()
+  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-4', commit: head, base, question: 'q' })
+  const fake = await startFakeGitHub()
+  try {
+    const res = await publishRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-4', apiBase: fake.apiBase, tokenInfo: { token: 't' } })
+    assert.equal(res.ok, true)
+    assert.ok(res.files_verified > 5)
+    const rec = latestRound(cwd)
+    assert.equal(rec.status_history.at(-1).status, 'HARNESS_REPORTED')
+    assert.equal(rec.publication.verified, true)
+    assert.equal(rec.publication.files_verified, res.files_verified)
+    assert.ok(rec.publication.report_hash)
+    assert.equal(validateRounds(cwd).ok, true)
+  } finally { await new Promise((r) => fake.server.close(r)) }
+})
+
+test('publishRound fails closed if any uploaded file does not read back byte-identically', async () => {
+  const { cwd, base, head } = demoMemory()
+  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-5', commit: head, base, question: 'q' })
+  const fake = await startFakeGitHub({ corruptPath: 'handoff/current.md' })
+  try {
+    await assert.rejects(() => publishRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-5', apiBase: fake.apiBase, tokenInfo: { token: 't' } }), /PUBLISH_VERIFY_FAILED/)
+    assert.equal(latestRound(cwd).status_history.length, 0)
+  } finally { await new Promise((r) => fake.server.close(r)) }
+})

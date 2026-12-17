@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "updated_at": "2026-12-17T09:40:54.442Z",
+  "objective": "Deliver Project Workbench v1: a lightweight, file-based project-memory and fixed-commit delivery loop (P0-1 to P0-4 plus required auxiliary controls), validated in the real DSH runtime.",
+  "phases": [
+    {
+      "id": "P0",
+      "title": "P0 — Core project memory and handoff loop"
+    },
+    {
+      "id": "P1",
+      "title": "P1 — Hardening after core loop"
+    },
+    {
+      "id": "P2",
+      "title": "P2 — Enhancements (not authorised now)"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "P0 implementation and application validation",
+      "phase": "P0"
+    },
+    {
+      "id": "M2",
+      "title": "ChatGPT review and Human acceptance of round AI-DOS-20261217-03",
+      "phase": "P0"
+    },
+    {
+      "id": "M3",
+      "title": "P1 hardening",
+      "phase": "P1"
+    },
+    {
+      "id": "M4",
+      "title": "P2 enhancements",
+      "phase": "P2"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "P0-1",
+      "title": "Project Memory Ledger v1",
+      "milestone": "M1",
+      "acceptance": "state/{project,plan,current}.json + decisions/rounds/findings JSONL validate with revisions and sources"
+    },
+    {
+      "id": "P0-2",
+      "title": "Round Record + L1/L2/L3 reports",
+      "milestone": "M1",
+      "acceptance": "state/rounds/<round>.json + handoff L1/L2/L3, fixed commit binding, no default inline diff"
+    },
+    {
+      "id": "P0-3",
+      "title": "Review / Findings / three-state mechanism",
+      "milestone": "M1",
+      "acceptance": "HARNESS_REPORTED after verified publish; CHATGPT_REVIEWED requires reviewed_commit; HUMAN_ACCEPTED only by Human command"
+    },
+    {
+      "id": "P0-4",
+      "title": "Low-token context and on-demand evidence tools",
+      "milestone": "M1",
+      "acceptance": "workbench_context, memory validate/update, report, evidence index/get; AGENTS.md entry"
+    },
+    {
+      "id": "P0-5",
+      "title": "Auxiliary controls: full-file publish verify, assessment rounds, idempotency, mapping conflict, compatibility",
+      "milestone": "M1",
+      "acceptance": "all uploaded files verified; report-only round; duplicate/round rebinding rejected; old six tools and dock kept"
+    },
+    {
+      "id": "P1-1",
+      "title": "Hardening after P0 review (evidence/report conformance)",
+      "milestone": "M3",
+      "acceptance": "deferred until review"
+    },
+    {
+      "id": "P1-2",
+      "title": "Practical hardening from ChatGPT review findings",
+      "milestone": "M3",
+      "acceptance": "deferred until review"
+    },
+    {
+      "id": "P2-1",
+      "title": "Semantic retrieval / MCP memory (not authorised)",
+      "milestone": "M4",
+      "acceptance": "out of scope for this round"
+    }
+  ]
+}

@@ -68,6 +68,7 @@ export function buildHandoff({
   files = null,
   includeFull = false,
   includeDiff = true,
+  allowEmpty = false,
   checks = '',
   now = new Date(),
 } = {}) {
@@ -116,7 +117,7 @@ export function buildHandoff({
       'Cannot derive a file list. Pass files: [...] or run in a Git checkout with base and commit (or pass both explicitly).',
     )
   }
-  if (changed.length === 0) throw new Error('No changed files were found for this round.')
+  if (changed.length === 0 && !allowEmpty) throw new Error('No changed files were found for this round.')
 
   const diff = includeDiff && info && base && commit ? getDiff(cwd, base, commit) : null
   const diffBytes = diff ? Buffer.byteLength(diff) : 0

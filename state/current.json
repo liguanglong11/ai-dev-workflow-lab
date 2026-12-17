@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "revision": 2,
+  "as_of": "2026-12-17T09:40:54.442Z",
+  "updated_at": "2026-12-17T09:44:22.102Z",
+  "project_id": "project-workbench",
+  "current_phase": "P0",
+  "current_milestone": "M1",
+  "task_status": {
+    "P0-1": "completed",
+    "P0-2": "completed",
+    "P0-3": "completed",
+    "P0-4": "completed",
+    "P0-5": "completed",
+    "P1-1": "not_started",
+    "P1-2": "not_started",
+    "P2-1": "not_started"
+  },
+  "task_evidence": {
+    "P0-1": [
+      "plugins/project-workbench/lib/memory.js",
+      "plugins/project-workbench/test/memory.test.mjs"
+    ],
+    "P0-2": [
+      "plugins/project-workbench/lib/reports.js",
+      "plugins/project-workbench/test/memory.test.mjs"
+    ],
+    "P0-3": [
+      "plugins/project-workbench/lib/rounds.js",
+      "plugins/project-workbench/test/memory.test.mjs"
+    ],
+    "P0-4": [
+      "plugins/project-workbench/index.js",
+      "plugins/project-workbench/lib/reports.js",
+      "AGENTS.md"
+    ],
+    "P0-5": [
+      "plugins/project-workbench/lib/publish.js",
+      "plugins/project-workbench/test/memory.test.mjs"
+    ]
+  },
+  "technical_state": "Project Workbench v1.0.0 implements the P0 loop: versioned project memory, L1/L2/L3 reports/evidence, three-state review records, on-demand context, all-file publication readback. 16/16 tests pass. Isolated validation workspace completed context + full delivery/review/acceptance simulation.",
+  "plan_changes": [
+    "P0 scope delivered as planned; P1/P2 unchanged and not started."
+  ],
+  "risks": [
+    {
+      "id": "R-01",
+      "severity": "P1",
+      "status": "open",
+      "summary": "AGENTS.md auto-entry relies on DSH agent-instructions; this pass validated via a fresh subagent Session using the workspace argument, not a top-level Session in this checkout."
+    },
+    {
+      "id": "R-02",
+      "severity": "P1",
+      "status": "open",
+      "summary": "GitHub token and automatic write approval are profile-wide; per-project token isolation is not implemented."
+    },
+    {
+      "id": "R-03",
+      "severity": "P2",
+      "status": "open",
+      "summary": "workbench_context unchanged-revision suppression is in-memory per Session and resets on host restart."
+    },
+    {
+      "id": "R-04",
+      "severity": "P2",
+      "status": "open",
+      "summary": "Review authorship is a pasted text; data binding is by reviewed_commit and evidence hash, not cryptographic authentication."
+    }
+  ],
+  "blockers": [],
+  "open_decision_ids": [
+    "D-0002"
+  ],
+  "next_action": "Stop after AI-DOS-20261217-03 handoff publication and wait for ChatGPT independent review; no main merge and no P1/P2 implementation without new Human authorization.",
+  "last_change": {
+    "at": "2026-12-17T09:44:22.102Z",
+    "by": "agent",
+    "source": "AI-DOS-20261217-03 implementation + unit test + isolated validation completion",
+    "evidence_refs": [
+      "EV-P0-IMPLEMENTATION",
+      "EV-VALIDATION-01",
+      "EV-TESTS-16"
+    ]
+  },
+  "next_node": "ChatGPT independent review of AI-DOS-20261217-03 → Human acceptance decision"
+}

@@ -1,56 +1,73 @@
-# Project Workbench / 项目交接台
+# Project Workbench / 项目交接台 v1
 
-通用多项目的 DSH ↔ ChatGPT 交接插件：在 Git 工作区生成固定 commit 的交接页，通过 GitHub 专用的 `handoff` 分支发布，把 ChatGPT 的 review 收回工作区。AI-DOS、AIPM、MAIsland Studio、MAICut 和以后的新项目共用同一个插件，各自有独立的 repo 配置。
+通用、独立于具体产品的 DSH 研发协作插件：用一份 git 仓库内的小型项目记忆账本，串起 **task → 实际进度 → L1/L2/L3 交付 → ChatGPT review → findings → Human acceptance**。ChatGPT 不需要安装或调用它。
 
-## 界面
+## 核心数据结构（repo 内 `state/`）
 
-输入框下方的 composer dock 会出现「项目交接台」一行：
+| 文件 | 内容 |
+|---|---|
+| `state/project.json` | 权威项目身份：id、名称、唯一 repo、默认分支、revision |
+| `state/plan.json` | 意图：目标、阶段、里程碑、计划任务（状态只允许 planned/deferred） |
+| `state/current.json` | 实际：当前阶段、task_status（completed/in_progress/not_started/paused）、task_evidence、技术状态、风险、blocker、open decisions、next_action |
+| `state/decisions.jsonl` | 追加式 Human 决策/授权记录；不由 memory_update 修改 |
+| `state/rounds/<round>.json` | 唯一的 Round Record：任务、commit/base/branch、变更、报告 hash、状态历史、review、publication、验收 |
+| `state/findings.jsonl` | 跨轮 findings：id、severity、round、reviewed_commit、status、closure_evidence、history |
+| `handoff/rounds/<round>/evidence/` | 证据本体（diff、git log、checks 等），随 handoff 分支发布；L3 只给索引 |
+| `state/reviews/<round>/<sha>.md` | 保留每次 review 原文（按 SHA-256 命名） |
 
-- 显示当前项目、最新交接状态、已收到的 review
-- 尚无交接时显示「开始交接」，已生成未发布时显示「发布交接」——两枚按钮都会复制一条可直接发送给 DSH 的指令
-- 只有发布且回读验证通过后，才显示「复制给 ChatGPT」和「打开交接页」（链接钉在本次发布 commit）
-- 「收 ChatGPT 回复」粘贴整段 review，保存为 `review.md` 并解析 verdict / F-xx；保存后出现「让 DSH 继续」指令
-- 「刷新」重新读取状态（另有每 15 秒一次的轻量刷新）
-- 在会话输入框也可用 `/workbench` 或 `/workbench list`
+**计划与实际严格分开**：实际结果不能写进 plan；`workbench_memory_update` 的 `expected_revision` 不匹配就拒绝。`state/project.json` 是权威身份，`~/.dsh/project-workbench/registry.json` 只是本地索引。映射冲突会报错。
+
+## 三态（状态只能向前，fail closed）
+
+- `HARNESS_REPORTED`：只有 `workbench_handoff_publish` 逐文件回读验证全部通过、并记录 publication commit + report hash 后才设置。
+- `CHATGPT_REVIEWED`：需要 review 原文 + `reviewed_commit == round.commit`；原文按 SHA 保存，重复文本幂等、不覆盖。Harness 不能仅自报此状态。
+- `HUMAN_ACCEPTED`：只有 Human 输入 `/workbench accept <round> <commit> [note]` 才记录（带 source、commit、时间）。不等于 merge/landing 授权。
 
 ## 工具
 
-- `workbench_status` — 只看状态：项目、最新交接/发布、`state/current.json` 摘要；`list:true` 列出所有项目
-- `workbench_project_add` — 登记已有 GitHub 仓库 / 本地工作区
-- `workbench_project_new` — 在 GitHub 创建新仓库（README 自动初始化）并登记
-- `workbench_handoff_build` — 在 Git 工作区生成 `handoff/current.md`、`handoff/rounds/<round>/handoff.md`、`manifest.json`、diff、SHA-256 表
-- `workbench_handoff_publish` — 把 `handoff/` 发布到专用 `handoff` 分支（新建分支或 fast-forward；绝不写 main）
-- `workbench_handoff_receive` — 保存 ChatGPT 的回复为 `review.md`，解析 verdict 与 findings
+原有工具保持兼容：`workbench_status`、`workbench_project_add`、`workbench_project_new`、`workbench_handoff_build`、`workbench_handoff_publish`、`workbench_handoff_receive`。
 
-## Quick start（在真实 Git 工作区，例如一个 review clone 里）
+v1 新增：
+- `workbench_context` — 新任务开始时读取精简 L1 + context revision；同一 Session 同 revision 只返回 unchanged（`force:true` 可强制）
+- `workbench_memory_validate` — 校验 memory/round/report hash/状态迁移/证据/mapping；返回 concrete errors
+- `workbench_memory_update` — 带 expected_revision + source 的 bounded 更新（target=plan|current）
+- `workbench_memory_init` — 初始化项目记忆（不覆盖已有）
+- `workbench_report` — 读 L1 / L2 / L3（默认 L1，校验 report SHA-256）
+- `workbench_evidence_index` — L3 索引（无正文）；`workbench_evidence_get` — 按 id 读取单个证据（可 maxBytes）
+- `workbench_finding_update` — finding 生命周期；closed 需要 closure evidence
 
+命令：`/workbench`（状态）、`/workbench list`、`/workbench accept <round> <commit> [note]`（仅 Human）。
+
+## 一个完整 round
+
+1. `workbench_context` → L1 + revision（可按需 `workbench_report` / evidence）
+2. 完成任务；用 `workbench_memory_update` 记录实际状态（必须带 source 与 evidence_refs）
+3. `workbench_handoff_build` → `state/rounds/<round>.json` + `handoff/rounds/<round>/{L1.md,L2.md,L3.json,manifest.json}` + 证据
+4. `workbench_handoff_publish` → 逐个上传文件 SHA-256 回读 → publication + `HARNESS_REPORTED`
+5. Human 把 ChatGPT review 文本给 DSH → `workbench_handoff_receive` + `reviewed_commit` → findings + `CHATGPT_REVIEWED`
+6. 修 finding → `workbench_finding_update`；只有 Human 用 `/workbench accept` 才能 `HUMAN_ACCEPTED`
+
+`workbench_handoff_build` 支持 `mode: "assessment"`（report-only round；不制造空 commit）。同一 round 不能重新绑定到另一个 commit；同 commit 重复 build 幂等。
+
+## L1 / L2 / L3
+
+- **L1**：Project Management Snapshot（项目基线、阶段/里程碑、计划 vs 实际、四状态、计划变化、技术状态、风险/blocker、Human 决策、下一节点）
+- **L2**：Delivery & Review Report（目标、完成/未完成、Round/Branch/Commit/Base、变更文件及原因、核心实现、测试、已知问题/验证边界、计划/决策关系、审查问题）
+- **L3**：Evidence Index JSON（只索引，不给正文；按需 `workbench_evidence_get`）
+
+## 根目录 AGENTS.md
+
+仓库根的 `AGENTS.md` 只有约 1.3KB，是给 DSH `agent-instructions` 的自动入口：开工先 `workbench_context`；按需读报告/证据；结束走 build→publish；不得改 plan/decisions。不放完整历史。
+
+## 测试
+
+```sh
+cd plugins/project-workbench
+node --test test/*.test.mjs
 ```
-workbench_project_add { repo: "liguanglong11/ai-dev-workflow-lab", localPath: "/Users/wang/Downloads/AI-DOS", statePath: "state/current.json" }
-workbench_handoff_build { round: "MVP-07", includeFull: true, checks: "23/23 tests passed" }
-workbench_handoff_publish { dryRun: true }
-workbench_handoff_publish {}
-# 把结果贴给 ChatGPT，收到回复后：
-workbench_handoff_receive { text: "<ChatGPT 回复原文>" }
-```
 
-`workbench_handoff_build` 默认取当前 Git 工作区的 HEAD，并以 `main` 的 merge-base 作为 base；也可显式传 `commit` / `base` / `files`。页面里的文件链接都钉在固定 commit 上；`handoff` 分支只是可移动的交接入口。
+v0.1 的 8 项测试 + v1 memory/round/context/publish 测试均应通过。
 
-## GitHub 凭据
+## GitHub token / 边界
 
-`workbench_handoff_publish` 与 `workbench_project_new` 需要 GitHub token。按这个顺序找（不会打印 token）：
-
-1. 环境变量 `GITHUB_TOKEN` 或 `GH_TOKEN`
-2. `~/.dsh/project-workbench/github-token.txt`（建议 chmod 600）
-3. `~/.dsh/project-workbench/credentials.json` 的 `githubToken`
-4. 已安装的 PicGo 插件 `~/.picgo/config.json` 里的 GitHub token（仅为兼容现有环境）
-
-发布仅调用 GitHub REST API 写 `handoff` 分支；不创建 PR，不写 main。`workbench_project_new` 还需要 token 有建仓库权限。
-
-## 已实现 / 未实现
-
-已实现：4 个项目的登记表（`~/.dsh/project-workbench/registry.json`）、状态查看、交接页生成、GitHub handoff 分支发布、review 收回、composer 处的 UI 入口。
-未实现（后续可加）：verify_delivery 的包装、候选稿一致性 lint、跨仓库状态看板、MCP/Connector 桥、浏览器自动发送给 ChatGPT。
-
-## 自动审批
-
-按用户要求，Project Workbench 的两个外部写工具（`workbench_project_new`、`workbench_handoff_publish`）默认**不再弹出逐次确认**，Agent 可以直接调用。若要恢复确认，在 plugin 的 row config 中设 `askBeforeWrite: true`。此设置只影响这两个工具，不改变 DSH 其他工具的审批或沙箱策略。
+`workbench_handoff_publish` 与 `workbench_project_new` 需要 token（`GITHUB_TOKEN`/`GH_TOKEN` → `~/.dsh/project-workbench/github-token.txt` → credentials.json → PicGo token）。只写 `handoff` 分支、不写 main；目前按用户要求写操作默认自动允许（config `askBeforeWrite: true` 可恢复逐次确认）。publish 每个文件都回读 → 全部匹配才 `HARNESS_REPORTED`。不实现语义检索、MCP memory、数据库、自动 merge。

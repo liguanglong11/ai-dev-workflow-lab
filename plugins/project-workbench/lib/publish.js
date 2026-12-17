@@ -8,6 +8,9 @@ import {
 } from './github.js'
 import { handoffBranchOf, latestPointerPath, readLatest } from './handoff.js'
 import { slugify } from './util.js'
+import { sha256 } from './util.js'
+import { readRoundDoc, writeRoundDoc } from './memory.js'
+import { hasStatus } from './rounds.js'
 
 /** Collect handoff/** files as repo-relative paths plus their bytes. */
 export function collectHandoffFiles(cwd) {
@@ -114,5 +117,83 @@ export async function publishHandoff({
     commitUrl,
     message,
     text: `Published ${files.length} handoff file(s) to ${project.repo}@${branch} (commit ${result.commit}). verified=${verified}. Send: ${stableUrl}`,
+  }
+}
+
+
+/**
+ * P0 round-aware publish: after the legacy publish succeeds, verify every
+ * uploaded handoff file by SHA-256, record the immutable publication, and only
+ * then append HARNESS_REPORTED.
+ */
+export async function publishRound({ cwd, project, round = null, dryRun = false, now = new Date(), ...rest } = {}) {
+  const record = readRoundDoc(cwd, round ?? '')
+  if (!record) throw new Error(`round ${String(round)} has no state/rounds record. Run workbench_handoff_build first.`)
+  if (hasStatus(record, 'HARNESS_REPORTED')) {
+    return {
+      ok: true,
+      already: true,
+      round: record.round,
+      commit: record.commit,
+      publication: record.publication,
+      text: `Round ${record.round} is already HARNESS_REPORTED at publication ${record.publication?.commit}. No new publication.`,
+    }
+  }
+  if (dryRun) {
+    const planResult = await publishHandoff({ cwd, project, round: record.round, dryRun: true, ...rest })
+    return { ...planResult, round: record.round, deliveryCommit: record.commit }
+  }
+
+  // Snapshot exactly what will be uploaded: publishHandoff updates latest.json /
+  // review-request.txt / publication.json after the commit, so reading again below
+  // would compare against post-publication local bytes.
+  const files = collectHandoffFiles(cwd)
+  const legacy = await publishHandoff({ cwd, project, round: record.round, now, ...rest })
+  const failures = []
+  for (const file of files) {
+    const ok = await verifyPublishedFile({
+      apiBase: rest.apiBase,
+      token: rest.tokenInfo?.token,
+      repo: project.repo,
+      path: file.path,
+      ref: legacy.commit,
+      expectedBuffer: file.content,
+    })
+    if (!ok) failures.push(file.path)
+  }
+  if (failures.length) {
+    throw new Error(`PUBLISH_VERIFY_FAILED: ${failures.length}/${files.length} files failed readback: ${failures.slice(0, 10).join(', ')}`)
+  }
+  const reportHash = sha256(JSON.stringify(record.report_sha256 ?? {}))
+  record.publication = {
+    branch: legacy.branch,
+    commit: legacy.commit,
+    published_at: now.toISOString(),
+    verified: true,
+    files_verified: files.length,
+    report_sha256: record.report_sha256 ?? null,
+    report_hash: reportHash,
+    stable_url: legacy.stableUrl,
+    round_url: legacy.roundUrl,
+    branch_created: legacy.branchCreated === true,
+  }
+  record.status_history = record.status_history ?? []
+  record.status_history.push({
+    status: 'HARNESS_REPORTED',
+    at: now.toISOString(),
+    by: 'workbench_handoff_publish',
+    evidence_refs: [`publication:${legacy.commit}`, `report_hash:${reportHash}`],
+  })
+  writeRoundDoc(cwd, record)
+  return {
+    ...legacy,
+    ok: true,
+    round: record.round,
+    deliveryCommit: record.commit,
+    files_verified: files.length,
+    verified: true,
+    report_hash: reportHash,
+    publication: record.publication,
+    text: `Published ${record.round}: ${files.length}/${files.length} handoff files verified; HARNESS_REPORTED recorded at ${legacy.commit}.`,
   }
 }

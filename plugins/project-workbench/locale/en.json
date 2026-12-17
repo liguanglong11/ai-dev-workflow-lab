@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Project Workbench",
-    "description": "GitHub-backed review handoffs for several projects. Use workbench_project_add, workbench_project_new, workbench_handoff_build, workbench_handoff_publish and workbench_handoff_receive, or /workbench. Publishes only to a dedicated handoff branch. GitHub writes are auto-approved by default (config askBeforeWrite:true restores confirmation). Needs a GitHub token for publish/create; reads local Git data and files in the workspace. Turning it off removes its tools and command; files already produced remain."
+    "description": "Project Workbench v1: project memory ledger and fixed-commit delivery handoffs for DSH. Adds workbench_context, memory validate/update/init, reports, evidence index/get and finding lifecycle beside the original six tools. Plan and actual state are separate, reports are L1/L2/L3, review must match the delivery commit, and only a human command can record HUMAN_ACCEPTED. Turning the plugin off removes its tools/command; state files remain."
   }
 }

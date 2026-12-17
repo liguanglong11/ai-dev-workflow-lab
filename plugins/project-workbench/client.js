@@ -161,7 +161,7 @@ window.__ModuleLoader__.load({
           const response = await fetch(api('/project-workbench/receive'), {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ sessionId, text: reply, round: latest?.round }),
+            body: JSON.stringify({ sessionId, text: reply, round: latest?.round, reviewed_commit: latest?.commit }),
           })
           const result = await response.json()
           if (!response.ok || !result.ok) throw new Error(result.error || `HTTP ${response.status}`)

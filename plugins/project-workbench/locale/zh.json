@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "项目交接台",
-    "description": "多项目的 GitHub 固定版本交接。使用 workbench_project_add、workbench_project_new、workbench_handoff_build、workbench_handoff_publish 和 workbench_handoff_receive，或 /workbench 命令。只发布到专用 handoff 分支，GitHub 写入默认自动允许（config askBeforeWrite:true 可恢复确认）；发布或建仓需要 GitHub token，会读取本地 Git 数据和工作区文件。关闭插件会移除工具和命令，已经生成的文件不会删除。"
+    "description": "Project Workbench v1：DSH 的项目记忆账本与固定 commit 交付交接。在原六个工具之外增加 workbench_context、memory validate/update/init、report、evidence index/get 和 finding 生命周期。计划与实际分离，报告分 L1/L2/L3，review 必须匹配交付 commit，只有 Human 命令能记录 HUMAN_ACCEPTED。关闭插件会移除工具和命令，state 文件保留。"
   }
 }

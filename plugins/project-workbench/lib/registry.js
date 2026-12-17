@@ -134,3 +134,43 @@ export function resolveProject(cwd, requested = null) {
 export function describeProjects() {
   return loadRegistry().projects
 }
+
+/**
+ * Workspace -> project mapping must be unambiguous: longest path prefix wins
+ * only when it is unique. A repo may not be claimed by two different projects.
+ * `state/project.json` (when present) is the authoritative identity.
+ */
+export function validateWorkspaceMapping(cwd, projectDoc = null) {
+  const registry = loadRegistry()
+  const errors = []
+  const warnings = []
+  const real = resolvesTo(cwd)
+  const hits = registry.projects
+    .filter((p) => p.localPath)
+    .filter((p) => {
+      const prefix = resolvesTo(p.localPath).replace(/\/$/, '')
+      return real === prefix || real.startsWith(`${prefix}/`)
+    })
+  let longest = 0
+  let top = []
+  for (const p of hits) {
+    const n = resolvesTo(p.localPath).replace(/\/$/, '').length
+    if (n > longest) { longest = n; top = [p] }
+    else if (n === longest) top.push(p)
+  }
+  if (top.length > 1 && new Set(top.map((p) => p.id)).size > 1) {
+    errors.push(`workspace mapping conflict: ${top.map((p) => `${p.id}:${p.repo}`).join(', ')} all match ${cwd}`)
+  }
+  if (projectDoc) {
+    const byRepo = registry.projects.filter((p) => String(p.repo).toLowerCase() === String(projectDoc.repo).toLowerCase())
+    const other = byRepo.find((p) => String(p.id) !== String(projectDoc.id))
+    if (other) warnings.push(`local registry also maps this repository to project ${other.id}; state/project.json (${projectDoc.id}) is authoritative`)
+    if (top.length === 1 && String(top[0].id) !== String(projectDoc.id)) {
+      errors.push(`workspace mapping conflict: registry says ${top[0].id} for ${cwd}, state/project.json says ${projectDoc.id}`)
+    } else if (top.length === 1 && String(top[0].repo).toLowerCase() !== String(projectDoc.repo).toLowerCase()) {
+      errors.push(`workspace mapping conflict: registry repo ${top[0].repo} != state/project.json repo ${projectDoc.repo}`)
+    }
+    if (byRepo.length === 0 && top.length === 0) warnings.push('no local registry entry for this project (state/project.json is authoritative)')
+  }
+  return { ok: errors.length === 0, errors, warnings }
+}

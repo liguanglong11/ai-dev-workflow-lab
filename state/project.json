@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "updated_at": "2026-12-17T09:40:54.442Z",
+  "created_at": "2026-12-17T09:40:54.442Z",
+  "id": "project-workbench",
+  "name": "Project Workbench",
+  "repo": "liguanglong11/ai-dev-workflow-lab",
+  "default_branch": "main",
+  "description": "Generic, product-independent DeepSeek Harness plugin for project memory and fixed-commit delivery handoffs."
+}

@@ -1,10 +1,15 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { messageOf } from './lib/util.js'
-import { buildHandoff, readLatest, receiveReview } from './lib/handoff.js'
-import { publishHandoff } from './lib/publish.js'
-import { addProjects, describeProjects, resolveProject } from './lib/registry.js'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { messageOf, slugify } from './lib/util.js'
+import { readLatest } from './lib/handoff.js'
+import { publishRound } from './lib/publish.js'
+import { addProjects, describeProjects, resolveProject, validateWorkspaceMapping } from './lib/registry.js'
 import { createProjectRepository, findGitHubToken } from './lib/github.js'
+import {
+  contextRevision, initializeMemory, loadCurrent, loadDecisions, loadPlan, loadProject, readRoundDoc, updateMemory, validateMemory,
+} from './lib/memory.js'
+import { buildRound, getEvidence, readEvidenceIndex, readRoundReport, renderL1 } from './lib/reports.js'
+import { latestRound, receiveRoundReview, recordHumanAcceptance, updateFindingStatus, validateRounds, hasStatus } from './lib/rounds.js'
 
 export const name = 'project-workbench'
 export const inject = ['tools', 'workingDirectory', 'webServer', 'agents', 'sessions']
@@ -41,6 +46,7 @@ function defineTool(definition) {
 }
 
 export function apply(ctx, config = {}) {
+  const contextSeen = new Map()
   const cwdOf = (execOrAgent) => {
     const agent = execOrAgent?.agent ?? execOrAgent
     const session = agent?.session
@@ -55,6 +61,16 @@ export function apply(ctx, config = {}) {
     }
     return process.cwd()
   }
+
+  const cwdFor = (a, exec) => (a && typeof a.workspace === 'string' && a.workspace.trim() ? resolve(a.workspace) : cwdOf(exec))
+
+  const projectFor = (cwd, requested = null) => {
+    const project = resolveProject(cwd, requested)
+    if (!project) throw new Error('No project is registered for this workspace. Use workbench_project_add first.')
+    return project
+  }
+
+  const sessionKeyOf = (exec) => exec?.agent?.id ?? exec?.agent?.session?.id ?? 'anonymous'
 
   const listProjectsText = () => {
     const projects = describeProjects()
@@ -155,7 +171,7 @@ export function apply(ctx, config = {}) {
           if (a.list) {
             return jsonSafe({ ok: true, text: listProjectsText(), projects: describeProjects() })
           }
-          return jsonSafe(statusSummary(cwdOf(exec), a.project))
+          return jsonSafe(statusSummary(cwdFor(a, exec), a.project))
         } catch (error) {
           return errorResult(error)
         }
@@ -272,19 +288,31 @@ export function apply(ctx, config = {}) {
     defineTool({
       name: 'workbench_handoff_build',
       description:
-        'Build a fixed-commit review handoff in this Git workspace: handoff page, manifest, SHA-256/size/line table, pinned GitHub links, unified diff and a ready message for ChatGPT. Writes only under handoff/ locally. It does not publish or commit.',
+        'Build the Round Record and the L1/L2/L3 reports for this fixed-commit delivery: state/rounds/<round>.json, handoff/rounds/<round>/{L1,L2,L3.json}, and an evidence index. Does NOT publish and does not set HARNESS_REPORTED. Refuses to rebind an existing round to another commit. mode=assessment allows a report-only round with no code changes.',
       parameters: {
         type: 'object',
         properties: {
-          round: { type: 'string', description: 'Review round id, e.g. MVP-06-P2' },
+          round: { type: 'string', description: 'Round id, e.g. AI-DOS-20261217-03' },
           question: { type: 'string', description: 'What ChatGPT should review / answer' },
-          commit: { type: 'string', description: 'Full commit SHA to pin; default: HEAD' },
-          base: { type: 'string', description: 'Base commit for the diff; default: merge-base with main' },
-          files: { type: 'array', items: { type: 'string' }, description: 'Repo-relative files; default: changed files between base and commit' },
-          includeFull: { type: 'boolean', description: 'Include full file content in the handoff page' },
-          includeDiff: { type: 'boolean' },
-          checks: { type: 'string', description: 'Optional test/validation summary text' },
+          commit: { type: 'string', description: 'Full delivery commit SHA; default: HEAD' },
+          base: { type: 'string', description: 'Base commit; default: merge-base with main (assessment defaults to commit)' },
+          files: { type: 'array', items: { type: 'string' }, description: 'Changed files; default: git diff from base to commit' },
+          checks: { type: 'string', description: 'Tests / validation summary, stored as evidence' },
+          mode: { type: 'string', enum: ['delivery', 'assessment'] },
+          objective: { type: 'string' },
+          completed: { type: 'array', items: { type: 'string' } },
+          incomplete: { type: 'array', items: { type: 'string' } },
+          implementation: { type: 'string', description: 'Core implementation summary for L2' },
+          knownIssues: { type: 'array', items: { type: 'string' } },
+          verificationLimits: { type: 'array', items: { type: 'string' } },
+          relation: { type: 'string', description: 'Relation to plan, architecture and prior decisions' },
+          planChanges: { type: 'array', items: { type: 'string' } },
+          taskId: { type: 'string' },
+          taskText: { type: 'string', description: 'Original task text (saved with hash in state/tasks/)' },
+          fileReasons: { type: 'object', additionalProperties: { type: 'string' } },
+          extraEvidence: { type: 'array', items: { type: 'object' } },
           project: { type: 'string' },
+          workspace: { type: 'string', description: 'Optional workspace directory override (validation)' },
         },
         required: ['round'],
         additionalProperties: false,
@@ -292,23 +320,19 @@ export function apply(ctx, config = {}) {
       async execute(args, exec) {
         const a = asObject(args)
         try {
-          const cwd = cwdOf(exec)
-          const project = resolveProject(cwd, a.project)
-          if (!project) throw new Error('No project is registered for this workspace. Use workbench_project_add first.')
-          if (project.source === 'gitRemote-unregistered') {
-            addProjects([{ name: project.name, repo: project.repo, localPath: cwd }])
-          }
-          const result = buildHandoff({
-            cwd,
-            project,
-            round: a.round,
-            question: a.question,
-            commit: a.commit || null,
-            base: a.base || null,
-            files: a.files || null,
-            includeFull: a.includeFull === true,
-            includeDiff: a.includeDiff !== false,
-            checks: a.checks || '',
+          const cwd = cwdFor(a, exec)
+          const project = projectFor(cwd, a.project)
+          const result = buildRound({
+            cwd, project,
+            round: a.round, mode: a.mode || 'delivery', question: a.question || '',
+            commit: a.commit || null, base: a.base || null, files: a.files || null,
+            checks: a.checks || '', objective: a.objective || '',
+            completed: a.completed || [], incomplete: a.incomplete || [],
+            implementation: a.implementation || '', knownIssues: a.knownIssues || [],
+            verificationLimits: a.verificationLimits || [], relation: a.relation || '',
+            planChanges: a.planChanges || [], taskId: a.taskId || a.round,
+            taskText: a.taskText || null, fileReasons: a.fileReasons || {},
+            extraEvidence: a.extraEvidence || [],
           })
           return jsonSafe(result)
         } catch (error) {
@@ -319,23 +343,25 @@ export function apply(ctx, config = {}) {
     defineTool({
       name: 'workbench_handoff_publish',
       description:
-        'Publish the local handoff/ directory to the repository’s dedicated handoff branch through the GitHub API (never main), create a fast-forward commit, verify the uploaded current page, and return the stable URL for ChatGPT. External GitHub write. Set dryRun:true to only preview.',
+        'Publish the built handoff/ round folder to the repository’s dedicated handoff branch through the GitHub API (never main), verify every uploaded file by SHA-256, record the immutable publication and only then append HARNESS_REPORTED. External GitHub write; set dryRun:true to preview only.',
       parameters: {
         type: 'object',
         properties: {
           project: { type: 'string' },
-          round: { type: 'string' },
+          round: { type: 'string', description: 'Default: latest round in state/rounds/' },
           dryRun: { type: 'boolean' },
+          workspace: { type: 'string' },
         },
         additionalProperties: false,
       },
       async execute(args, exec) {
         const a = asObject(args)
         try {
-          const cwd = cwdOf(exec)
-          const project = resolveProject(cwd, a.project)
-          if (!project) throw new Error('No project is registered for this workspace. Use workbench_project_add first.')
-          const result = await publishHandoff({ cwd, project, round: a.round || null, dryRun: a.dryRun === true })
+          const cwd = cwdFor(a, exec)
+          const project = projectFor(cwd, a.project)
+          const r = a.round || latestRound(cwd)?.round
+          if (!r) throw new Error('No round found. Run workbench_handoff_build first.')
+          const result = await publishRound({ cwd, project, round: r, dryRun: a.dryRun === true })
           return jsonSafe(result)
         } catch (error) {
           return errorResult(error)
@@ -345,22 +371,284 @@ export function apply(ctx, config = {}) {
     defineTool({
       name: 'workbench_handoff_receive',
       description:
-        'Save a ChatGPT review reply for the latest (or a specified) handoff round, parse its verdict and F-xx findings, and write review.md plus findings.json under handoff/rounds/<round>/. Local only; no network.',
+        'Record a ChatGPT review text for a round. REQUIRES reviewed_commit equal to the round delivery commit; rejects old commits. Stores raw review text with SHA-256 (never silently overwrites), appends unique findings, and moves the round to CHATGPT_REVIEWED. It never sets HUMAN_ACCEPTED. Local only.',
       parameters: {
         type: 'object',
         properties: {
           text: { type: 'string', description: 'The full ChatGPT review reply' },
-          round: { type: 'string', description: 'Round id; default: latest built round' },
+          round: { type: 'string', description: 'Round id; default: latest round' },
+          reviewed_commit: { type: 'string', description: 'Delivery commit the review applies to (must equal round commit)' },
+          source: { type: 'string', description: 'Review source label; default: ChatGPT review text supplied by Human' },
+          workspace: { type: 'string' },
         },
-        required: ['text'],
+        required: ['text', 'reviewed_commit'],
         additionalProperties: false,
       },
       async execute(args, exec) {
         const a = asObject(args)
         try {
-          const cwd = cwdOf(exec)
-          const result = receiveReview({ cwd, round: a.round || null, text: a.text })
+          const cwd = cwdFor(a, exec)
+          const round = a.round || latestRound(cwd)?.round
+          if (!round) throw new Error('No round found. Run workbench_handoff_build first.')
+          const result = receiveRoundReview({
+            cwd, round, text: a.text, reviewedCommit: a.reviewed_commit,
+            source: a.source || 'ChatGPT review text supplied by Human',
+          })
+          // keep the latest pointer's small summary field the UI reads
+          try {
+            const latest = readLatest(cwd)
+            const record = readRoundDoc(cwd, round)
+            if (latest && latest.round === round && record) {
+              latest.review = { received_at: record.reviews?.at(-1)?.received_at ?? new Date().toISOString(), verdict: record.reviews?.at(-1)?.verdict ?? null, findings: record.reviews?.at(-1)?.finding_ids?.length ?? 0 }
+              writeLatestCompat(cwd, latest)
+            }
+          } catch { /* compatibility summary is optional */ }
           return jsonSafe(result)
+        } catch (error) {
+          return errorResult(error)
+        }
+      },
+    }),
+    defineTool({
+      name: 'workbench_context',
+      description:
+        'Start a new task with the compact L1 Project Management Snapshot and context revision. Repeated calls with the same revision in the same Session return only "unchanged" (use force:true to override). Does not load all history or evidence.',
+      parameters: {
+        type: 'object',
+        properties: {
+          workspace: { type: 'string' },
+          project: { type: 'string' },
+          force: { type: 'boolean' },
+        },
+        additionalProperties: false,
+      },
+      async execute(args, exec) {
+        const a = asObject(args)
+        try {
+          const cwd = cwdFor(a, exec)
+          const memCheck = validateMemory(cwd)
+          if (!memCheck.ok) throw new Error(`memory invalid: ${memCheck.errors.join('; ')}`)
+          const roundCheck = validateRounds(cwd)
+          if (!roundCheck.ok) throw new Error(`round records invalid: ${roundCheck.errors.join('; ')}`)
+          const revision = contextRevision(cwd)
+          const sessionKey = sessionKeyOf(exec)
+          if (!a.force && contextSeen.get(sessionKey) === revision) {
+            return jsonSafe({
+              ok: true, unchanged: true, revision: revision,
+              text: `Context revision ${revision.slice(0, 16)} is unchanged since this Session last read it. Do not reload the full L1 snapshot.`,
+            })
+          }
+          const projectDoc = loadProject(cwd)
+          const plan = loadPlan(cwd)
+          const current = loadCurrent(cwd)
+          const decisions = loadDecisions(cwd)
+          const round = latestRound(cwd)
+          const text = `${renderL1({ project: projectDoc, plan, current, decisions, round })}\n\n_Context revision: ${revision}_\n`
+          contextSeen.set(sessionKey, revision)
+          return jsonSafe({
+            ok: true, unchanged: false, revision,
+            project: { id: projectDoc.id, name: projectDoc.name, repo: projectDoc.repo },
+            latest_round: round?.round ?? null,
+            latest_status: round?.status_history?.at(-1)?.status ?? null,
+            context_markdown: text,
+            text,
+          })
+        } catch (error) {
+          return errorResult(error)
+        }
+      },
+    }),
+    defineTool({
+      name: 'workbench_memory_validate',
+      description:
+        'Validate the state memory (project/plan/current/decisions/findings), all round records, report hashes, status transitions, evidence references and workspace mapping. Returns ok=false with concrete errors; fail closed.',
+      parameters: { type: 'object', properties: { workspace: { type: 'string' } }, additionalProperties: false },
+      async execute(args, exec) {
+        const a = asObject(args)
+        try {
+          const cwd = cwdFor(a, exec)
+          const m = validateMemory(cwd)
+          const r = validateRounds(cwd)
+          let mapping = { ok: true, errors: [], warnings: [] }
+          try { mapping = validateWorkspaceMapping(cwd, loadProject(cwd)) } catch (error) { mapping = { ok: false, errors: [messageOf(error)], warnings: [] } }
+          const errors = [...m.errors, ...r.errors, ...mapping.errors]
+          const warnings = [...m.warnings, ...r.warnings, ...mapping.warnings]
+          return jsonSafe({
+            ok: errors.length === 0,
+            errorCount: errors.length,
+            errors: errors.slice(0, 100),
+            warnings: warnings.slice(0, 100),
+            revisions: m.revisions ?? null,
+            context_revision: m.context_revision ?? null,
+            text: errors.length ? `Memory validation FAILED (${errors.length}):\n` + errors.slice(0, 30).map((e) => `- ${e}`).join('\n') : `Memory validation PASSED (${warnings.length} warnings). revision=${m.context_revision?.slice(0, 16)}`,
+          })
+        } catch (error) {
+          return errorResult(error)
+        }
+      },
+    }),
+    defineTool({
+      name: 'workbench_memory_update',
+      description:
+        'Update the actual-state or plan snapshot with a revision check and required source. target="current" changes actual progress only; target="plan" changes intent only (never write actual results into plan). Decisions cannot be edited here. Returns a new revision; stale expected_revision is rejected.',
+      parameters: {
+        type: 'object',
+        properties: {
+          workspace: { type: 'string' },
+          target: { type: 'string', enum: ['plan', 'current'] },
+          expected_revision: { type: 'number' },
+          patch: { type: 'object' },
+          source: { type: 'string', description: 'Where this change comes from (message, review, evidence, ...)' },
+          evidence_refs: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['target', 'expected_revision', 'patch', 'source'],
+        additionalProperties: false,
+      },
+      async execute(args, exec) {
+        const a = asObject(args)
+        try {
+          const cwd = cwdFor(a, exec)
+          const result = updateMemory({ cwd, target: a.target, expectedRevision: a.expected_revision, patch: a.patch, source: a.source, evidenceRefs: a.evidence_refs || [] })
+          return jsonSafe({ ...result, text: `Updated state/${a.target}.json to revision ${result.revision}.` })
+        } catch (error) {
+          return errorResult(error)
+        }
+      },
+    }),
+    defineTool({
+      name: 'workbench_memory_init',
+      description:
+        'Initialize Project Memory (state/project.json, plan.json, current.json, decisions.jsonl, findings.jsonl) for a new project. Fails closed if memory already exists. Optional phases/milestones/tasks objects define the plan. Registers the workspace in local registry when requested.',
+      parameters: {
+        type: 'object',
+        properties: {
+          workspace: { type: 'string' },
+          id: { type: 'string' }, name: { type: 'string' }, repo: { type: 'string' },
+          default_branch: { type: 'string' }, description: { type: 'string' }, objective: { type: 'string' },
+          phases: { type: 'array', items: { type: 'object' } },
+          milestones: { type: 'array', items: { type: 'object' } },
+          tasks: { type: 'array', items: { type: 'object' } },
+          decisions: { type: 'array', items: { type: 'object' } },
+          register: { type: 'boolean', description: 'Also add this workspace to the local project index (default true)' },
+        },
+        required: ['name', 'repo'],
+        additionalProperties: false,
+      },
+      async execute(args, exec) {
+        const a = asObject(args)
+        try {
+          const cwd = cwdFor(a, exec)
+          const id = a.id || slugify(a.name, 'project').toLowerCase()
+          initializeMemory({
+            cwd, id, name: a.name, repo: a.repo, defaultBranch: a.default_branch || 'main',
+            description: a.description || '', objective: a.objective || '',
+            phases: a.phases, milestones: a.milestones, tasks: a.tasks, decisions: a.decisions,
+          })
+          if (a.register !== false) {
+            addProjects([{ id, name: a.name, repo: a.repo, localPath: cwd, statePath: 'state/current.json', defaultBranch: a.default_branch || 'main' }])
+          }
+          const v = validateMemory(cwd)
+          return jsonSafe({ ok: v.ok, id, revision: contextRevision(cwd), text: `Initialized project memory for ${a.name} (${id}) → ${a.repo}. ${v.ok ? 'Validated.' : v.errors.join('; ')}` })
+        } catch (error) {
+          return errorResult(error)
+        }
+      },
+    }),
+    defineTool({
+      name: 'workbench_report',
+      description: 'Read one report layer for a round: L1 (Project Management Snapshot), L2 (Delivery & Review Report), or L3 (Evidence Index JSON). Defaults to latest round and L1. Verifies the report SHA-256 against the Round Record.',
+      parameters: {
+        type: 'object',
+        properties: {
+          workspace: { type: 'string' },
+          round: { type: 'string' },
+          layer: { type: 'string', enum: ['L1', 'L2', 'L3'] },
+        },
+        additionalProperties: false,
+      },
+      async execute(args, exec) {
+        const a = asObject(args)
+        try {
+          const cwd = cwdFor(a, exec)
+          const round = a.round || latestRound(cwd)?.round
+          if (!round) throw new Error('No round found. Run workbench_handoff_build first.')
+          const r = readRoundReport(cwd, round, a.layer || 'L1')
+          return jsonSafe({ ...r, text: r.text })
+        } catch (error) {
+          return errorResult(error)
+        }
+      },
+    }),
+    defineTool({
+      name: 'workbench_evidence_index',
+      description: 'Return the L3 Evidence Index for a round: ids, kinds, titles, sizes and SHA-256 only (not content). Defaults to latest round. Use workbench_evidence_get for one entry.',
+      parameters: {
+        type: 'object',
+        properties: { workspace: { type: 'string' }, round: { type: 'string' } },
+        additionalProperties: false,
+      },
+      async execute(args, exec) {
+        const a = asObject(args)
+        try {
+          const cwd = cwdFor(a, exec)
+          const round = a.round || latestRound(cwd)?.round
+          if (!round) throw new Error('No round found. Run workbench_handoff_build first.')
+          const r = readEvidenceIndex(cwd, round)
+          const entries = r.index.entries.map((e) => ({ id: e.id, kind: e.kind, title: e.title, bytes: e.bytes ?? null, lines: e.lines ?? null, sha256: e.sha256 ?? null }))
+          return jsonSafe({
+            ok: true, round, commit: r.record.commit, count: entries.length, entries,
+            text: `${entries.map((e) => `${e.id} ${e.kind} ${e.title}${e.bytes != null ? ` (${e.bytes} B)` : ''}`).join('\n')}\n${r.index.entries.length} evidence entries — use workbench_evidence_get(round,id) to read one.`,
+          })
+        } catch (error) {
+          return errorResult(error)
+        }
+      },
+    }),
+    defineTool({
+      name: 'workbench_evidence_get',
+      description: 'Read ONE evidence entry by id for a round on demand. Returns its text (bounded by maxBytes) and verifies bytes; does not dump the whole evidence index or all files.',
+      parameters: {
+        type: 'object',
+        properties: {
+          workspace: { type: 'string' }, round: { type: 'string' }, id: { type: 'string' },
+          maxBytes: { type: 'number', description: 'Default 50000' },
+        },
+        required: ['id'],
+        additionalProperties: false,
+      },
+      async execute(args, exec) {
+        const a = asObject(args)
+        try {
+          const cwd = cwdFor(a, exec)
+          const round = a.round || latestRound(cwd)?.round
+          if (!round) throw new Error('No round found. Run workbench_handoff_build first.')
+          const e = getEvidence(cwd, round, a.id, { maxBytes: Number.isFinite(a.maxBytes) ? a.maxBytes : 50000 })
+          return jsonSafe({ ...e, text: e.content })
+        } catch (error) {
+          return errorResult(error)
+        }
+      },
+    }),
+    defineTool({
+      name: 'workbench_finding_update',
+      description: 'Update one finding’s lifecycle state. Closing a finding requires closure evidence. Does not change round status and never records HUMAN_ACCEPTED.',
+      parameters: {
+        type: 'object',
+        properties: {
+          workspace: { type: 'string' }, id: { type: 'string' },
+          status: { type: 'string', enum: ['open', 'addressed', 'closed', 'withdrawn', 'accepted'] },
+          evidence_refs: { type: 'array', items: { type: 'string' } },
+          note: { type: 'string' },
+        },
+        required: ['id', 'status'],
+        additionalProperties: false,
+      },
+      async execute(args, exec) {
+        const a = asObject(args)
+        try {
+          const cwd = cwdFor(a, exec)
+          const r = updateFindingStatus({ cwd, id: a.id, status: a.status, evidenceRefs: a.evidence_refs || [], note: a.note || '' })
+          return jsonSafe({ ok: r.ok, finding: r.finding, text: r.text })
         } catch (error) {
           return errorResult(error)
         }
@@ -380,11 +668,17 @@ export function apply(ctx, config = {}) {
         commands.register({
           name: 'workbench',
           description: 'Show Project Workbench status for this workspace (works in every project).',
-          input: { hint: 'leave empty for status, or: list' },
+          input: { hint: 'empty=status | list | accept <round> <commit> [note]' },
           handler: async (invocation) => {
             const cwd = cwdOf(invocation?.agent)
             const raw = String(invocation?.rawInput ?? '').trim()
             try {
+              if (raw.startsWith('accept ')) {
+                const [round, commit, ...rest] = raw.slice('accept '.length).split(/\s+/)
+                if (!round || !commit) return { kind: 'error', text: 'Usage: /workbench accept <round> <commit> [note]' }
+                const hit = recordHumanAcceptance({ cwd, round, commit, source: '/workbench accept ' + round + ' ' + commit, note: rest.join(' ') })
+                return { kind: 'success', text: hit.text + ' This is a Human acceptance only — it does not authorize merge/landing.' }
+              }
               const result = raw === 'list' ? { ok: true, text: listProjectsText() } : statusSummary(cwd)
               return result.ok ? { kind: 'success', text: result.text } : { kind: 'error', text: result.text }
             } catch (error) {
@@ -445,6 +739,12 @@ export function apply(ctx, config = {}) {
           const project = resolveProject(cwd)
           if (!project) return sendJson(response, 200, { ok: false, reason: 'no-project', cwd })
           const latest = readLatest(cwd)
+          const latestRec = latest ? latestRound(cwd) : null
+          if (latest && latestRec && latestRec.round === latest.round) {
+            const lastReview = latestRec.reviews?.[latestRec.reviews.length - 1]
+            latest.review = lastReview ? { received_at: lastReview.received_at, verdict: lastReview.verdict, findings: lastReview.finding_ids?.length ?? 0 } : null
+            if (latestRec.publication) latest.publication = latestRec.publication
+          }
           let ledger = null
           const ledgerRel = project.statePath || 'state/current.json'
           const ledgerPath = join(cwd, ledgerRel)
@@ -497,7 +797,7 @@ export function apply(ctx, config = {}) {
           if (!body?.text || !String(body.text).trim()) {
             return sendJson(response, 400, { ok: false, error: 'text is required' })
           }
-          const saved = receiveReview({ cwd, round: body.round || null, text: String(body.text) })
+          const saved = receiveRoundReview({ cwd, round: body.round || null, text: String(body.text), reviewedCommit: body.reviewed_commit })
           return sendJson(response, 200, { ok: true, ...saved })
         } catch (error) {
           return sendJson(response, 400, { ok: false, error: messageOf(error) })
@@ -566,4 +866,8 @@ function readJsonBody(request, limit) {
     })
     request.on('error', reject)
   })
+}
+
+function writeLatestCompat(cwd, latest) {
+  writeFileSync(join(cwd, 'handoff', 'latest.json'), `${JSON.stringify(latest, null, 2)}\n`, 'utf8')
 }
