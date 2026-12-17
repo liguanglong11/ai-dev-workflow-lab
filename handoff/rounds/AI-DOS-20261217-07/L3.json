@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "round": "AI-DOS-20261217-07",
+  "project_id": "project-workbench",
+  "commit": "9631a96bf17c39fe1c20610c89d3b4f1dcf23f81",
+  "base_commit": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "generated_at": "2026-12-17T11:13:48.855Z",
+  "entries": [
+    {
+      "id": "EV-001",
+      "kind": "diff",
+      "title": "git diff 8cbc46f920fed29cc8683e8a667b794052f6165e..9631a96bf17c39fe1c20610c89d3b4f1dcf23f81",
+      "file": "handoff/rounds/AI-DOS-20261217-07/evidence/diff.patch",
+      "bytes": 4836721,
+      "lines": 94292,
+      "sha256": "da6a37717a8bbcb5cd2eca011592714eb3763065ec1d4cc430f4b1e120597a62"
+    },
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/AI-DOS-20261217-07/evidence/git-log.txt",
+      "bytes": 1153,
+      "lines": 15,
+      "sha256": "881ec4c3308673f9b440aeb3407a4947a54c66f27ee623ed4c95444038bee4c9"
+    },
+    {
+      "id": "EV-003",
+      "kind": "file",
+      "title": "plugins/project-workbench/README.md",
+      "path": "plugins/project-workbench/README.md",
+      "commit": "9631a96bf17c39fe1c20610c89d3b4f1dcf23f81",
+      "bytes": 7490,
+      "lines": 78,
+      "sha256": "8f0f819526f36a352116fcf58bcb83c697ddd0154742b28f4136c9207fa87e19"
+    },
+    {
+      "id": "EV-004",
+      "kind": "file",
+      "title": "plugins/project-workbench/index.js",
+      "path": "plugins/project-workbench/index.js",
+      "commit": "9631a96bf17c39fe1c20610c89d3b4f1dcf23f81",
+      "bytes": 42889,
+      "lines": 907,
+      "sha256": "5fc466ab4f33c431449a13cc0ab513dc717ab3b58c902c54f6e0f6308c7ca485"
+    },
+    {
+      "id": "EV-005",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/preflight.js",
+      "path": "plugins/project-workbench/lib/preflight.js",
+      "commit": "9631a96bf17c39fe1c20610c89d3b4f1dcf23f81",
+      "bytes": 4434,
+      "lines": 95,
+      "sha256": "9d9532628f14529a339b2a262b14eef7a1c676fb94279fb5e2df6b39e219bcea"
+    },
+    {
+      "id": "EV-006",
+      "kind": "file",
+      "title": "plugins/project-workbench/test/memory.test.mjs",
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "commit": "9631a96bf17c39fe1c20610c89d3b4f1dcf23f81",
+      "bytes": 27619,
+      "lines": 442,
+      "sha256": "03386bce37c4214141762bd568b9407bb7684f2222532fd74389131777778d14"
+    },
+    {
+      "id": "EV-007",
+      "kind": "file",
+      "title": "state/current.json",
+      "path": "state/current.json",
+      "commit": "9631a96bf17c39fe1c20610c89d3b4f1dcf23f81",
+      "bytes": 3951,
+      "lines": 108,
+      "sha256": "99f24f5e7eae05f367b1423d9a285b00239ce0561fd647975344831b099e0571"
+    },
+    {
+      "id": "EV-008",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/AI-DOS-20261217-07/evidence/checks.txt",
+      "bytes": 592,
+      "lines": 1,
+      "sha256": "fefb2624bdf99057ffc3b8f8b34d485544be6b6352e4dd36045b4282ac3a6f81"
+    },
+    {
+      "id": "EV-GIT-STATUS-TRI-STATE",
+      "kind": "text",
+      "title": "Git status tri-state code and actual DSH preflight output",
+      "file": "handoff/rounds/AI-DOS-20261217-07/evidence/EV-GIT-STATUS-TRI-STATE.txt",
+      "bytes": 984,
+      "lines": 1,
+      "sha256": "724dd6e99b52b08a1676ddb301ec1821a062ef78989394a86591cf97de1343b4",
+      "note": ""
+    },
+    {
+      "id": "EV-GIT-STATUS-TRI-STATE-TESTS",
+      "kind": "text",
+      "title": "Round 07 tri-state test and full suite result",
+      "file": "handoff/rounds/AI-DOS-20261217-07/evidence/EV-GIT-STATUS-TRI-STATE-TESTS.txt",
+      "bytes": 545,
+      "lines": 1,
+      "sha256": "c43fdda1c89536e43c5f00ac403c9813f2db3af2c6cdb2ee9eb2a1a5e57955b7",
+      "note": ""
+    },
+    {
+      "id": "EV-ROUND07-DELTA",
+      "kind": "text",
+      "title": "Round 07 minimal change set, hashes and scope",
+      "file": "handoff/rounds/AI-DOS-20261217-07/evidence/EV-ROUND07-DELTA.txt",
+      "bytes": 809,
+      "lines": 1,
+      "sha256": "5462a3a64b4fd0b7dc0cc29a574be904a881668e40a9d131e42966daddc39529",
+      "note": ""
+    }
+  ]
+}
