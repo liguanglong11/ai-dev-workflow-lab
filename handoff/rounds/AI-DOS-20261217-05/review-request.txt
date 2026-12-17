@@ -1,0 +1,5 @@
+请读 Project Workbench 的交接页并独立审查（AI-DOS-20261217-05）：
+https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/current.md
+
+本轮固定 commit：17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48
+

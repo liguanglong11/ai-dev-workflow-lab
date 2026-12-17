@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 8,
-  "as_of": "2026-12-17T10:48:00.000Z",
-  "updated_at": "2026-12-17T10:39:48.806Z",
+  "revision": 9,
+  "as_of": "2026-12-17T10:41:00.000Z",
+  "updated_at": "2026-12-17T10:42:01.971Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,7 +48,7 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "v1.0.0 Round 05: closed F-01 Human command source gap — verifyHumanCommandInvocation reads the invoking Session command/run event via readEvents and requires matching commandId, name=workbench and source.kind=user; returns private-Symbol attestation. confirmRoundReviewByHuman accepts only that attestation (no raw commandId/actor strings), records command_source_kind and command_event_seq. No confirm/accept agent tool. 20/20 tests; real DSH /workbench confirm-review succeeded with command/run source.kind=user event seq5 (cmd-5ca03297-4); Agent assistant text /workbench confirm-review did not create a command/run event. Publish readback fixes: publishRound reuses resolved token/apiBase; verifyPublishedFile falls back to Git Blobs API when Contents API omits >1MB content (diff.patch is 1.14MB).",
+  "technical_state": "v1.0.0 Round 05 is HARNESS_REPORTED: closed F-01 Human command source gap — verifyHumanCommandInvocation reads the invoking Session command/run event via readEvents and requires matching commandId, name=workbench and source.kind=user; returns private-Symbol attestation. confirmRoundReviewByHuman accepts only that attestation, records command_source_kind and command_event_seq. No confirm/accept agent tool. 20/20 tests; real DSH /workbench confirm-review succeeded (command/run seq5 source.kind=user cmd-5ca03297-4); Agent assistant text did not trigger command. Publish readback fixes: token/apiBase reuse and >1MB Git Blobs API fallback. Round 05 publication commit 09f3a2224421c1df40924dd2d7db2450c65991b6, 44/44 files verified.",
   "plan_changes": [
     "Round 05: tightened P1-1 acceptance to require DSH command/run source.kind=user and commandId attestation; M3 title notes Round 05 F-01 source. No new scope."
   ],
@@ -96,13 +96,11 @@
   ],
   "next_action": "Stop and wait for ChatGPT independent review of AI-DOS-20261217-05. Do not merge main; do not start the AIPM Source Manifest task before review.",
   "last_change": {
-    "at": "2026-12-17T10:39:48.806Z",
+    "at": "2026-12-17T10:42:01.971Z",
     "by": "agent",
-    "source": "Round05: verifyPublishedFile >1MB blobs via Git Blobs API; 20/20 tests; readback fix following anonymous quota + Contents API omit",
+    "source": "workbench_handoff_publish verified 44/44 handoff files and recorded HARNESS_REPORTED for AI-DOS-20261217-05",
     "evidence_refs": [
-      "EV-F01-SOURCE-UNIT-TESTS",
-      "EV-F01-SOURCE-RUNTIME",
-      "EV-PUBLISH-READBACK-FIX"
+      "publication:09f3a2224421c1df40924dd2d7db2450c65991b6"
     ]
   },
   "next_node": "ChatGPT independent review of AI-DOS-20261217-05 → Human decision"

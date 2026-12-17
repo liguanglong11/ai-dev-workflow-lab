@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "round": "AI-DOS-20261217-05",
+  "project_id": "project-workbench",
+  "commit": "17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48",
+  "base_commit": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "generated_at": "2026-12-17T10:40:49.886Z",
+  "entries": [
+    {
+      "id": "EV-001",
+      "kind": "diff",
+      "title": "git diff 8cbc46f920fed29cc8683e8a667b794052f6165e..17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48",
+      "file": "handoff/rounds/AI-DOS-20261217-05/evidence/diff.patch",
+      "bytes": 1139999,
+      "lines": 22931,
+      "sha256": "f9444436139406d66cd4be87f60e1213cb80439d7d8f39b68f3fd4aedeaa3bd6"
+    },
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/AI-DOS-20261217-05/evidence/git-log.txt",
+      "bytes": 770,
+      "lines": 10,
+      "sha256": "ff3001bbada52eac3a580b654e59f76678e0eded28a8b4b62a12f721cdf08706"
+    },
+    {
+      "id": "EV-003",
+      "kind": "file",
+      "title": "AGENTS.md",
+      "path": "AGENTS.md",
+      "commit": "17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48",
+      "bytes": 1467,
+      "lines": 24,
+      "sha256": "2b740705f4ccb73b3c32600f18339788a07d4ba2bca055cfdd279d3531ae53d5"
+    },
+    {
+      "id": "EV-004",
+      "kind": "file",
+      "title": "plugins/project-workbench/README.md",
+      "path": "plugins/project-workbench/README.md",
+      "commit": "17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48",
+      "bytes": 7087,
+      "lines": 78,
+      "sha256": "a680d7a9d741ce5c70d46172d7871923ef3a3ead25d5606605ef61b9b0439bfa"
+    },
+    {
+      "id": "EV-005",
+      "kind": "file",
+      "title": "plugins/project-workbench/index.js",
+      "path": "plugins/project-workbench/index.js",
+      "commit": "17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48",
+      "bytes": 40810,
+      "lines": 888,
+      "sha256": "90237a4cb2fb4c3fc6076bc22f12f49c7bfa0f8bd04fcfea528a6ebe95343dd0"
+    },
+    {
+      "id": "EV-006",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/github.js",
+      "path": "plugins/project-workbench/lib/github.js",
+      "commit": "17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48",
+      "bytes": 10679,
+      "lines": 323,
+      "sha256": "b266b73f9193fc71d9c728da67b9d31e5f3df4a811c544dbfe9d5c29e80441aa"
+    },
+    {
+      "id": "EV-007",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/publish.js",
+      "path": "plugins/project-workbench/lib/publish.js",
+      "commit": "17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48",
+      "bytes": 7600,
+      "lines": 204,
+      "sha256": "5fabc0b6739d2389ef6c60eb45d54c09a85ac71fad395c77ec4c38437e6a0dff"
+    },
+    {
+      "id": "EV-008",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/rounds.js",
+      "path": "plugins/project-workbench/lib/rounds.js",
+      "commit": "17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48",
+      "bytes": 20961,
+      "lines": 397,
+      "sha256": "15d221c9e75e5237ada4753e9e33c275021dea5b72c8cb8283af2ebd75572b06"
+    },
+    {
+      "id": "EV-009",
+      "kind": "file",
+      "title": "plugins/project-workbench/locale/en.json",
+      "path": "plugins/project-workbench/locale/en.json",
+      "commit": "17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48",
+      "bytes": 650,
+      "lines": 6,
+      "sha256": "dc3b0fdb6dade1d1479c404d88963b22a365cd0377bcf126cf6aca2afb4aa44a"
+    },
+    {
+      "id": "EV-010",
+      "kind": "file",
+      "title": "plugins/project-workbench/locale/zh.json",
+      "path": "plugins/project-workbench/locale/zh.json",
+      "commit": "17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48",
+      "bytes": 604,
+      "lines": 6,
+      "sha256": "cf9ccdd1194dcc941605211bfcac8c23ea58387123ee820b3a0dfb6d951d5868"
+    },
+    {
+      "id": "EV-011",
+      "kind": "file",
+      "title": "plugins/project-workbench/test/memory.test.mjs",
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "commit": "17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48",
+      "bytes": 24689,
+      "lines": 389,
+      "sha256": "6b6c7e2fd3d0d3de28e79581170d0f44925da4c634411cd5864ece720ec7cffa"
+    },
+    {
+      "id": "EV-012",
+      "kind": "file",
+      "title": "state/current.json",
+      "path": "state/current.json",
+      "commit": "17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48",
+      "bytes": 4560,
+      "lines": 109,
+      "sha256": "acbdc3702ceefc4ba1d301b42805e77f8f95d6c0b6c23330fc3d6babb2b45aef"
+    },
+    {
+      "id": "EV-013",
+      "kind": "file",
+      "title": "state/findings.jsonl",
+      "path": "state/findings.jsonl",
+      "commit": "17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48",
+      "bytes": 3251,
+      "lines": 2,
+      "sha256": "88399baf76f33e1800140f25c3e3584efb062d7131f20464ae58ac26ae9627db"
+    },
+    {
+      "id": "EV-014",
+      "kind": "file",
+      "title": "state/plan.json",
+      "path": "state/plan.json",
+      "commit": "17452ab41bfd64b9b63ce1fb20c9a4b77bb3de48",
+      "bytes": 3547,
+      "lines": 100,
+      "sha256": "8ff05e49b1e6ce6d3649590c5005e25aa43fa77c78ca3abab1a954be5016fca4"
+    },
+    {
+      "id": "EV-015",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/AI-DOS-20261217-05/evidence/checks.txt",
+      "bytes": 593,
+      "lines": 1,
+      "sha256": "56244546c8647c9421a0507406ebb3ee316eff30bf8f98428dbcf30da2d44d7f"
+    },
+    {
+      "id": "EV-DSH-COMMAND-API-FACTS",
+      "kind": "text",
+      "title": "DSH 0.3.0-rc.1 actual command invocation/source API facts",
+      "file": "handoff/rounds/AI-DOS-20261217-05/evidence/EV-DSH-COMMAND-API-FACTS.txt",
+      "bytes": 964,
+      "lines": 1,
+      "sha256": "636abb90bc9e8f87db543be7cd0eee4a3e4c088ad36c5280e4bd05d1b6ff2e0a",
+      "note": ""
+    },
+    {
+      "id": "EV-F01-SOURCE-UNIT-TESTS",
+      "kind": "text",
+      "title": "Round05 F-01 source-verification unit tests (20/20 pass)",
+      "file": "handoff/rounds/AI-DOS-20261217-05/evidence/EV-F01-SOURCE-UNIT-TESTS.txt",
+      "bytes": 972,
+      "lines": 1,
+      "sha256": "e1c55933a5aa39aaf1ecf5c326f2c8413eb61c3da323b23a37e1086232928e9f",
+      "note": ""
+    },
+    {
+      "id": "EV-F01-SOURCE-RUNTIME",
+      "kind": "text",
+      "title": "Round05 real DSH Human confirm-review after source verification",
+      "file": "handoff/rounds/AI-DOS-20261217-05/evidence/EV-F01-SOURCE-RUNTIME.txt",
+      "bytes": 1253,
+      "lines": 1,
+      "sha256": "717de0fd606006142b37405003719ee7c503f569d6f44f5e6888ecab5b8953c0",
+      "note": ""
+    },
+    {
+      "id": "EV-F01-AGENT-MESSAGE-NEGATIVE",
+      "kind": "text",
+      "title": "Real DSH: Agent message containing /workbench confirm-review does not create a command/run",
+      "file": "handoff/rounds/AI-DOS-20261217-05/evidence/EV-F01-AGENT-MESSAGE-NEGATIVE.txt",
+      "bytes": 714,
+      "lines": 1,
+      "sha256": "926c33d7b249c25f7cc0e63e2b672056515138c445cae47661ffc837628a756d",
+      "note": ""
+    },
+    {
+      "id": "EV-PUBLISH-READBACK-FIX",
+      "kind": "text",
+      "title": "Round05 publish fixes: token reuse + >1MB Git Blobs API fallback",
+      "file": "handoff/rounds/AI-DOS-20261217-05/evidence/EV-PUBLISH-READBACK-FIX.txt",
+      "bytes": 1020,
+      "lines": 1,
+      "sha256": "377dbbb49f86300e3b935ec3b40c15e7e47dea50de5762292f451408de72b18b",
+      "note": ""
+    },
+    {
+      "id": "EV-ROUND05-DELTA",
+      "kind": "text",
+      "title": "Round 05 delta, baseline and fixed commit",
+      "file": "handoff/rounds/AI-DOS-20261217-05/evidence/EV-ROUND05-DELTA.txt",
+      "bytes": 869,
+      "lines": 1,
+      "sha256": "68cc36d4f0c007ff6dee366543aae38fae6eecf233d4e3d4b42e62a735da2159",
+      "note": ""
+    }
+  ]
+}
