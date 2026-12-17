@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "round": "AI-DOS-20261217-03",
+  "slug": "AI-DOS-20261217-03",
+  "generated_at": "2026-12-17T09:45:02.215Z",
+  "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+  "base": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "repo": "liguanglong11/ai-dev-workflow-lab",
+  "page_path": "handoff/rounds/AI-DOS-20261217-03/handoff.md",
+  "manifest_path": "handoff/rounds/AI-DOS-20261217-03/manifest.json",
+  "request_path": "handoff/rounds/AI-DOS-20261217-03/review-request.txt",
+  "message": "请读 Project Workbench 的交接页并独立审查（AI-DOS-20261217-03）：\nhttps://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/current.md\n\n本轮固定 commit：4935b3a52552f3862245d7c3d7ea348dc67ca3df\n",
+  "stable_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/current.md",
+  "round_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/rounds/AI-DOS-20261217-03/handoff.md"
+}

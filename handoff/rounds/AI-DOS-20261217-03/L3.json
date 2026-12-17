@@ -1,0 +1,337 @@
+{
+  "schema_version": 1,
+  "round": "AI-DOS-20261217-03",
+  "project_id": "project-workbench",
+  "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+  "base_commit": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "generated_at": "2026-12-17T09:45:02.215Z",
+  "entries": [
+    {
+      "id": "EV-001",
+      "kind": "diff",
+      "title": "git diff 8cbc46f920fed29cc8683e8a667b794052f6165e..4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "file": "handoff/rounds/AI-DOS-20261217-03/evidence/diff.patch",
+      "bytes": 199363,
+      "lines": 4549,
+      "sha256": "d7b4a66f33e100bf24e141114d9b2dfb42db6b2fa8e8786f0bd33862660d2caa"
+    },
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/AI-DOS-20261217-03/evidence/git-log.txt",
+      "bytes": 142,
+      "lines": 2,
+      "sha256": "f1c2d6a94b78534510e6800d9e492df600fd081069c3d87c3ea5bb21ffcb5477"
+    },
+    {
+      "id": "EV-003",
+      "kind": "file",
+      "title": "AGENTS.md",
+      "path": "AGENTS.md",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 1187,
+      "lines": 21,
+      "sha256": "7e510b286d4f23faf3ed0e5011257240dee2f67d43695066d84a663caf900466"
+    },
+    {
+      "id": "EV-004",
+      "kind": "file",
+      "title": "plugins/project-workbench/README.md",
+      "path": "plugins/project-workbench/README.md",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 5572,
+      "lines": 73,
+      "sha256": "a69759a219a5731b6f2f61f8f38778533e7300f3c695db3af21ca01a16cdc2f5"
+    },
+    {
+      "id": "EV-005",
+      "kind": "file",
+      "title": "plugins/project-workbench/SOURCE_BASELINE.json",
+      "path": "plugins/project-workbench/SOURCE_BASELINE.json",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 2439,
+      "lines": 84,
+      "sha256": "6a428a13e5e179b215ec4abd356bf8c9eb55a574e16a3ffc431fc4c58edad851"
+    },
+    {
+      "id": "EV-006",
+      "kind": "file",
+      "title": "plugins/project-workbench/SOURCE_BASELINE.md",
+      "path": "plugins/project-workbench/SOURCE_BASELINE.md",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 2161,
+      "lines": 28,
+      "sha256": "e89d2a376357e678eadf74f164efe20bd584958ad8c8a3fba0cf190e9c72c38c"
+    },
+    {
+      "id": "EV-007",
+      "kind": "file",
+      "title": "plugins/project-workbench/client.js",
+      "path": "plugins/project-workbench/client.js",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 11307,
+      "lines": 319,
+      "sha256": "ede9e86a506c4113b335f344faf4364fb5d16d93f173ede187034f90ebec77e4"
+    },
+    {
+      "id": "EV-008",
+      "kind": "file",
+      "title": "plugins/project-workbench/cordis.patch.yml",
+      "path": "plugins/project-workbench/cordis.patch.yml",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 94,
+      "lines": 4,
+      "sha256": "cd58f3952768314364da8a600fb8c7a14be7ef2b3c4d75a51b7e4a5ee8f38ea8"
+    },
+    {
+      "id": "EV-009",
+      "kind": "file",
+      "title": "plugins/project-workbench/icon.svg",
+      "path": "plugins/project-workbench/icon.svg",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 594,
+      "lines": 6,
+      "sha256": "8ba0f2c0c7ddffe86bc6cae958a661a0fc6af0c897b2ebf84be4b4c5c179881a"
+    },
+    {
+      "id": "EV-010",
+      "kind": "file",
+      "title": "plugins/project-workbench/index.js",
+      "path": "plugins/project-workbench/index.js",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 39502,
+      "lines": 873,
+      "sha256": "9e7c5974436a64aede9b2d60d9ffa3aec9b1ca3ca6972d957a9d79600fc763a8"
+    },
+    {
+      "id": "EV-011",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/git.js",
+      "path": "plugins/project-workbench/lib/git.js",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 2798,
+      "lines": 84,
+      "sha256": "93981e009e1290e21a099c65f3283ef5fb2d94e87b387ed3cce16e2cf47059af"
+    },
+    {
+      "id": "EV-012",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/github.js",
+      "path": "plugins/project-workbench/lib/github.js",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 9900,
+      "lines": 309,
+      "sha256": "75c5f3f45e38d263b28a03f9b355b09ac7cd9ea4ab3687746f1980f1e0c8eab1"
+    },
+    {
+      "id": "EV-013",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/handoff.js",
+      "path": "plugins/project-workbench/lib/handoff.js",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 12771,
+      "lines": 344,
+      "sha256": "deb23aab6198e7c6ca03d421f4c4a138fff9b4e99b03124dc82a8df63f103695"
+    },
+    {
+      "id": "EV-014",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/memory.js",
+      "path": "plugins/project-workbench/lib/memory.js",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 18415,
+      "lines": 372,
+      "sha256": "68149d180c1890690d48c56adbf9c577e9d28c57a5cda2f20a91014a471ad865"
+    },
+    {
+      "id": "EV-015",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/publish.js",
+      "path": "plugins/project-workbench/lib/publish.js",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 7261,
+      "lines": 199,
+      "sha256": "7a755d64629fb70a3b480768f602ca7190a75a7aa9ce9f384b1487a026a2d551"
+    },
+    {
+      "id": "EV-016",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/registry.js",
+      "path": "plugins/project-workbench/lib/registry.js",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 6555,
+      "lines": 176,
+      "sha256": "181b320a09bbd2e806d6a03eda9b87cf65d25086993e5536f5569849f9f37bc1"
+    },
+    {
+      "id": "EV-017",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/reports.js",
+      "path": "plugins/project-workbench/lib/reports.js",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 17466,
+      "lines": 368,
+      "sha256": "eb9813ba716fcf1cd72de6a17cf0521e40f38231acd2aa1065e5e49cb35953df"
+    },
+    {
+      "id": "EV-018",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/rounds.js",
+      "path": "plugins/project-workbench/lib/rounds.js",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 13342,
+      "lines": 269,
+      "sha256": "6cab5296a4d2958056868bf42b518ad46ce623e10a130ea8f970d89a6e9177de"
+    },
+    {
+      "id": "EV-019",
+      "kind": "file",
+      "title": "plugins/project-workbench/lib/util.js",
+      "path": "plugins/project-workbench/lib/util.js",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 2744,
+      "lines": 96,
+      "sha256": "7128d6ac19fedc00e4e439788d01200be042256556261e7e735dcf4aaddff083"
+    },
+    {
+      "id": "EV-020",
+      "kind": "file",
+      "title": "plugins/project-workbench/locale/en.json",
+      "path": "plugins/project-workbench/locale/en.json",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 516,
+      "lines": 6,
+      "sha256": "2293266a851001666baaa54d353fbd97b0e062423a77533fdb87dad01f7b7099"
+    },
+    {
+      "id": "EV-021",
+      "kind": "file",
+      "title": "plugins/project-workbench/locale/zh.json",
+      "path": "plugins/project-workbench/locale/zh.json",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 476,
+      "lines": 6,
+      "sha256": "6fbc3c7cf1cef551d321f5fe17e3be13e38c148cefe90d39f3e44af3502625c6"
+    },
+    {
+      "id": "EV-022",
+      "kind": "file",
+      "title": "plugins/project-workbench/package.json",
+      "path": "plugins/project-workbench/package.json",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 735,
+      "lines": 34,
+      "sha256": "b7d89616aed0cb93dd00116630db9ee49cbfbfb1a77ee226665c5bef03b3a970"
+    },
+    {
+      "id": "EV-023",
+      "kind": "file",
+      "title": "plugins/project-workbench/test/memory.test.mjs",
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 14864,
+      "lines": 244,
+      "sha256": "3350fdaa24cc114fd349b4474e9848ac2dfdd3b1877b5b819f09f5e208abe7c9"
+    },
+    {
+      "id": "EV-024",
+      "kind": "file",
+      "title": "plugins/project-workbench/test/workbench.test.mjs",
+      "path": "plugins/project-workbench/test/workbench.test.mjs",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 11462,
+      "lines": 280,
+      "sha256": "b2abe465e85b040150120ade347b70df49cac0954981e4af5d1f85c3d9b96f23"
+    },
+    {
+      "id": "EV-025",
+      "kind": "file",
+      "title": "state/current.json",
+      "path": "state/current.json",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 3070,
+      "lines": 88,
+      "sha256": "22b6146a22d9fc3fcd82a8d97f2cd3ec205e288938bba74f5b5477a652898e6c"
+    },
+    {
+      "id": "EV-026",
+      "kind": "file",
+      "title": "state/decisions.jsonl",
+      "path": "state/decisions.jsonl",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 1089,
+      "lines": 3,
+      "sha256": "4f1dca3f9cae1ba5a15cf49d18fd85e609aedf3af361a1b1b90a7ed479f12bd1"
+    },
+    {
+      "id": "EV-027",
+      "kind": "file",
+      "title": "state/findings.jsonl",
+      "path": "state/findings.jsonl",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 0,
+      "lines": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "EV-028",
+      "kind": "file",
+      "title": "state/plan.json",
+      "path": "state/plan.json",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 2805,
+      "lines": 92,
+      "sha256": "4101779dd7f0505d604f435bcd4a704955bbc3257e06367382d3571cf5e082c2"
+    },
+    {
+      "id": "EV-029",
+      "kind": "file",
+      "title": "state/project.json",
+      "path": "state/project.json",
+      "commit": "4935b3a52552f3862245d7c3d7ea348dc67ca3df",
+      "bytes": 394,
+      "lines": 11,
+      "sha256": "b5a60c751e9512fc24c9c3241a2a5fd9466c611f021fcf6b7af4fe025a3170f7"
+    },
+    {
+      "id": "EV-030",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/AI-DOS-20261217-03/evidence/checks.txt",
+      "bytes": 471,
+      "lines": 1,
+      "sha256": "d164837b8c9e984e05c8cfad4c87774327e8f671a060cd49eb450a1c672ef2cb"
+    },
+    {
+      "id": "EV-VALIDATION-01",
+      "kind": "text",
+      "title": "Actual Harness validation summary (context, reports, review binding, human acceptance)",
+      "file": "handoff/rounds/AI-DOS-20261217-03/evidence/EV-VALIDATION-01.txt",
+      "bytes": 894,
+      "lines": 1,
+      "sha256": "7480503134e23dbd86646f7982dc0d17fb25d2301ecf41a8961dd7bb576078b3",
+      "note": ""
+    },
+    {
+      "id": "EV-TESTS-16",
+      "kind": "text",
+      "title": "Test command and result",
+      "file": "handoff/rounds/AI-DOS-20261217-03/evidence/EV-TESTS-16.txt",
+      "bytes": 197,
+      "lines": 1,
+      "sha256": "97e5e0794a13711f5ba078a108e3e6e3f29fc758440eddbabd76fbbebe782027",
+      "note": ""
+    },
+    {
+      "id": "EV-SOURCE-BASELINE",
+      "kind": "text",
+      "title": "Source baseline provenance",
+      "file": "handoff/rounds/AI-DOS-20261217-03/evidence/EV-SOURCE-BASELINE.txt",
+      "bytes": 305,
+      "lines": 1,
+      "sha256": "67d92e11bade517ef6a46f56c9f55907f3e3ae3589adcdf55db179c6ad8ed3cd",
+      "note": ""
+    }
+  ]
+}

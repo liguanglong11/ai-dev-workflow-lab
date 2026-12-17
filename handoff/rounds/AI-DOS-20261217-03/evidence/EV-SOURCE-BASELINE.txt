@@ -1,0 +1,1 @@
+v0.1.0 local source copied byte-for-byte to plugins/project-workbench; baseline commit eec7635. SOURCE_BASELINE.md and SOURCE_BASELINE.json contain sizes and SHA-256 of all 15 source files. Original local source directory /Users/wang/Downloads/AI-DOS/plugins/project-workbench was not modified or deleted.
