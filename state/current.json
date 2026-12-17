@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 20,
-  "as_of": "2026-12-17T20:55:00+08:00",
-  "updated_at": "2026-12-17T12:53:02.828Z",
+  "revision": 21,
+  "as_of": "2026-12-17T21:31:00+08:00",
+  "updated_at": "2026-12-17T13:30:40.606Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,9 +48,9 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "Round PW-20261217-06 (task title Round 06) parser fix implemented: parseReview reads verdict only from explicit Verdict fields / explicit final conclusion, ignores previous-review blocks/quotes/fences and historical PASS/FAIL; findings only from current Findings section, with old inline-block format still supported; missing/duplicate/conflicting verdict returns errors and receive rejects without writes. 44/44 tests; no historical Review metadata changed (MAICut not modified).",
+  "technical_state": "Round PW-20261217-06 (Project Workbench Round 06) is HARNESS_REPORTED: parseReview verdict/finding boundaries fixed; 44/44 tests; MAICut Round04 PASS review fixed sample regression; historical MAICut metadata NOT modified. Publication c2345cd3e024acc73a9eea6ec4ab541420b770e7 via interrupted publish verified by re-readback of 127 files (all matched); report hashes verified. Base aae01a24 (previous delivery) instead of main merge-base because 19MB cumulative diff caused GitHub upload fetch failed/EPIPE.",
   "plan_changes": [
-    "Round 06 (PW-20261217-06): Review Parser defect review and minimal fix; no plan scope change."
+    "Round 06 (PW-20261217-06): review parser boundaries and regression tests; no plan scope change."
   ],
   "risks": [
     {
@@ -94,14 +94,14 @@
   "open_decision_ids": [
     "D-0002"
   ],
-  "next_action": "Build/publish Round PW-20261217-06 for independent review; do not merge main.",
+  "next_action": "Await ChatGPT independent review of PW-20261217-06; do not merge main; historical Review metadata correction requires separate Human authorization.",
   "last_change": {
-    "at": "2026-12-17T12:53:02.828Z",
+    "at": "2026-12-17T13:30:40.606Z",
     "by": "agent",
-    "source": "Human-authorized task: Project Workbench Round 06 Review Parser audit/fix (MAICut Round04 PASS review misfiled as FAIL with false findings)",
+    "source": "Interrupted workbench_handoff_publish actually created handoff commit c2345; re-readback of 127 files via fetched handoff tree matched local snapshot; finalized HARNESS_REPORTED record",
     "evidence_refs": [
-      "EV-REVIEW-PARSER-FIX",
-      "EV-MAICUT-ROUND04-REVIEW"
+      "publication:c2345cd3e024acc73a9eea6ec4ab541420b770e7",
+      "EV-REVIEW-PARSER-FIX"
     ]
   },
   "next_node": "Await next explicit Human-authorised task"

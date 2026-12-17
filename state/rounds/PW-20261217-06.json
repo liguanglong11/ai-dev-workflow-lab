@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "round": "PW-20261217-06",
+  "project_id": "project-workbench",
+  "mode": "delivery",
+  "created_at": "2026-12-17T13:19:23.602Z",
+  "task": {
+    "task_id": "PW-20261217-06",
+    "title": "Project Workbench Round 06（PW-20261217-06）：审查并最小修复 parseReview 的 Verdict 误判（历史 FAIL 覆盖当前 PASS）与 Finding 误识别（正文 F-01/F-02 已解决文字产生伪 Findings）；明确 fail-closed 解析边界并保兼容；只调查不修改 MAICut 历史 Review 元数据。",
+    "text_path": "state/tasks/PW-20261217-06.md",
+    "text_sha256": "2490ce535e2e4d69dbc24690c862e54123a77ad91ad554bc150fb0e5d68ce063"
+  },
+  "commit": "2ebdaba7ed0e3c51838637951c768673ac7ab1ff",
+  "base_commit": "aae01a244e2990a1f277be351e35a4ef6ac0bbd6",
+  "branch": "review/pw-20261217-06-review-parser",
+  "changed_files": [
+    {
+      "path": "plugins/project-workbench/README.md",
+      "status": "modified",
+      "lines": 92,
+      "bytes": 9527,
+      "sha256": "4e43bc86f92aa948dd920c3b585288984bf5500e555d089f76f1eeffef5d2b39"
+    },
+    {
+      "path": "plugins/project-workbench/lib/handoff.js",
+      "status": "modified",
+      "lines": 611,
+      "bytes": 23324,
+      "sha256": "df79f7258a3469d62bffa272005b9ba5fc6f7253836296b19281c6dce218efdd"
+    },
+    {
+      "path": "plugins/project-workbench/lib/rounds.js",
+      "status": "modified",
+      "lines": 411,
+      "bytes": 21950,
+      "sha256": "df0c3b5ec532c28b24d9c1035b84317d0844e74c40a2e0d669f14b104f3d6a7b"
+    },
+    {
+      "path": "plugins/project-workbench/test/fixtures/maicut-round04-review.md",
+      "status": "added",
+      "lines": 68,
+      "bytes": 2840,
+      "sha256": "d2f15999e13e53bd6141a1b86dd1fc1ec2e00391a6afafb656e7d59ca708aebd"
+    },
+    {
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "status": "modified",
+      "lines": 628,
+      "bytes": 39024,
+      "sha256": "d8564d59cda48c05ac9673d905fa83e089d0666f81c224a13f8027b69700c0fb"
+    },
+    {
+      "path": "plugins/project-workbench/test/review-parser.test.mjs",
+      "status": "added",
+      "lines": 112,
+      "bytes": 5911,
+      "sha256": "329d03e59a6fbe7a22d1562a26e245f7255d69c546b8e6197a963041de4af8e3"
+    },
+    {
+      "path": "state/current.json",
+      "status": "modified",
+      "lines": 108,
+      "bytes": 4056,
+      "sha256": "8cd87056b2e4d6196a894a8b6ea83bbae60bc174fcb349028d36081c13faef0d"
+    }
+  ],
+  "plan_changes": [
+    "Round 06 (PW-20261217-06): review parser boundaries and regression tests; no plan scope change."
+  ],
+  "question": "请独立审查 Project Workbench Round 06（PW-20261217-06）Review Parser 缺陷修复：parseReview 是否只从明确 Verdict 字段/结论区取当前 verdict（不看历史 Review/引用/代码块），缺失/重复/冲突时失败关闭；Findings 是否只从当前 Findings 区域提取，正文 F-01/F-02 已解决说明与历史 review 列表不再造伪 finding，旧合法格式仍兼容；测试是否覆盖 MAICut Round04 原始 PASS 样本（SHA-256 d2f...）及其两个真实缺陷；并评断历史 Review 元数据纠正机制调查结论（无现有安全接口，建议未实施）是否充分。说明：本轮 intended base main merge-base 8cbc46f9… 产生的 19MB diff.patch 令 GitHub blob 上传 fetch failed/EPIPE，故改用上一正式交付 aae01a24… 为 base 重 build（7 文件 delta）；main 未变。请一并审查这一 base 调整是否可接受以及是否需要后续处理。请给 verdict 与 findings（文件行号）。",
+  "reports": {
+    "L1": "handoff/rounds/PW-20261217-06/L1.md",
+    "L2": "handoff/rounds/PW-20261217-06/L2.md",
+    "L3": "handoff/rounds/PW-20261217-06/L3.json"
+  },
+  "report_sha256": {
+    "L1": "4eb1b46c346bf0bda8ccd33f18e5e56b683f27bd5cade1b17678efbbcc1e035d",
+    "L2": "e3ae9f42cf5b6f5d12cbbc44975c102fb3319c03f9b29ac03a0b09c6d3fae6b4",
+    "L3": "e3ebff3003a98694f508267c137260a6f884949c9822f86818904ea502299046"
+  },
+  "evidence_index_path": "handoff/rounds/PW-20261217-06/L3.json",
+  "status_history": [
+    {
+      "status": "HARNESS_REPORTED",
+      "at": "2026-12-17T13:19:29.706Z",
+      "by": "workbench_handoff_publish",
+      "evidence_refs": [
+        "publication:c2345cd3e024acc73a9eea6ec4ab541420b770e7",
+        "report_hash:d607fc2811b785e3346e33c3e97b71e8383aeaf1ed280e87cbd45d8041b82c5a"
+      ]
+    }
+  ],
+  "publication": {
+    "branch": "handoff",
+    "commit": "c2345cd3e024acc73a9eea6ec4ab541420b770e7",
+    "published_at": "2026-12-17T13:19:29.706Z",
+    "verified": true,
+    "files_verified": 127,
+    "report_sha256": {
+      "L1": "4eb1b46c346bf0bda8ccd33f18e5e56b683f27bd5cade1b17678efbbcc1e035d",
+      "L2": "e3ae9f42cf5b6f5d12cbbc44975c102fb3319c03f9b29ac03a0b09c6d3fae6b4",
+      "L3": "e3ebff3003a98694f508267c137260a6f884949c9822f86818904ea502299046"
+    },
+    "report_hash": "d607fc2811b785e3346e33c3e97b71e8383aeaf1ed280e87cbd45d8041b82c5a",
+    "stable_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/current.md",
+    "round_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/rounds/PW-20261217-06/handoff.md",
+    "branch_created": false
+  },
+  "reviews": [],
+  "human_acceptance": null,
+  "context_revision": "e60f9751c495517de377f51fe7535dc1e8661a4f46141fa27f721633adf0e600"
+}

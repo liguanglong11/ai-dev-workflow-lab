@@ -1,0 +1,624 @@
+diff --git a/plugins/project-workbench/README.md b/plugins/project-workbench/README.md
+index ec01e32..62871b0 100644
+--- a/plugins/project-workbench/README.md
++++ b/plugins/project-workbench/README.md
+@@ -23,6 +23,12 @@
+ - `CHATGPT_REVIEWED`：只有 Human 通过 `/workbench confirm-review <round> <review-id>` 确认一条 pending review 后才设置。`workbench_handoff_receive` 只保存原文（hash）+ findings，review `status = pending_human_confirmation`，不改变三态；必须 `reviewed_commit == round.commit`，重复文本幂等、不覆盖。Agent 没有确认工具，不能靠 actor 字符串自称 Human。
+ - `HUMAN_ACCEPTED`：只有 Human 输入 `/workbench accept <round> <commit> [note]` 才记录（带 source、commit、时间）。不等于 merge/landing 授权。
+ 
++## Review 解析边界
++
++- `parseReview` 只从当前 Review 的明确 `Verdict` 字段（或 `Final conclusion` / `Final decision` 显式结论段）读取 verdict；previous review 标题块、引用块、代码块和正文提及的 PASS/FAIL 不参与判定。
++- Findings 只从当前 Review 的明确 `Findings` 区域提取；正文中提到的 F-01、`F-01/P1 — RESOLVED` 和历史 Review 列表不会生成新 finding。兼容 `Verdict: ...` 后紧跟 bullet list 的既有格式。
++- 缺失、重复或冲突的 verdict 会进入 `parseReview(...).errors`，`workbench_handoff_receive` / `receiveReview` fail closed，不写 review 或 finding。
++
+ ## 工具
+ 
+ 原有工具保持兼容：`workbench_status`、`workbench_project_add`、`workbench_project_new`、`workbench_handoff_build`、`workbench_handoff_publish`、`workbench_handoff_receive`。
+diff --git a/plugins/project-workbench/lib/handoff.js b/plugins/project-workbench/lib/handoff.js
+index 71ec72f..ce051fa 100644
+--- a/plugins/project-workbench/lib/handoff.js
++++ b/plugins/project-workbench/lib/handoff.js
+@@ -32,31 +32,277 @@ export function handoffBranchOf(project) {
+   return project.handoffBranch || 'handoff'
+ }
+ 
++function verdictToken(value) {
++  const s = String(value ?? '')
++    .replace(/[*`]/g, '')
++    .replace(/[–—]/g, '-')
++    .replace(/\s+/g, ' ')
++    .trim()
++    .toUpperCase()
++  const compact = s.replace(/[^A-Z]+/g, ' ').trim()
++  if (/^PASS WITH FINDINGS(?:\b|$)/.test(compact)) return 'PASS_WITH_FINDINGS'
++  if (/^PASS(?:\b|$)/.test(compact)) return 'PASS'
++  if (/^FAIL(?:\b|$)/.test(compact)) return 'FAIL'
++  return null
++}
++
++function labelLine(line) {
++  let s = String(line ?? '').trim()
++  if (!s || s.startsWith('>')) return null
++  s = s.replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)?/, '')
++  s = s.replace(/^#{1,6}\s*/, '')
++  s = s.replace(/\*\*|__|`/g, '').trim()
++  return s
++}
++
++function parseVerdictLabel(line) {
++  const s = labelLine(line)
++  if (!s) return null
++  if (/^(?:previous|prior|old|historical|earlier)\b/i.test(s)) return null
++  const m = s.match(/^(?:(?:current|final|overall)\s+)?verdict\b(.*)$/i)
++  if (!m) return null
++  let rest = m[1].trim()
++  if (!rest) return { empty: true }
++  if (/^[:：\-–—]/.test(rest)) rest = rest.slice(1).trim()
++  else if (!verdictToken(rest)) return null
++  if (!rest) return { empty: true }
++  return { value: verdictToken(rest), explicit: true }
++}
++
++function parseConclusionLabel(line) {
++  const s = labelLine(line)
++  if (!s) return null
++  if (/^(?:previous|prior|old|historical|earlier)\b/i.test(s)) return null
++  const m = s.match(/^(?:final\s+(?:decision|conclusion)|overall\s+conclusion)\b(.*)$/i)
++  if (!m) return null
++  let rest = m[1].trim()
++  if (!rest) return { empty: true }
++  if (/^[:：\-–—]/.test(rest)) rest = rest.slice(1).trim()
++  else if (!verdictToken(rest)) return null
++  if (!rest) return { empty: true }
++  return { value: verdictToken(rest), explicit: true }
++}
++
++function buildIgnoredMask(lines) {
++  const ignored = new Array(lines.length).fill(false)
++  let inFence = false
++  for (let i = 0; i < lines.length; i += 1) {
++    const s = lines[i].trim()
++    if (/^(?:```|~~~)/.test(s)) {
++      ignored[i] = true
++      inFence = !inFence
++      continue
++    }
++    if (inFence) { ignored[i] = true; continue }
++    if (/^\s*>/.test(lines[i])) ignored[i] = true
++  }
++  // A section explicitly about a previous review is quoted history, not the
++  // current review's verdict or findings list.
++  let priorLevel = 0
++  for (let i = 0; i < lines.length; i += 1) {
++    if (ignored[i]) continue
++    const h = lines[i].match(/^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/)
++    if (h) {
++      const level = h[1].length
++      const text = h[2].replace(/\*\*|`/g, '').trim()
++      if (priorLevel && level <= priorLevel) priorLevel = 0
++      if (!priorLevel && /(?:previous|prior|historical|earlier|old)\s+(?:review|round)/i.test(text)) priorLevel = level
++    }
++    if (priorLevel) ignored[i] = true
++  }
++  return ignored
++}
++
++function nextMeaningfulLine(lines, from, ignored) {
++  for (let i = from; i < lines.length; i += 1) {
++    if (ignored[i]) continue
++    const t = lines[i].trim()
++    if (!t) continue
++    if (/^[-*_]{3,}$/.test(t)) continue
++    return i
++  }
++  return -1
++}
++
++function isFindingsTitle(text) {
++  const t = String(text).replace(/\*\*|__|`/g, '').replace(/[：:]\s*$/, '').trim()
++  if (!t) return false
++  if (/^(?:no|not)\s+new\s+findings?\b/i.test(t)) return false
++  return /\bfindings?\b/i.test(t)
++}
++
++function atxHeading(line) {
++  const m = String(line).match(/^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/)
++  if (!m) return null
++  return { level: m[1].length, text: m[2].replace(/\*\*|`/g, '').trim() }
++}
++
++function looksLikePlainHeading(line) {
++  const t = line.trim().replace(/\*\*|`/g, '').replace(/[：:]\s*$/, '').trim()
++  if (!t || /^[-*+]\s/.test(t) || /^\d+[.)]\s/.test(t)) return false
++  if (/[.!?;。]$/.test(t)) return false
++  return t.length <= 80 && t.split(/\s+/).length <= 10
++}
++
++function findingEntry(line, { allowNumbered = false } = {}) {
++  let t = line.trim()
++  if (!t || t.startsWith('>')) return null
++  let m = t.match(/^(?:[-*+]\s+)(.*)$/)
++  if (m) t = m[1].trim()
++  else if (allowNumbered) {
++    m = t.match(/^\d+[.)]\s+(.*)$/)
++    if (m) t = m[1].trim()
++  }
++  t = t.replace(/^#{1,6}\s+/, '').replace(/\*\*|`/g, '').trim()
++  m = t.match(/^F[-_ ]?(\d{1,3})(?:\s*[\[(]\s*(P[0-2])\s*[\])])?\s*[:：\-–—]\s*(.+)$/i)
++  if (!m) return null
++  return { id: `F-${String(Number(m[1])).padStart(2, '0')}`, severity: m[2] ? m[2].toUpperCase() : null }
++}
++
++function findingSections(lines, ignored) {
++  const sections = []
++  for (let i = 0; i < lines.length; i += 1) {
++    if (ignored[i]) continue
++    const atx = atxHeading(lines[i])
++    let start = null
++    if (atx && isFindingsTitle(atx.text)) start = { level: atx.level }
++    if (!start) {
++      const t = lines[i].trim()
++      if (!atx && /^findings?\b/i.test(t.replace(/\*\*|`/g, '').replace(/[：:]\s*$/, '').trim())) start = { level: 0 }
++    }
++    if (!start) continue
++    let end = lines.length
++    for (let j = i + 1; j < lines.length; j += 1) {
++      if (ignored[j]) continue
++      const h = atxHeading(lines[j])
++      if (h) {
++        if (start.level === 0 || h.level <= start.level) { end = j; break }
++        continue
++      }
++      if (start.level === 0 && looksLikePlainHeading(lines[j]) && !findingEntry(lines[j], { allowNumbered: true })) {
++        end = j
++        break
++      }
++    }
++    sections.push({ start: i, end })
++    i = end - 1
++  }
++  return sections
++}
++
++function completeSeverities(lines, ignored, items) {
++  const sorted = [...items].sort((a, b) => a.line - b.line)
++  for (let index = 0; index < sorted.length; index += 1) {
++    const item = sorted[index]
++    if (item.severity) continue
++    const stop = index + 1 < sorted.length ? sorted[index + 1].line - 1 : lines.length
++    for (let i = item.line; i < Math.min(stop, item.line + 12, lines.length); i += 1) {
++      if (ignored[i]) continue
++      if (findingEntry(lines[i], { allowNumbered: true })) break
++      const m = lines[i].match(/\bSeverity\s*:\s*(P[0-2])\b/i)
++      if (m) { item.severity = m[1].toUpperCase(); break }
++    }
++  }
++  return sorted
++}
++
++function extractFindingsFromSections(lines, ignored, sections) {
++  const found = new Map()
++  for (const section of sections) {
++    for (let i = section.start + 1; i < section.end; i += 1) {
++      if (ignored[i]) continue
++      const e = findingEntry(lines[i], { allowNumbered: true })
++      if (!e || found.has(e.id)) continue
++      found.set(e.id, { ...e, line: i + 1, excerpt: lines[i].trim().slice(0, 240) })
++    }
++  }
++  return completeSeverities(lines, ignored, [...found.values()].sort((a, b) => a.line - b.line))
++}
++
+ export function parseReview(text) {
+   const source = String(text ?? '')
+-  const upper = source.toUpperCase()
++  const lines = source.replace(/\r\n?/g, '\n').split('\n')
++  const ignored = buildIgnoredMask(lines)
++  const errors = []
++  const verdictFields = []
++  const conclusionFields = []
++  let sawVerdictLabel = false
++
++  for (let i = 0; i < lines.length; i += 1) {
++    if (ignored[i]) continue
++    for (const [kind, label, bucket] of [['verdict', parseVerdictLabel(lines[i]), verdictFields], ['conclusion', parseConclusionLabel(lines[i]), conclusionFields]]) {
++      if (!label) continue
++      sawVerdictLabel = true
++      let at = i
++      let value = label.value
++      if (label.empty) {
++        const j = nextMeaningfulLine(lines, i + 1, ignored)
++        if (j < 0) { errors.push('VERDICT_INVALID'); break }
++        value = verdictToken(lines[j])
++        at = j
++      }
++      if (!value) { errors.push('VERDICT_INVALID'); break }
++      bucket.push({ value, at })
++      void kind
++      break
++    }
++  }
++
+   let verdict = null
+-  if (upper.includes('PASS_WITH_FINDINGS') || upper.includes('PASS WITH FINDINGS')) verdict = 'PASS_WITH_FINDINGS'
+-  else if (/\bFAIL\b/.test(upper)) verdict = 'FAIL'
+-  else if (/\bPASS\b/.test(upper)) verdict = 'PASS'
+-
+-  const seen = new Map()
+-  const lines = source.split('\n')
+-  lines.forEach((line, index) => {
+-    const match = line.match(/\bF[-\s_]?(\d{1,3})\b/i)
+-    if (!match) return
+-    const id = `F-${String(Number(match[1])).padStart(2, '0')}`
+-    if (seen.has(id)) return
+-    let severity = null
+-    for (let i = index + 1; i < Math.min(index + 8, lines.length); i += 1) {
+-      if (/\bF[-\s_]?\d{1,3}\b/i.test(lines[i])) break
+-      const found = lines[i].match(/\bSeverity\s*:\s*(P[0-2])\b/i)
+-      if (found) { severity = found[1].toUpperCase(); break }
++  if (verdictFields.length === 0 && conclusionFields.length === 0) {
++    if (!sawVerdictLabel) errors.push('VERDICT_MISSING')
++  } else if (verdictFields.length > 1) {
++    errors.push(new Set(verdictFields.map((v) => v.value)).size > 1 ? 'VERDICT_CONFLICT' : 'VERDICT_DUPLICATE')
++  } else if (verdictFields.length === 1) {
++    verdict = verdictFields[0].value
++    const conflicting = conclusionFields.some((v) => v.value !== verdict)
++    if (conflicting) { errors.push('VERDICT_CONFLICT'); verdict = null }
++    else if (conclusionFields.length > 1) errors.push('VERDICT_DUPLICATE')
++  } else if (conclusionFields.length > 1) {
++    errors.push(new Set(conclusionFields.map((v) => v.value)).size > 1 ? 'VERDICT_CONFLICT' : 'VERDICT_DUPLICATE')
++  } else {
++    verdict = conclusionFields[0].value
++  }
++
++  let findings = []
++  const sections = findingSections(lines, ignored)
++  let anchor = -1
++  if (sections.length > 0) {
++    findings = extractFindingsFromSections(lines, ignored, sections)
++  } else {
++    // Legacy review format: bullet findings immediately after the verdict.
++    anchor = [...verdictFields, ...conclusionFields].map((v) => v.at).sort((a, b) => a - b).at(-1) ?? -1
++    const first = anchor >= 0 ? nextMeaningfulLine(lines, anchor + 1, ignored) : -1
++    if (first >= 0) {
++      const startsList = findingEntry(lines[first], { allowNumbered: false }) || (anchor < 0 && /^\s*[-*+]\s+F[-\s_]\d/i.test(lines[first]))
++      if (startsList) {
++        const legacy = new Map()
++        for (let i = first; i < lines.length; i += 1) {
++          if (ignored[i]) continue
++          if (atxHeading(lines[i])) break
++          if (i !== first && looksLikePlainHeading(lines[i]) && !findingEntry(lines[i])) break
++          const e = findingEntry(lines[i], { allowNumbered: false })
++          if (e && !legacy.has(e.id)) legacy.set(e.id, { ...e, line: i + 1, excerpt: lines[i].trim().slice(0, 240) })
++        }
++        findings = completeSeverities(lines, ignored, [...legacy.values()])
++      }
+     }
+-    seen.set(id, { id, line: index + 1, excerpt: line.trim().slice(0, 240), ...(severity ? { severity } : {}) })
+-  })
++  }
++  if (findings.length === 0 && sections.length === 0 && anchor < 0) {
++    // Preserve the legacy findings-only parser input (no Verdict field), but
++    // require each item to start with an F-id at the beginning of a line.
++    const legacy = new Map()
++    for (let i = 0; i < lines.length; i += 1) {
++      if (ignored[i]) continue
++      const m = lines[i].trim().match(/^F[-\s_]?(\d{1,3})\b\s*(.+)$/i)
++      if (!m) continue
++      const id = `F-${String(Number(m[1])).padStart(2, '0')}`
++      if (!legacy.has(id)) legacy.set(id, { id, line: i + 1, excerpt: lines[i].trim().slice(0, 240) })
++    }
++    findings = completeSeverities(lines, ignored, [...legacy.values()])
++  }
+ 
+-  return { verdict, findings: [...seen.values()] }
++  return { verdict, findings, errors }
+ }
+ 
+ /**
+@@ -228,7 +474,8 @@ export function buildHandoff({
+     }
+   }
+   page += `## Reply format\n\n`
+-  page += `先给 verdict（PASS / PASS_WITH_FINDINGS / FAIL），再逐条列出 findings：\n\n`
++  page += `先写明确的 Verdict 字段（PASS / PASS_WITH_FINDINGS / FAIL），例如 \`Verdict: PASS\`。\n\n`
++  page += `只把**本轮新增** findings 写在 \`## Findings\` 区域；无新 findings 写 \`No new findings.\`。历史 Review、引用和已解决说明不要放进该区域。\n\n`
+   page += `- F-01: …（文件路径 + 行号）\n- F-02: …\n`
+ 
+   const manifest = {
+@@ -337,6 +584,7 @@ export function receiveReview({ cwd, round = null, text, now = new Date() } = {}
+   const reviewPath = join(roundDir, 'review.md')
+   const findingsPath = join(roundDir, 'findings.json')
+   const parsed = parseReview(source)
++  if (parsed.errors?.length) throw new Error(`review parse failed: ${parsed.errors.join('; ')}`)
+   const receivedAt = now.toISOString()
+   writeFileSync(reviewPath, `${source}\n`, 'utf8')
+   writeFileSync(
+diff --git a/plugins/project-workbench/lib/rounds.js b/plugins/project-workbench/lib/rounds.js
+index 186e52d..2ef7cb7 100644
+--- a/plugins/project-workbench/lib/rounds.js
++++ b/plugins/project-workbench/lib/rounds.js
+@@ -199,6 +199,9 @@ export function receiveRoundReview({ cwd, round, text, reviewedCommit, source =
+   if (existing) return { ok: true, duplicate: true, round: record.round, review: existing, text: `Review already recorded (${existing.id}); no overwrite.` }
+ 
+   const parsed = parseReview(String(text))
++  if (parsed.errors?.length) {
++    throw new MemoryError('REVIEW_PARSE_FAILED', `review parse failed: ${parsed.errors.join('; ')}`)
++  }
+   const at = now.toISOString()
+   const reviewSeq = (record.reviews?.length ?? 0) + 1
+   const reviewId = `R-${String(reviewSeq).padStart(2, '0')}`
+diff --git a/plugins/project-workbench/test/fixtures/maicut-round04-review.md b/plugins/project-workbench/test/fixtures/maicut-round04-review.md
+new file mode 100644
+index 0000000..f149592
+--- /dev/null
++++ b/plugins/project-workbench/test/fixtures/maicut-round04-review.md
+@@ -0,0 +1,68 @@
++MAICut — G1-T2 P1-1 Remediation Independent Re-review
++
++Verdict: PASS
++
++* Project: MAICut
++* Repository: liguanglong11/MAICut
++* Round: MAICut-20261217-04
++* Fixed code commit: 84e15ad9caee2a10c700cfe19246afdae67af5c2
++* Base: 6acfd6e0c9624437c178063b292e3404144d93cf
++* Previous review: MAICut-20261217-03, Review R-01, verdict FAIL
++
++Review scope
++
++This review evaluates only the remediation of the original F-01/P1 and F-02/P2 findings.
++
++F-01 / P1 — RESOLVED
++
++The remediation is sufficient.
++
++Evidence:
++
++* src/server/render.ts: shared killRenderProcessGroup() sends SIGKILL to the detached process group using process.kill(-child.pid, 'SIGKILL').
++* If group signaling fails, it falls back to child.kill('SIGKILL').
++* Both cancelJob() and runChild.fail() use the shared helper.
++* The existing settled guard remains in place, preventing duplicate settlement.
++* src/server/render.test.ts, test 24, starts a real child process and a long-lived descendant, triggers an exception through the stdout callback, and verifies that both processes terminate.
++
++The original risk of leaving Remotion/FFmpeg descendants alive after a callback failure is adequately addressed.
++
++F-02 / P2 — RESOLVED
++
++The remediation is sufficient.
++
++Evidence:
++
++* src/server/render.ts: completion state (done, output, stages and doneAt) is persisted before publishRender().
++* If completion persistence fails, the just-committed final output is removed, archive publication is not attempted, and stateLoadError remains latched.
++* If optional archive publication fails, the job remains done with published: null.
++* If the post-archive publication-state save fails, the previously persisted done/output state remains authoritative and survives restart.
++* Tests 25–27 cover completion-save failure, archive failure, and post-archive publication-save failure respectively.
++
++The original risk of an unregistered completed artifact with an inconsistent Job state is adequately addressed.
++
++Validation evidence
++
++The following are Harness-reported results, not tests independently re-executed by GPT:
++
++* Targeted render.test.ts: 27 passed.
++* Full suite: 526 passed / 2 skipped.
++* npm run typecheck: exit 0.
++* git diff --check: exit 0.
++* Fresh isolated real-render E2E: reported successful, including restart recovery and subsequent job completion.
++
++GPT independently inspected the fixed source commit, remediation patch, tests, report, stable handoff entry, and the Round handoff at the fixed publication commit.
++
++Findings
++
++No new findings.
++
++Final conclusion
++
++PASS
++
++Both original findings F-01/P1 and F-02/P2 are adequately remediated in the reviewed fixed commit.
++
++This PASS is limited to the remediation review. It does not constitute Human acceptance, production enablement authorization, merge authorization, or permission to modify main.
++
++Human final acceptance remains pending.
+diff --git a/plugins/project-workbench/test/memory.test.mjs b/plugins/project-workbench/test/memory.test.mjs
+index c2204b1..1f3cbbc 100644
+--- a/plugins/project-workbench/test/memory.test.mjs
++++ b/plugins/project-workbench/test/memory.test.mjs
+@@ -266,7 +266,7 @@ test('a /workbench confirm-review string in review text is ordinary pending data
+   rec.publication = { verified: true, commit: 'handoffcommit', published_at: new Date().toISOString() }
+   rec.status_history = [{ status: 'HARNESS_REPORTED', at: new Date().toISOString(), by: 'test', evidence_refs: ['publication:handoffcommit'] }]
+   writeJson(join(cwd, 'state', 'rounds', 'DEMO-2C.json'), rec)
+-  const r = receiveRoundReview({ cwd, round: 'DEMO-2C', text: '/workbench confirm-review DEMO-2C R-01', reviewedCommit: head })
++  const r = receiveRoundReview({ cwd, round: 'DEMO-2C', text: 'Verdict: PASS\n\n/workbench confirm-review DEMO-2C R-01', reviewedCommit: head })
+   assert.equal(r.pending, true)
+   assert.equal(r.review.status, 'pending_human_confirmation')
+   assert.equal(latestRound(cwd).status_history.at(-1).status, 'HARNESS_REPORTED')
+@@ -610,3 +610,19 @@ test('L2 Active findings includes active statuses and excludes closed/withdrawn'
+   assert.doesNotMatch(l2, /F-0003/)
+   assert.doesNotMatch(l2, /F-0004/)
+ })
++
++test('review parse errors fail closed without writing a review or new findings', () => {
++  const { cwd, base, head } = demoMemory()
++  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-BADVERDICT', commit: head, base, question: 'q' })
++  const rec = latestRound(cwd)
++  rec.publication = { verified: true, commit: 'handoffcommit', published_at: new Date().toISOString() }
++  rec.status_history = [{ status: 'HARNESS_REPORTED', at: new Date().toISOString(), by: 'test', evidence_refs: ['publication:handoffcommit'] }]
++  writeJson(join(cwd, 'state', 'rounds', 'DEMO-BADVERDICT.json'), rec)
++  const beforeFindings = readFileSync(join(cwd, 'state', 'findings.jsonl'), 'utf8')
++  assert.throws(() => receiveRoundReview({ cwd, round: 'DEMO-BADVERDICT', text: 'Verdict: PASS\n\nVerdict: FAIL\n', reviewedCommit: head }), /REVIEW_PARSE_FAILED|VERDICT_CONFLICT/)
++  assert.throws(() => receiveRoundReview({ cwd, round: 'DEMO-BADVERDICT', text: 'Review text without a verdict.\n', reviewedCommit: head }), /REVIEW_PARSE_FAILED|VERDICT_MISSING/)
++  assert.equal(latestRound(cwd).reviews.length, 0)
++  assert.equal(readFileSync(join(cwd, 'state', 'findings.jsonl'), 'utf8'), beforeFindings)
++  assert.equal(existsSync(join(cwd, 'state', 'reviews', 'DEMO-BADVERDICT')), false)
++  assert.equal(validateRounds(cwd).ok, true)
++})
+diff --git a/plugins/project-workbench/test/review-parser.test.mjs b/plugins/project-workbench/test/review-parser.test.mjs
+new file mode 100644
+index 0000000..63548c1
+--- /dev/null
++++ b/plugins/project-workbench/test/review-parser.test.mjs
+@@ -0,0 +1,112 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++
++import { parseReview } from '../lib/handoff.js'
++import { sha256 } from '../lib/util.js'
++
++const maicutReview = readFileSync(new URL('./fixtures/maicut-round04-review.md', import.meta.url), 'utf8')
++
++test('MAICut Round 04 fixture: historical FAIL/RESOLVED text does not override PASS or create findings', () => {
++  assert.equal(sha256(maicutReview), 'd2f15999e13e53bd6141a1b86dd1fc1ec2e00391a6afafb656e7d59ca708aebd')
++  const parsed = parseReview(maicutReview)
++  assert.equal(parsed.verdict, 'PASS')
++  assert.equal(parsed.findings.length, 0)
++  assert.deepEqual(parsed.errors, [])
++})
++
++test('current top PASS is not overridden by historical verdict FAIL in quoted/previous-review text', () => {
++  const parsed = parseReview(
++    'Review\n\nVerdict: PASS\n\nPrevious review said: verdict FAIL.\n\n```text\nVerdict: FAIL\nF-01: old finding\n```\n\n> Verdict: FAIL\n\nFindings\n\nNo new findings.\n',
++  )
++  assert.equal(parsed.verdict, 'PASS')
++  assert.deepEqual(parsed.findings, [])
++  assert.deepEqual(parsed.errors, [])
++})
++
++test('current top FAIL is not overridden by body mentions or quoted historical PASS', () => {
++  const parsed = parseReview('Verdict: FAIL\n\nThis is not a PASS.\n\nThe previous review was PASS.\n\nFindings\n\n- F-01: still open\n')
++  assert.equal(parsed.verdict, 'FAIL')
++  assert.deepEqual(parsed.findings.map((f) => f.id), ['F-01'])
++})
++
++test('resolved/referenced F-01/F-02 in the body never become new findings', () => {
++  const parsed = parseReview('Verdict: PASS\n\nThe review scope confirms F-01 and F-02 are RESOLVED. Prior findings F-01/F-02: resolved.\n\nFindings\n\nNo new findings.\n')
++  assert.equal(parsed.verdict, 'PASS')
++  assert.equal(parsed.findings.length, 0)
++  assert.deepEqual(parsed.errors, [])
++})
++
++test('a historical review list is not re-imported as current findings', () => {
++  const parsed = parseReview('Verdict: PASS\n\n## Previous Review\n- F-01 [P1]: old issue\n- F-02 [P2]: another old issue\n\n## Findings\n\nNo new findings.\n')
++  assert.equal(parsed.verdict, 'PASS')
++  assert.equal(parsed.findings.length, 0)
++  assert.deepEqual(parsed.errors, [])
++})
++
++test('only the current Findings section yields new findings with ids and severity', () => {
++  const parsed = parseReview('## Verdict\n\nPASS_WITH_FINDINGS\n\n## Confirmed\n1. F-01: previous item confirmed (not a finding)\n\n## Findings\n\n- F-03 [P2]: real new issue\n- F-04: second issue\nSeverity: P1\n\n## Final conclusion\n\nPASS_WITH_FINDINGS\n')
++  assert.equal(parsed.verdict, 'PASS_WITH_FINDINGS')
++  assert.deepEqual(parsed.findings.map((f) => [f.id, f.severity]), [['F-03', 'P2'], ['F-04', 'P1']])
++  assert.deepEqual(parsed.errors, [])
++})
++
++test('PASS with an explicit no-new-findings section yields zero findings', () => {
++  const parsed = parseReview('Verdict: PASS\n\n## Findings\n\nNo new findings.\n')
++  assert.equal(parsed.verdict, 'PASS')
++  assert.equal(parsed.findings.length, 0)
++  assert.deepEqual(parsed.errors, [])
++})
++
++test('missing, duplicate and conflicting verdicts fail closed instead of guessing', () => {
++  const missing = parseReview('Plain review text without a verdict.\n')
++  assert.equal(missing.verdict, null)
++  assert.ok(missing.errors.includes('VERDICT_MISSING'))
++
++  const duplicate = parseReview('Verdict: PASS\n\nVerdict: PASS\n')
++  assert.equal(duplicate.verdict, null)
++  assert.ok(duplicate.errors.includes('VERDICT_DUPLICATE'))
++
++  const conflict = parseReview('Verdict: PASS\n\nVerdict: FAIL\n')
++  assert.equal(conflict.verdict, null)
++  assert.ok(conflict.errors.includes('VERDICT_CONFLICT'))
++
++  const conclusionConflict = parseReview('Verdict: PASS\n\nFinal conclusion\n\nFAIL\n')
++  assert.equal(conclusionConflict.verdict, null)
++  assert.ok(conclusionConflict.errors.includes('VERDICT_CONFLICT'))
++})
++
++test('Markdown heading emphasis, numbered bullets and blank-line variations do not break boundaries', () => {
++  const parsed = parseReview('   ##   Verdict   \n\n\n **PASS** \n\n### New Findings\n\n1. **F-02 [P2]**: second issue\n2) F-03: third issue\n\n#### Final conclusion\n\n**PASS**\n')
++  assert.equal(parsed.verdict, 'PASS')
++  assert.deepEqual(parsed.findings.map((f) => f.id), ['F-02', 'F-03'])
++  assert.equal(parsed.findings[0].severity, 'P2')
++})
++
++test('final conclusion is a compatible verdict location when no top Verdict field exists', () => {
++  const parsed = parseReview('Review summary only.\n\nFinal conclusion\n\nPASS\n')
++  assert.equal(parsed.verdict, 'PASS')
++  assert.deepEqual(parsed.errors, [])
++})
++
++test('legacy inline and spaced Findings formats remain compatible', () => {
++  const inline = parseReview('Verdict: PASS_WITH_FINDINGS\n\n- F-01: src/a.js L1 — explain the change\n- F-02: notes.txt — typo\n')
++  assert.equal(inline.verdict, 'PASS_WITH_FINDINGS')
++  assert.deepEqual(inline.findings.map((f) => f.id), ['F-01', 'F-02'])
++  assert.deepEqual(inline.errors, [])
++
++  const spaced = parseReview('F-01 — first\n\nSeverity: P1\n\nF-02 — second\n\nSeverity: P2\n')
++  assert.deepEqual(spaced.findings.map((f) => [f.id, f.severity]), [['F-01', 'P1'], ['F-02', 'P2']])
++})
++
++test('legacy human-condensed Findings block remains compatible', () => {
++  const parsed = parseReview('Verdict: PASS_WITH_FINDINGS\n\nFindings summarized from the Human-supplied task text for Round TEST-1:\n- F-01 [P1]: legacy issue\n- F-02 [P1]: legacy second issue\n')
++  assert.equal(parsed.verdict, 'PASS_WITH_FINDINGS')
++  assert.deepEqual(parsed.findings.map((f) => f.id), ['F-01', 'F-02'])
++})
++
++test('findings inside a found section stop at the next section heading', () => {
++  const parsed = parseReview('## Verdict\n\nPASS\n\n## Findings\n\n- F-01 [P2]: actual issue\n\n## Validation evidence\n\n- F-02: this line is evidence context, not a finding\n')
++  assert.equal(parsed.verdict, 'PASS')
++  assert.deepEqual(parsed.findings.map((f) => f.id), ['F-01'])
++})
+diff --git a/state/current.json b/state/current.json
+index a69a4f5..3ce7542 100644
+--- a/state/current.json
++++ b/state/current.json
+@@ -1,8 +1,8 @@
+ {
+   "schema_version": 1,
+-  "revision": 19,
+-  "as_of": "2026-12-17T20:36:00+08:00",
+-  "updated_at": "2026-12-17T12:36:36.504Z",
++  "revision": 20,
++  "as_of": "2026-12-17T20:55:00+08:00",
++  "updated_at": "2026-12-17T12:53:02.828Z",
+   "project_id": "project-workbench",
+   "current_phase": "P1",
+   "current_milestone": "M3",
+@@ -48,9 +48,9 @@
+       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
+     ]
+   },
+-  "technical_state": "Round 09 is HARNESS_REPORTED: fixes PW-20261217-01 F-01/F-02/F-03 — contextRevision includes rounds/findings and round.context_revision is stored; review intake serialized-single-Harness-writer rule + optional descriptive reviewer; handoff L1/L2/L3 links with SHA-256, L2 Active findings, cumulative vs Round changes vs assessment distinction; 30/30 tests. Publication b55a00c77f46f4e64a7c1dc0c299df3ccd28ef9e, 112/112 files verified.",
++  "technical_state": "Round PW-20261217-06 (task title Round 06) parser fix implemented: parseReview reads verdict only from explicit Verdict fields / explicit final conclusion, ignores previous-review blocks/quotes/fences and historical PASS/FAIL; findings only from current Findings section, with old inline-block format still supported; missing/duplicate/conflicting verdict returns errors and receive rejects without writes. 44/44 tests; no historical Review metadata changed (MAICut not modified).",
+   "plan_changes": [
+-    "Round 09: fix PW-20261217-01 F-01/F-02/F-03; no plan scope change."
++    "Round 06 (PW-20261217-06): Review Parser defect review and minimal fix; no plan scope change."
+   ],
+   "risks": [
+     {
+@@ -94,14 +94,14 @@
+   "open_decision_ids": [
+     "D-0002"
+   ],
+-  "next_action": "Await ChatGPT independent review of Round 09; do not merge main.",
++  "next_action": "Build/publish Round PW-20261217-06 for independent review; do not merge main.",
+   "last_change": {
+-    "at": "2026-12-17T12:36:36.504Z",
++    "at": "2026-12-17T12:53:02.828Z",
+     "by": "agent",
+-    "source": "workbench_handoff_publish verified 112/112 handoff files and recorded HARNESS_REPORTED for AI-DOS-20261217-09",
++    "source": "Human-authorized task: Project Workbench Round 06 Review Parser audit/fix (MAICut Round04 PASS review misfiled as FAIL with false findings)",
+     "evidence_refs": [
+-      "publication:b55a00c77f46f4e64a7c1dc0c299df3ccd28ef9e",
+-      "EV-ROUND09-CHECKS"
++      "EV-REVIEW-PARSER-FIX",
++      "EV-MAICUT-ROUND04-REVIEW"
+     ]
+   },
+   "next_node": "Await next explicit Human-authorised task"
