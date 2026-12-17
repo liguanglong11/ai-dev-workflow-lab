@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 25,
-  "as_of": "2026-12-18T00:05:00+08:00",
-  "updated_at": "2026-12-17T15:45:59.248Z",
+  "revision": 26,
+  "as_of": "2026-12-18T00:35:00+08:00",
+  "updated_at": "2026-12-17T16:13:14.020Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,9 +48,9 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "Round PW-20261217-05 is HARNESS_REPORTED at publication 086f990d4ea27de6fbeccdaeffa0628b407c2adb (171/171 files verified). PW-20261217-04 R-01 F-01 remediation: repairPendingReviewFindings writes+validation now exception-safe with both-file rollback and explicit rollback-failure reporting; failure-injection tests pass. Unheaded structured F-01 review now parsed; PW04 R-01 finding_ids [F-0011] (F-01, P2, addressed not closed). 50/50 tests; validate passed. Round04 remains HARNESS_REPORTED; R-01 pending_human_confirmation; no CHATGPT_REVIEWED/HUMAN_ACCEPTED.",
+  "technical_state": "PW-20261217-07 final acceptance: READY_FOR_USE. renderL1 string-risk fix (7c3e526 / integrated commit 8ad1125) is in the loaded runtime; profile link is worktree08; AIPM fresh top-level Session session-29a4c833 verified automatic AGENTS injection + workbench_context; isolated AIPM sandbox E2E ran 3 internal commits with red→green tests, state sync r3→r4, one Round AIPM-PW-E2E-01, L1/L2/L3 readback, synthetic pending review → F-0002, no status escalation. 51/51 tests; validate passed. F-0006–0008 confirmed as old parser artifacts and withdrawn (history preserved). No unresolved P0/P1 functional blockers; R-02/R-05 are documented risks. Recommend freeze plugin feature work; Human confirmation/acceptance remain unchanged.",
   "plan_changes": [
-    "Round 05 (PW-20261217-05): fix PW-04 R-01 exception-safety finding and unheaded-findings parser gap; no workflow-3.0 implementation."
+    "Round 07 (PW-20261217-07): integrate renderL1 string-risk fix, reload real runtime, run AIPM top-level context restore + safe sandbox E2E, final acceptance. Freeze plugin feature work; no plan scope change."
   ],
   "risks": [
     {
@@ -94,14 +94,15 @@
   "open_decision_ids": [
     "D-0002"
   ],
-  "next_action": "Wait for Human confirm-review on pending R-01s (PW-20261217-03 and PW-20261217-04), then review/accept Round05 as appropriate. Do not confirm or accept as agent; do not change main.",
+  "next_action": "READY_FOR_USE — submit PW-20261217-07 for final independent ChatGPT review; freeze plugin feature work. Await Human confirm-review/accept; do not merge main.",
   "last_change": {
-    "at": "2026-12-17T15:45:59.248Z",
+    "at": "2026-12-17T16:13:14.020Z",
     "by": "agent",
-    "source": "Round PW-20261217-05 published and verified (086f990d...); update Current state (rev25)",
+    "source": "PW-20261217-07 final acceptance: runtime deployment + AIPM E2E verification; READY_FOR_USE",
     "evidence_refs": [
-      "publication:086f990d4ea27de6fbeccdaeffa0628b407c2adb",
-      "EV-PW05-TESTS"
+      "EV-PW07-RUNTIME",
+      "EV-PW07-AIPM-E2E",
+      "EV-PW07-TESTS"
     ]
   },
   "next_node": "Await next explicit Human-authorised task"
