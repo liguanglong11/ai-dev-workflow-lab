@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 24,
-  "as_of": "2026-12-17T23:55:00+08:00",
-  "updated_at": "2026-12-17T15:40:54.748Z",
+  "revision": 25,
+  "as_of": "2026-12-18T00:05:00+08:00",
+  "updated_at": "2026-12-17T15:45:59.248Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,7 +48,7 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "Round PW-20261217-05 remediation implemented for PW-20261217-04 R-01 F-01: repairPendingReviewFindings now wraps both writes + validation in exception-safe rollback; restores both files on failure, preserves original error and reports rollback failure explicitly. Also parser now accepts unheaded structured F-xx — Pn entries between Verdict and next top-level section; PW-20261217-04 R-01 finding_ids now [F-0011] (F-01 P2). 50/50 tests incl failure-injection; Round04 remains HARNESS_REPORTED, R-01 pending_human_confirmation.",
+  "technical_state": "Round PW-20261217-05 is HARNESS_REPORTED at publication 086f990d4ea27de6fbeccdaeffa0628b407c2adb (171/171 files verified). PW-20261217-04 R-01 F-01 remediation: repairPendingReviewFindings writes+validation now exception-safe with both-file rollback and explicit rollback-failure reporting; failure-injection tests pass. Unheaded structured F-01 review now parsed; PW04 R-01 finding_ids [F-0011] (F-01, P2, addressed not closed). 50/50 tests; validate passed. Round04 remains HARNESS_REPORTED; R-01 pending_human_confirmation; no CHATGPT_REVIEWED/HUMAN_ACCEPTED.",
   "plan_changes": [
     "Round 05 (PW-20261217-05): fix PW-04 R-01 exception-safety finding and unheaded-findings parser gap; no workflow-3.0 implementation."
   ],
@@ -94,14 +94,13 @@
   "open_decision_ids": [
     "D-0002"
   ],
-  "next_action": "Pending Human confirm-review for PW-20261217-03 R-01 and PW-20261217-04 R-01; deliver Round05 for ChatGPT review after build/publish. Do not confirm or accept as agent; do not change main.",
+  "next_action": "Wait for Human confirm-review on pending R-01s (PW-20261217-03 and PW-20261217-04), then review/accept Round05 as appropriate. Do not confirm or accept as agent; do not change main.",
   "last_change": {
-    "at": "2026-12-17T15:40:54.748Z",
+    "at": "2026-12-17T15:45:59.248Z",
     "by": "agent",
-    "source": "PW-20261217-05: ChatGPT review remediation for PW-20261217-04 Finding F-01 plus parser gap exposed during review intake",
+    "source": "Round PW-20261217-05 published and verified (086f990d...); update Current state (rev25)",
     "evidence_refs": [
-      "EV-PW05-ROLLBACK",
-      "EV-PW05-UNHEADED",
+      "publication:086f990d4ea27de6fbeccdaeffa0628b407c2adb",
       "EV-PW05-TESTS"
     ]
   },

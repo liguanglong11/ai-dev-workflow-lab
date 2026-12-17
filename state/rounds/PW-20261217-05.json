@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "round": "PW-20261217-05",
+  "project_id": "project-workbench",
+  "mode": "delivery",
+  "created_at": "2026-12-17T15:41:43.875Z",
+  "task": {
+    "task_id": "PW-20261217-05",
+    "title": "修复 PW-20261217-04 R-01 F-01 的 pending-review repair 异常安全问题（两文件写入/校验失败必须回滚），增加失败注入回归；并补上接收 PW-04 review 时暴露的 unheaded structured finding 解析边界。仅做该纠正，不实施工作流 3.0。",
+    "text_path": "state/tasks/PW-20261217-05.md",
+    "text_sha256": "02d7300da1ddcf54a3f861b4c15496951eef7fd03bff715652fe6dabe0550264"
+  },
+  "commit": "3a42ef14cd717992f684059da15803ccbf7be537",
+  "base_commit": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "branch": "review/pw-20261217-05-repair-rollback",
+  "changed_files": [
+    {
+      "path": "handoff/latest.json",
+      "status": "added",
+      "lines": 29,
+      "bytes": 1530,
+      "sha256": "efc48b6fbebff8d6491103912efde00825114da8bc3259edb807fc70e1dcd955"
+    },
+    {
+      "path": "plugins/project-workbench/README.md",
+      "status": "added",
+      "lines": 93,
+      "bytes": 10364,
+      "sha256": "95edef9a654eeb95be75871cf2225f2be4ac35651f64969c60b6c12e74ca5e5c"
+    },
+    {
+      "path": "plugins/project-workbench/lib/handoff.js",
+      "status": "added",
+      "lines": 635,
+      "bytes": 24852,
+      "sha256": "403e8e7a278a050983106d388d14e67876d510c6d49d730f4e7d8b58f10c760d"
+    },
+    {
+      "path": "plugins/project-workbench/lib/rounds.js",
+      "status": "added",
+      "lines": 529,
+      "bytes": 27888,
+      "sha256": "d6e6839106b8539b6b58ada208db2f6bc1aaaf37b0e53c61461c516fa14b00a5"
+    },
+    {
+      "path": "plugins/project-workbench/test/fixtures/pw-20261217-04-review.md",
+      "status": "added",
+      "lines": 71,
+      "bytes": 3605,
+      "sha256": "40e84269d5e41bc1702015f13246ba8b55566d781ef39c32448e55639234543b"
+    },
+    {
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "status": "added",
+      "lines": 753,
+      "bytes": 46419,
+      "sha256": "6730f6af2e5f3e3607ec44f496500a7dc847cd1005ea6fff6d39699f1448543f"
+    },
+    {
+      "path": "plugins/project-workbench/test/review-parser.test.mjs",
+      "status": "added",
+      "lines": 149,
+      "bytes": 8230,
+      "sha256": "b0c83982e241106ea37af9400b5da8eb2bb7dbd877769f3a5bdd9022cafea305"
+    },
+    {
+      "path": "state/current.json",
+      "status": "added",
+      "lines": 109,
+      "bytes": 4247,
+      "sha256": "d7b958cbb9863e177016affa84561a5e14c2c1181956edce2d1bddcfcd216911"
+    },
+    {
+      "path": "state/findings.jsonl",
+      "status": "added",
+      "lines": 11,
+      "bytes": 11216,
+      "sha256": "c2cf3ca2d87f4834bf4a2496da086d6d717d59f9f814205aacbe156ef56d0390"
+    },
+    {
+      "path": "state/reviews/PW-20261217-04/40e84269d5e41bc1702015f13246ba8b55566d781ef39c32448e55639234543b.md",
+      "status": "added",
+      "lines": 71,
+      "bytes": 3605,
+      "sha256": "40e84269d5e41bc1702015f13246ba8b55566d781ef39c32448e55639234543b"
+    },
+    {
+      "path": "state/rounds/PW-20261217-04.json",
+      "status": "added",
+      "lines": 324,
+      "bytes": 12268,
+      "sha256": "65612abcf65cd4be5dce8cd8fac76fca04ca179a98db01aec62f820153274498"
+    }
+  ],
+  "plan_changes": [
+    "Round 05 (PW-20261217-05): fix PW-04 R-01 exception-safety finding and unheaded-findings parser gap; no workflow-3.0 implementation."
+  ],
+  "question": "请独立审查 PW-20261217-05（PW-20261217-04 R-01 F-01 remediation）：1) repairPendingReviewFindings 是否把 findings 写入、round 写入与 validation 全部放进异常安全边界，任一异常恢复两份原文件；2) 回滚失败是否保留原错误并显式报告 REVIEW_REPAIR_ROLLBACK_FAILED；3) 失败注入测试是否覆盖第一次写失败、第一次写成功/第二次写失败、validation 失败并证明两文件 byte-for-byte 恢复；4) 是否保持只作用于 pending review、无 DB/general transaction；5) 是否仍无 CHATGPT_REVIEWED/HUMAN_ACCEPTED，R-01 仍 pending、round 仍 HARNESS_REPORTED；6) 新补的 unheaded structured finding 规则（PW-04 review 没有 Findings 标题）是否正确且没有误伤已有 review 样本；7) PW04 R-01 是否现在有 F-0011（F-01 P2）而非空 finding_ids。请给 verdict 与 findings（文件+行号）。说明：f9af 是上一轮被审 commit；本轮业务 commit 见 record。",
+  "reports": {
+    "L1": "handoff/rounds/PW-20261217-05/L1.md",
+    "L2": "handoff/rounds/PW-20261217-05/L2.md",
+    "L3": "handoff/rounds/PW-20261217-05/L3.json"
+  },
+  "report_sha256": {
+    "L1": "1db01b7e7236695e1cd12363d29ddb22e9d4777b8ff5f696df277d36d113d51e",
+    "L2": "68b8b0b1ca2fa7a623db6c2c18561c65ecb934e0226193f7faccad34be0dd185",
+    "L3": "430092f76e03bbefa3ae0bd2120952afceb9c8300f98fe028af94e8822dc9742"
+  },
+  "evidence_index_path": "handoff/rounds/PW-20261217-05/L3.json",
+  "status_history": [
+    {
+      "status": "HARNESS_REPORTED",
+      "at": "2026-12-17T15:41:52.895Z",
+      "by": "workbench_handoff_publish",
+      "evidence_refs": [
+        "publication:086f990d4ea27de6fbeccdaeffa0628b407c2adb",
+        "report_hash:5de493093b2222e6590fb5895f7e8ed029332a296d972121efb16d3ee3ab2db9"
+      ]
+    }
+  ],
+  "publication": {
+    "branch": "handoff",
+    "commit": "086f990d4ea27de6fbeccdaeffa0628b407c2adb",
+    "published_at": "2026-12-17T15:41:52.895Z",
+    "verified": true,
+    "files_verified": 171,
+    "report_sha256": {
+      "L1": "1db01b7e7236695e1cd12363d29ddb22e9d4777b8ff5f696df277d36d113d51e",
+      "L2": "68b8b0b1ca2fa7a623db6c2c18561c65ecb934e0226193f7faccad34be0dd185",
+      "L3": "430092f76e03bbefa3ae0bd2120952afceb9c8300f98fe028af94e8822dc9742"
+    },
+    "report_hash": "5de493093b2222e6590fb5895f7e8ed029332a296d972121efb16d3ee3ab2db9",
+    "stable_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/current.md",
+    "round_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/rounds/PW-20261217-05/handoff.md",
+    "branch_created": false
+  },
+  "reviews": [],
+  "human_acceptance": null,
+  "context_revision": "7d31cbbe4f1a840853699365f713e4b66e6e2788f11af7d52ed07215603437d5"
+}
