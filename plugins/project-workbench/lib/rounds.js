@@ -268,6 +268,7 @@ export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 
  */
 export function repairPendingReviewFindings({
   cwd, round, reviewId, expectedTextSha256, reason = '', now = new Date(),
+  writeRound = writeRoundDoc, writeFindings = writeJsonl, check = validateRounds,
 } = {}) {
   const record = readRoundDoc(cwd, round)
   if (!record) throw new MemoryError('ROUND_NOT_FOUND', `round ${round} not found`)
@@ -341,13 +342,25 @@ export function repairPendingReviewFindings({
       added_finding_ids: added.map((f) => f.id),
     },
   ]
-  writeJsonl(findingsFile, workingFindings)
-  writeRoundDoc(cwd, record)
-  const check = validateRounds(cwd)
-  if (!check.ok) {
-    writeRoundDoc(cwd, JSON.parse(previousRecord))
-    writeFileSync(findingsFile, previousFindings, 'utf8')
-    throw new MemoryError('REVIEW_REPAIR_VALIDATION_FAILED', check.errors.join('; '))
+  try {
+    writeFindings(findingsFile, workingFindings)
+    writeRound(cwd, record)
+    const checked = check(cwd)
+    if (!checked.ok) throw new MemoryError('REVIEW_REPAIR_VALIDATION_FAILED', checked.errors.join('; '))
+  } catch (error) {
+    const rollbackFailures = []
+    try { writeFileSync(findingsFile, previousFindings, 'utf8') } catch (rollbackError) {
+      rollbackFailures.push(`findings: ${rollbackError?.message ?? String(rollbackError)}`)
+    }
+    try { writeRound(cwd, JSON.parse(previousRecord)) } catch (rollbackError) {
+      rollbackFailures.push(`round: ${rollbackError?.message ?? String(rollbackError)}`)
+    }
+    if (rollbackFailures.length > 0) {
+      const wrapped = new MemoryError(error?.code ?? 'REVIEW_REPAIR_FAILED', `${error?.message ?? String(error)}; REVIEW_REPAIR_ROLLBACK_FAILED: ${rollbackFailures.join(' | ')}`)
+      wrapped.cause = error
+      throw wrapped
+    }
+    throw error
   }
   return {
     ok: true,

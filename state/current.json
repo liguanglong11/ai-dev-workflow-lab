@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 23,
-  "as_of": "2026-12-17T23:28:00+08:00",
-  "updated_at": "2026-12-17T15:27:37.676Z",
+  "revision": 24,
+  "as_of": "2026-12-17T23:55:00+08:00",
+  "updated_at": "2026-12-17T15:40:54.748Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,9 +48,9 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "Round PW-20261217-04 (review parser correctness batch) is HARNESS_REPORTED at publication 5d9985f62eecc9dcbff047e1c9d57fd751a76fb1 (158/158 handoff files verified). findingSections plain-heading boundary fixed; Required correction: no longer ends Findings. F-01/F-02 parsed P2; malformed unscoped findings produce FINDINGS_UNSCOPED. workbench_review_repair added; PW-20261217-03 R-01 now finding_ids F-0009+F-0010 (F-0010 is F-02, P2, open). Original review SHA b7339413… unchanged; R-01 remains pending_human_confirmation; Round03 remains HARNESS_REPORTED; no CHATGPT_REVIEWED/HUMAN_ACCEPTED. 48/48 tests; validate passed. state/findings only F-0010 added; other state unchanged.",
+  "technical_state": "Round PW-20261217-05 remediation implemented for PW-20261217-04 R-01 F-01: repairPendingReviewFindings now wraps both writes + validation in exception-safe rollback; restores both files on failure, preserves original error and reports rollback failure explicitly. Also parser now accepts unheaded structured F-xx — Pn entries between Verdict and next top-level section; PW-20261217-04 R-01 finding_ids now [F-0011] (F-01 P2). 50/50 tests incl failure-injection; Round04 remains HARNESS_REPORTED, R-01 pending_human_confirmation.",
   "plan_changes": [
-    "Round 04 (PW-20261217-04): review parser plain-heading boundary fix and pending-review finding metadata repair; no workflow-3.0 implementation and no plan scope change."
+    "Round 05 (PW-20261217-05): fix PW-04 R-01 exception-safety finding and unheaded-findings parser gap; no workflow-3.0 implementation."
   ],
   "risks": [
     {
@@ -94,14 +94,15 @@
   "open_decision_ids": [
     "D-0002"
   ],
-  "next_action": "Await Human confirm-review of PW-20261217-03 R-01 now that finding_ids F-0009/F-0010 are complete; then await ChatGPT review of PW-20261217-04. Do not confirm/accept as agent; do not change finding status or main.",
+  "next_action": "Pending Human confirm-review for PW-20261217-03 R-01 and PW-20261217-04 R-01; deliver Round05 for ChatGPT review after build/publish. Do not confirm or accept as agent; do not change main.",
   "last_change": {
-    "at": "2026-12-17T15:27:37.676Z",
+    "at": "2026-12-17T15:40:54.748Z",
     "by": "agent",
-    "source": "Round PW-20261217-04 published and verified (publication 5d9985f6…); update Current state only",
+    "source": "PW-20261217-05: ChatGPT review remediation for PW-20261217-04 Finding F-01 plus parser gap exposed during review intake",
     "evidence_refs": [
-      "publication:5d9985f62eecc9dcbff047e1c9d57fd751a76fb1",
-      "EV-PW04-TESTS"
+      "EV-PW05-ROLLBACK",
+      "EV-PW05-UNHEADED",
+      "EV-PW05-TESTS"
     ]
   },
   "next_node": "Await next explicit Human-authorised task"

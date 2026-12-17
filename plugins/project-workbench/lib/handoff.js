@@ -280,22 +280,24 @@ export function parseReview(text) {
   if (sections.length > 0) {
     findings = extractFindingsFromSections(lines, ignored, sections)
   } else {
-    // Legacy review format: bullet findings immediately after the verdict.
-    anchor = [...verdictFields, ...conclusionFields].map((v) => v.at).sort((a, b) => a - b).at(-1) ?? -1
-    const first = anchor >= 0 ? nextMeaningfulLine(lines, anchor + 1, ignored) : -1
-    if (first >= 0) {
-      const startsList = findingEntry(lines[first], { allowNumbered: false }) || (anchor < 0 && /^\s*[-*+]\s+F[-\s_]\d/i.test(lines[first]))
-      if (startsList) {
-        const legacy = new Map()
-        for (let i = first; i < lines.length; i += 1) {
-          if (ignored[i]) continue
-          if (atxHeading(lines[i])) break
-          if (i !== first && isReviewTopLevelPlainHeading(lines[i])) break
-          const e = findingEntry(lines[i], { allowNumbered: false })
-          if (e && !legacy.has(e.id)) legacy.set(e.id, { ...e, line: i + 1, excerpt: lines[i].trim().slice(0, 240) })
-        }
-        findings = completeSeverities(lines, ignored, [...legacy.values()])
+    // Reviews may omit the literal `Findings` heading but still present
+    // structured F-xx entries before the next review-level section. Scan that
+    // pre-conclusion body for finding entries instead of requiring the first
+    // line after the verdict to be a bullet (the old legacy assumption).
+    // Start at the first explicit verdict/conclusion: a review with both a top
+    // Verdict field and a closing Final conclusion must not start its implicit
+    // findings scan after the top findings were already presented.
+    anchor = [...verdictFields, ...conclusionFields].map((v) => v.at).sort((a, b) => a - b).at(0) ?? -1
+    if (anchor >= 0) {
+      const legacy = new Map()
+      for (let i = anchor + 1; i < lines.length; i += 1) {
+        if (ignored[i]) continue
+        if (atxHeading(lines[i])) break
+        if (isReviewTopLevelPlainHeading(lines[i])) break
+        const e = findingEntry(lines[i], { allowNumbered: true })
+        if (e && !legacy.has(e.id)) legacy.set(e.id, { ...e, line: i + 1, excerpt: lines[i].trim().slice(0, 240) })
       }
+      findings = completeSeverities(lines, ignored, [...legacy.values()])
     }
   }
   if (findings.length === 0 && sections.length === 0 && anchor < 0) {

@@ -281,7 +281,44 @@
     "round_url": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/handoff/handoff/rounds/PW-20261217-04/handoff.md",
     "branch_created": false
   },
-  "reviews": [],
+  "reviews": [
+    {
+      "id": "R-01",
+      "status": "pending_human_confirmation",
+      "received_at": "2026-12-17T15:38:02.386Z",
+      "source": "ChatGPT review text submitted via workbench_handoff_receive",
+      "reviewer": "ChatGPT independent reviewer",
+      "reviewed_commit": "f9af8394b56f84a56200ee3803e887b3b2ac74b5",
+      "verdict": "PASS_WITH_FINDINGS",
+      "text_sha256": "40e84269d5e41bc1702015f13246ba8b55566d781ef39c32448e55639234543b",
+      "text_path": "state/reviews/PW-20261217-04/40e84269d5e41bc1702015f13246ba8b55566d781ef39c32448e55639234543b.md",
+      "finding_ids": [
+        "F-0011"
+      ],
+      "repair_history": [
+        {
+          "at": "2026-12-17T15:40:18.329Z",
+          "by": "workbench_review_repair",
+          "reason": "PW-20261217-05: reparse unchanged PW-04 review after implicit-unheaded-findings fix; unheaded F-01 was missed by stale code",
+          "text_sha256": "40e84269d5e41bc1702015f13246ba8b55566d781ef39c32448e55639234543b",
+          "previous_finding_ids": [],
+          "parsed_finding_ids": [
+            "F-01"
+          ],
+          "matched": [
+            {
+              "source_id": "F-01",
+              "finding_id": "F-0011",
+              "existing": false
+            }
+          ],
+          "added_finding_ids": [
+            "F-0011"
+          ]
+        }
+      ]
+    }
+  ],
   "human_acceptance": null,
   "context_revision": "12977992998af348ea1a6caccc06034a23782191285e7aeeb6b566c41f3d0d40"
 }

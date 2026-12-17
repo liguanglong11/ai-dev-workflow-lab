@@ -7,6 +7,7 @@ import { sha256 } from '../lib/util.js'
 
 const maicutReview = readFileSync(new URL('./fixtures/maicut-round04-review.md', import.meta.url), 'utf8')
 const pw03Review = readFileSync(new URL('./fixtures/pw-20261217-03-review.md', import.meta.url), 'utf8')
+const pw04Review = readFileSync(new URL('./fixtures/pw-20261217-04-review.md', import.meta.url), 'utf8')
 
 test('MAICut Round 04 fixture: historical FAIL/RESOLVED text does not override PASS or create findings', () => {
   assert.equal(sha256(maicutReview), 'd2f15999e13e53bd6141a1b86dd1fc1ec2e00391a6afafb656e7d59ca708aebd')
@@ -137,4 +138,12 @@ test('finding-looking lines outside the Findings section produce a detectable er
   )
   assert.deepEqual(parsed.findings.map((f) => f.id), ['F-01'])
   assert.ok(parsed.errors.some((e) => e.startsWith('FINDINGS_UNSCOPED:') && e.includes('F-02')))
+})
+
+test('PW-20261217-04 review without a Findings heading exposes its explicit structured F-01', () => {
+  assert.equal(sha256(pw04Review), '40e84269d5e41bc1702015f13246ba8b55566d781ef39c32448e55639234543b')
+  const parsed = parseReview(pw04Review)
+  assert.equal(parsed.verdict, 'PASS_WITH_FINDINGS')
+  assert.deepEqual(parsed.findings.map((f) => [f.id, f.severity, f.line]), [['F-01', 'P2', 16]])
+  assert.deepEqual(parsed.errors, [])
 })

@@ -8,7 +8,7 @@ import { createServer } from 'node:http'
 
 import {
   initializeMemory, validateMemory, updateMemory, loadProject, loadPlan, loadCurrent,
-  contextRevision, migrateDocument, statePaths, writeJson, MemoryError,
+  contextRevision, migrateDocument, statePaths, writeJson, writeRoundDoc, MemoryError,
 } from '../lib/memory.js'
 import { validateRounds, receiveRoundReview, repairPendingReviewFindings, confirmRoundReviewByHuman, recordHumanAcceptance, updateFindingStatus, latestRound, verifyHumanCommandInvocation } from '../lib/rounds.js'
 import { buildRound, readRoundReport, readEvidenceIndex, getEvidence, filterEvidenceEntries, searchEvidenceContent, renderL2 } from '../lib/reports.js'
@@ -664,5 +664,90 @@ test('pending review repair adds only the missed parsed finding and preserves re
   assert.deepEqual(after.reviews[0].repair_history[0].added_finding_ids, [missed])
   assert.equal(repairPendingReviewFindings({ cwd, round: 'DEMO-REPAIR', reviewId: 'R-01', expectedTextSha256: before.reviews[0].text_sha256 }).changed, false)
   assert.equal(validateMemory(cwd).ok, true)
+  assert.equal(validateRounds(cwd).ok, true)
+})
+
+test('pending review repair rolls back both files when the second write or validation throws', () => {
+  const { cwd, base, head } = demoMemory()
+  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-REPAIR-FAIL', commit: head, base, question: 'q' })
+  const rec = latestRound(cwd)
+  rec.publication = { verified: true, commit: 'handoffcommit', published_at: new Date().toISOString() }
+  rec.status_history = [{ status: 'HARNESS_REPORTED', at: new Date().toISOString(), by: 'test', evidence_refs: ['publication:handoffcommit'] }]
+  writeJson(join(cwd, 'state', 'rounds', 'DEMO-REPAIR-FAIL.json'), rec)
+  const text = 'Verdict: PASS_WITH_FINDINGS\n\n## Findings\n\nF-01 [P1]: first issue\nF-02 [P2]: second issue\n'
+  const received = receiveRoundReview({ cwd, round: 'DEMO-REPAIR-FAIL', text, reviewedCommit: head })
+  assert.equal(received.findings.length, 2)
+  const before = latestRound(cwd)
+  const ids = before.reviews[0].finding_ids
+  const missed = ids[1]
+  const findingsFile = join(cwd, 'state', 'findings.jsonl')
+  const rows = readFileSync(findingsFile, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((f) => f.id !== missed)
+  writeFileSync(findingsFile, rows.map((f) => JSON.stringify(f)).join('\n') + '\n', 'utf8')
+  before.reviews[0].finding_ids = [ids[0]]
+  writeJson(join(cwd, 'state', 'rounds', 'DEMO-REPAIR-FAIL.json'), before)
+  const beforeFindings = readFileSync(findingsFile)
+  const roundFile = join(cwd, 'state', 'rounds', 'DEMO-REPAIR-FAIL.json')
+  const beforeRound = readFileSync(roundFile)
+  const sha = before.reviews[0].text_sha256
+
+  // Inject a failure square on the second write: findings is written first,
+  // then the injected writeRound throws once; rollback uses the real writer.
+  let calls = 0
+  const injected = new Error('injected second write failure')
+  let sawFirstWrite = false
+  try {
+    repairPendingReviewFindings({ cwd, round: 'DEMO-REPAIR-FAIL', reviewId: 'R-01', expectedTextSha256: sha,
+      writeRound: (cwdArg, record) => {
+        calls += 1
+        if (calls === 1) { sawFirstWrite = readFileSync(findingsFile, 'utf8').includes(missed); throw injected }
+        return writeRoundDoc(cwdArg, record)
+      },
+    })
+    assert.fail('expected injected failure')
+  } catch (error) {
+    assert.equal(error, injected)
+  }
+  assert.equal(sawFirstWrite, true)
+  assert.equal(calls, 2)
+  assert.deepEqual(readFileSync(findingsFile), beforeFindings)
+  assert.deepEqual(readFileSync(roundFile), beforeRound)
+  assert.equal(validateRounds(cwd).ok, true)
+
+  // If rollback itself fails, the original error must survive and the failure
+  // must be explicit (no silent partial state).
+  const rollbackError = new Error('injected persistent round write failure')
+  let thrown
+  try {
+    repairPendingReviewFindings({ cwd, round: 'DEMO-REPAIR-FAIL', reviewId: 'R-01', expectedTextSha256: sha,
+      writeRound: () => { throw rollbackError },
+    })
+  } catch (error) { thrown = error }
+  assert.ok(thrown)
+  assert.equal(thrown.cause, rollbackError)
+  assert.match(thrown.message, /injected persistent round write failure/)
+  assert.match(thrown.message, /REVIEW_REPAIR_ROLLBACK_FAILED/)
+  assert.deepEqual(readFileSync(findingsFile), beforeFindings)
+  assert.deepEqual(readFileSync(roundFile), beforeRound)
+
+  assert.throws(() => repairPendingReviewFindings({ cwd, round: 'DEMO-REPAIR-FAIL', reviewId: 'R-01', expectedTextSha256: sha,
+    check: () => ({ ok: false, errors: ['injected validation failure'] }),
+  }), /injected validation failure/)
+  assert.deepEqual(readFileSync(findingsFile), beforeFindings)
+  assert.deepEqual(readFileSync(roundFile), beforeRound)
+
+  const firstWriteError = new Error('injected first write failure')
+  try {
+    repairPendingReviewFindings({ cwd, round: 'DEMO-REPAIR-FAIL', reviewId: 'R-01', expectedTextSha256: sha,
+      writeFindings: () => { throw firstWriteError },
+    })
+    assert.fail('expected injected first-write failure')
+  } catch (error) { assert.equal(error, firstWriteError) }
+  assert.deepEqual(readFileSync(findingsFile), beforeFindings)
+  assert.deepEqual(readFileSync(roundFile), beforeRound)
+
+  // Normal retry still completes once writes are possible again.
+  const out = repairPendingReviewFindings({ cwd, round: 'DEMO-REPAIR-FAIL', reviewId: 'R-01', expectedTextSha256: sha })
+  assert.equal(out.changed, true)
+  assert.deepEqual(latestRound(cwd).reviews[0].finding_ids, ids)
   assert.equal(validateRounds(cwd).ok, true)
 })
