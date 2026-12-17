@@ -11,8 +11,10 @@ import {
   contextRevision, migrateDocument, statePaths, writeJson, MemoryError,
 } from '../lib/memory.js'
 import { validateRounds, receiveRoundReview, confirmRoundReviewByHuman, recordHumanAcceptance, updateFindingStatus, latestRound, verifyHumanCommandInvocation } from '../lib/rounds.js'
-import { buildRound, readRoundReport, readEvidenceIndex, getEvidence, filterEvidenceEntries } from '../lib/reports.js'
+import { buildRound, readRoundReport, readEvidenceIndex, getEvidence, filterEvidenceEntries, searchEvidenceContent } from '../lib/reports.js'
 import { buildPreflight } from '../lib/preflight.js'
+import { buildInbox } from '../lib/inbox.js'
+import { startReviewRound } from '../lib/round-start.js'
 import { publishRound } from '../lib/publish.js'
 import { verifyPublishedFile } from '../lib/github.js'
 import { addProjects, validateWorkspaceMapping } from '../lib/registry.js'
@@ -439,4 +441,49 @@ test('preflight git status is tri-state: clean, dirty, and unknown is never clea
   assert.equal(unknown.checks.git.dirty, null)
   assert.ok(unknown.warnings.some((w) => w.includes('unknown') && w.includes('not clean')))
   assert.equal(unknown.checks.git.status === 'clean', false)
+})
+
+test('workbench inbox is a read-only pending-review summary across registered projects', () => {
+  const { cwd } = demoMemory()
+  writeJson(join(statePaths(cwd).rounds, 'DEMO-INBOX.json'), {
+    round: 'DEMO-INBOX', created_at: '2026-12-17T00:00:00.000Z',
+    status_history: [{ status: 'HARNESS_REPORTED' }],
+    reviews: [{ id: 'R-01', status: 'pending_human_confirmation' }, { id: 'R-00', status: 'confirmed' }],
+  })
+  const before = readFileSync(join(cwd, 'state', 'current.json'), 'utf8')
+  const inbox = buildInbox([{ id: 'demo', name: 'Demo', localPath: cwd }, { id: 'no-path', name: 'No Path' }])
+  assert.equal(inbox.pendingCount, 1)
+  assert.ok(inbox.pendingReviews.includes('DEMO-INBOX:R-01'))
+  assert.match(inbox.text, /DEMO-INBOX · HARNESS_REPORTED/)
+  assert.match(inbox.text, /DEMO-INBOX:R-01/)
+  assert.match(inbox.text, /No Path \(no-path\) — no localPath/)
+  assert.equal(readFileSync(join(cwd, 'state', 'current.json'), 'utf8'), before)
+})
+
+test('round-start creates a clean review branch without committing or changing memory', () => {
+  const { cwd } = demoMemory()
+  git(cwd, ['add', '.'])
+  git(cwd, ['commit', '-m', 'state'])
+  const head = git(cwd, ['rev-parse', 'HEAD'])
+  const before = readFileSync(join(cwd, 'state', 'current.json'), 'utf8')
+  const started = startReviewRound({ cwd, round: 'DEMO-START-08', branch: 'review/demo-start-08' })
+  assert.equal(started.base, head)
+  assert.equal(git(cwd, ['branch', '--show-current']), 'review/demo-start-08')
+  assert.equal(git(cwd, ['rev-parse', 'HEAD']), head)
+  assert.equal(readFileSync(join(cwd, 'state', 'current.json'), 'utf8'), before)
+  assert.throws(() => startReviewRound({ cwd, round: 'DEMO-START-09', branch: 'review/demo-start-08' }), /already exists/)
+  assert.throws(() => startReviewRound({ cwd, round: 'DEMO-START-09', branch: 'main' }), /review\//)
+  writeFileSync(join(cwd, 'dirty.txt'), 'x')
+  assert.throws(() => startReviewRound({ cwd, round: 'DEMO-START-09', branch: 'review/demo-start-09' }), /uncommitted changes/)
+})
+
+test('evidence content search returns bounded snippets and does not expose payloads', () => {
+  const { cwd, base, head } = demoMemory()
+  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-SEARCH', commit: head, base, question: 'q', checks: 'SENTINEL_CONTENT_SEARCH' })
+  const found = searchEvidenceContent(cwd, 'DEMO-SEARCH', { query: 'sentinel_content_search' })
+  assert.ok(found.hits.length >= 1)
+  assert.ok(found.hits.every((h) => h.id && typeof h.snippet === 'string' && !('content' in h)))
+  assert.ok(found.hits.some((h) => h.kind === 'checks' && h.line === 1 && h.snippet.includes('SENTINEL_CONTENT_SEARCH')))
+  assert.equal(searchEvidenceContent(cwd, 'DEMO-SEARCH', { query: 'does-not-exist-anywhere' }).hits.length, 0)
+  assert.throws(() => searchEvidenceContent(cwd, 'DEMO-SEARCH', { query: '  ' }), /query/)
 })

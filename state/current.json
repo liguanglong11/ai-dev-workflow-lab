@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 15,
-  "as_of": "2026-12-17T19:30:00+08:00",
-  "updated_at": "2026-12-17T11:27:12.415Z",
+  "revision": 16,
+  "as_of": "2026-12-17T20:05:00+08:00",
+  "updated_at": "2026-12-17T12:02:45.822Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,9 +48,9 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "v1.0.0 Round 07 is HUMAN_ACCEPTED after the explicit Human command /workbench accept AI-DOS-20261217-07 9631a96... (accepted_at 2026-12-17T11:27:04.497Z; accepted_commit 9631a96...). Earlier status: HARNESS_REPORTED, CHATGPT_REVIEWED (R-01 PASS, 0 findings). Preflight git tri-state fix and 23/23 tests stand. This acceptance does not authorise merge or landing.",
+  "technical_state": "Round 08 in progress: Human-only read-only assists added in a separate worktree from the accepted Round07 baseline — /workbench inbox (registry-wide pending review summary), /workbench round-start (clean local branch helper; refuses dirty/unknown), workbench_evidence_index(content:true) + /workbench search (bounded evidence-content snippets). 26/26 tests. No Agent tool add/rename, no AGENTS.md, no permission/status semantics change.",
   "plan_changes": [
-    "Round 07: minimal P2 fix only (preflight Git tri-state); no plan scope change."
+    "Round 08: add Human-only inbox/round-start/search assists; no plan scope/priviledge changes."
   ],
   "risks": [
     {
@@ -94,14 +94,13 @@
   "open_decision_ids": [
     "D-0002"
   ],
-  "next_action": "Round 07 is HUMAN_ACCEPTED. Await the next explicit Human instruction. Do not merge main; Human acceptance is not merge/landing authorization.",
+  "next_action": "Build/publish Round 08 for independent ChatGPT review; do not merge main.",
   "last_change": {
-    "at": "2026-12-17T11:27:12.415Z",
+    "at": "2026-12-17T12:02:45.822Z",
     "by": "agent",
-    "source": "Human explicit acceptance via DSH command /workbench accept AI-DOS-20261217-07 9631a96...; accepted_commit matches fixed delivery commit",
+    "source": "Human instruction: implement the not-pre-aligned pre-vetted assist patches (inbox, round-start, read-only evidence keyword search)",
     "evidence_refs": [
-      "acceptance:9631a96bf17c39fe1c20610c89d3b4f1dcf23f81",
-      "review:R-01"
+      "EV-ROUND08-ASSIST-COMMANDS"
     ]
   },
   "next_node": "Await next explicit Human-authorised task"

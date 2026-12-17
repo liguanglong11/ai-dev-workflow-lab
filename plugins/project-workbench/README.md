@@ -33,10 +33,10 @@ v1 新增：
 - `workbench_memory_update` — 带 expected_revision + source 的 bounded 更新（target=plan|current）
 - `workbench_memory_init` — 初始化项目记忆（不覆盖已有）
 - `workbench_report` — 读 L1 / L2 / L3（默认 L1，校验 report SHA-256）
-- `workbench_evidence_index` — L3 索引（无正文）；可选 `query` / `kind` 做 metadata-only 过滤（不读取 payload，不传时输出不变）；`workbench_evidence_get` — 按 id 读取单个证据（可 maxBytes）
+- `workbench_evidence_index` — L3 索引（无正文）；可选 `query` / `kind` 做 metadata-only 过滤（不读取 payload，不传时输出不变）；`content:true` + `query` 时只读搜索证据正文，返回有上限的 snippet；`workbench_evidence_get` — 按 id 读取单个证据（可 maxBytes）
 - `workbench_finding_update` — finding 生命周期；closed 需要 closure evidence
 
-命令：`/workbench`（状态）、`/workbench list`、`/workbench confirm-review <round> <review-id>`（仅 Human，把待确认 review 设为 CHATGPT_REVIEWED）、`/workbench accept <round> <commit> [note]`（仅 Human，记录 HUMAN_ACCEPTED）。
+命令：`/workbench`（状态）、`/workbench list`、`/workbench inbox`（逐项目只读列 pending review 与 next）、`/workbench search <query>`（只读搜索最新 round 证据正文）、`/workbench round-start <round> <review-branch>`（仅在没有未提交变更且 round 不存在时，本地新建 review/… 分支；不写 memory、不 commit、不 push）、`/workbench confirm-review <round> <review-id>`（仅 Human，把待确认 review 设为 CHATGPT_REVIEWED）、`/workbench accept <round> <commit> [note]`（仅 Human，记录 HUMAN_ACCEPTED）。
 
 ### Human 命令 invocation 来源校验（DSH 0.3.0-rc.1）
 

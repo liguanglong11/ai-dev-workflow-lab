@@ -362,6 +362,38 @@ export function filterEvidenceEntries(entries, { query = '', kind = '' } = {}) {
   })
 }
 
+/** Read-only, bounded content search; snippets only, never full payloads. */
+export function searchEvidenceContent(cwd, round, { query = '', kind = '', maxHits = 20 } = {}) {
+  const q = String(query ?? '').trim()
+  if (!q) throw new MemoryError('EVIDENCE_SEARCH_QUERY_REQUIRED', 'content search requires a non-empty query')
+  const { index, record } = readEvidenceIndex(cwd, round)
+  const needle = q.toLowerCase()
+  const hits = []
+  let searched = 0
+  let skipped = 0
+  for (const entry of index.entries) {
+    if (kind && entry.kind !== kind) continue
+    searched += 1
+    let evidence
+    try { evidence = getEvidence(cwd, round, entry.id, { maxBytes: 32 * 1024 * 1024 }) } catch { skipped += 1; continue }
+    const text = evidence.content
+    const at = text.toLowerCase().indexOf(needle)
+    if (at < 0) continue
+    const line = text.slice(0, at).split('\n').length
+    const lineStart = text.lastIndexOf('\n', at - 1) + 1
+    const nextLine = text.indexOf('\n', at)
+    const lineEnd = nextLine < 0 ? text.length : nextLine
+    let snippet = text.slice(lineStart, lineEnd).trim()
+    if (snippet.length > 240) snippet = snippet.slice(0, 240) + '…'
+    hits.push({ id: entry.id, kind: entry.kind, title: entry.title, line, snippet, truncated: evidence.truncated })
+    if (hits.length >= maxHits) break
+  }
+  const text = hits.length
+    ? `${hits.length} content hit(s) for "${q}" in ${round} (snippets show the first match per entry):\n${hits.map((h) => `${h.id} · ${h.kind} · ${h.title} · line ${h.line}: ${h.snippet}`).join('\n')}`
+    : `No evidence content matched "${q}" in round ${round}.`
+  return { ok: true, round, commit: record.commit, query: q, kind: kind || null, hits, searched, skipped, maxHits, text }
+}
+
 export function getEvidence(cwd, round, id, { maxBytes = 50000 } = {}) {
   const { index, record } = readEvidenceIndex(cwd, round)
   const entry = index.entries.find((e) => e.id === id)

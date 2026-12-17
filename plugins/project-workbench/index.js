@@ -8,8 +8,10 @@ import { createProjectRepository, findGitHubToken } from './lib/github.js'
 import {
   contextRevision, initializeMemory, loadCurrent, loadDecisions, loadPlan, loadProject, readRoundDoc, updateMemory, validateMemory,
 } from './lib/memory.js'
-import { buildRound, filterEvidenceEntries, getEvidence, readEvidenceIndex, readRoundReport, renderL1 } from './lib/reports.js'
+import { buildRound, filterEvidenceEntries, getEvidence, readEvidenceIndex, readRoundReport, renderL1, searchEvidenceContent } from './lib/reports.js'
 import { buildPreflight } from './lib/preflight.js'
+import { buildInbox } from './lib/inbox.js'
+import { startReviewRound } from './lib/round-start.js'
 import { confirmRoundReviewByHuman, latestRound, receiveRoundReview, recordHumanAcceptance, updateFindingStatus, validateRounds, hasStatus, verifyHumanCommandInvocation } from './lib/rounds.js'
 
 export const name = 'project-workbench'
@@ -597,10 +599,10 @@ export function apply(ctx, config = {}) {
     }),
     defineTool({
       name: 'workbench_evidence_index',
-      description: 'Return the L3 Evidence Index for a round: ids, kinds, titles, sizes and SHA-256 only (not content). Defaults to latest round. Optional query/kind are metadata-only filters (never read entry payloads); no-filter output is unchanged. Use workbench_evidence_get for one entry.',
+      description: 'Return the L3 Evidence Index for a round: ids, kinds, titles, sizes and SHA-256 only (not content). Defaults to latest round. Optional query/kind are metadata-only filters (never read entry payloads); content:true with query searches payloads read-only and returns bounded snippets. No-filter output is unchanged. Use workbench_evidence_get for one entry.',
       parameters: {
         type: 'object',
-        properties: { workspace: { type: 'string' }, round: { type: 'string' }, query: { type: 'string', description: 'Optional case-insensitive metadata filter over id, kind, title and file/path.' }, kind: { type: 'string', description: 'Optional exact evidence kind filter, e.g. diff, file, text, checks.' } },
+        properties: { workspace: { type: 'string' }, round: { type: 'string' }, query: { type: 'string', description: 'Optional case-insensitive metadata filter over id, kind, title and file/path; with content:true, search evidence payloads.' }, kind: { type: 'string', description: 'Optional exact evidence kind filter, e.g. diff, file, text, checks.' }, content: { type: 'boolean', description: 'When true and query is set, search evidence content read-only and return bounded snippets instead of metadata matches.' } },
         additionalProperties: false,
       },
       async execute(args, exec) {
@@ -610,6 +612,9 @@ export function apply(ctx, config = {}) {
           const round = a.round || latestRound(cwd)?.round
           if (!round) throw new Error('No round found. Run workbench_handoff_build first.')
           const r = readEvidenceIndex(cwd, round)
+          if (a.content === true) {
+            return jsonSafe({ ...searchEvidenceContent(cwd, round, { query: a.query ?? '', kind: a.kind ?? '', maxHits: 20 }), contentSearch: true })
+          }
           const all = r.index.entries
           const filtered = Boolean((typeof a.query === 'string' && a.query.trim()) || (typeof a.kind === 'string' && a.kind.trim()))
           const matched = filterEvidenceEntries(all, { query: a.query ?? '', kind: a.kind ?? '' })
@@ -686,8 +691,8 @@ export function apply(ctx, config = {}) {
       () =>
         commands.register({
           name: 'workbench',
-          description: 'Show Project Workbench status. Human-only: confirm-review <round> <review-id> confirms a pending ChatGPT review; accept <round> <commit> [note] records Human acceptance.',
-          input: { hint: 'empty=status | list | confirm-review <round> <review-id> | accept <round> <commit> [note]' },
+          description: 'Show Project Workbench status. Human-only: confirm-review <round> <review-id> confirms a pending ChatGPT review; accept <round> <commit> [note] records Human acceptance; inbox lists pending review across registered projects; round-start <round> <review-branch> creates a local review branch; search <query> searches latest-round evidence content (read-only).',
+          input: { hint: 'empty=status | list | inbox | search <query> | round-start <round> <review-branch> | confirm-review <round> <review-id> | accept <round> <commit> [note]' },
           handler: async (invocation) => {
             const cwd = cwdOf(invocation?.agent)
             const raw = String(invocation?.rawInput ?? '').trim()
@@ -712,6 +717,25 @@ export function apply(ctx, config = {}) {
                 if (!round || !commit) return { kind: 'error', text: 'Usage: /workbench accept <round> <commit> [note]' }
                 const hit = recordHumanAcceptance({ cwd, round, commit, source: '/workbench accept ' + round + ' ' + commit, note: rest.join(' ') })
                 return { kind: 'success', text: hit.text + ' This is a Human acceptance only — it does not authorize merge/landing.' }
+              }
+              if (raw === 'inbox') {
+                return { kind: 'success', text: buildInbox(describeProjects()).text }
+              }
+              if (raw.startsWith('round-start ')) {
+                const [round, branch] = raw.slice('round-start '.length).trim().split(/\s+/)
+                if (!round || !branch) return { kind: 'error', text: 'Usage: /workbench round-start <round> <review-branch>' }
+                const started = startReviewRound({ cwd, round, branch })
+                return { kind: 'success', text: started.text }
+              }
+              if (raw === 'search' || raw === 'round-start') {
+                return { kind: 'error', text: raw === 'search' ? 'Usage: /workbench search <query>' : 'Usage: /workbench round-start <round> <review-branch>' }
+              }
+              if (raw.startsWith('search ')) {
+                const query = raw.slice('search '.length).trim()
+                if (!query) return { kind: 'error', text: 'Usage: /workbench search <query>' }
+                const round = latestRound(cwd)?.round
+                if (!round) return { kind: 'error', text: 'No round found. Run workbench_handoff_build first.' }
+                return { kind: 'success', text: searchEvidenceContent(cwd, round, { query, maxHits: 10 }).text }
               }
               const result = raw === 'list' ? { ok: true, text: listProjectsText() } : statusSummary(cwd)
               return result.ok ? { kind: 'success', text: result.text } : { kind: 'error', text: result.text }
