@@ -26,7 +26,7 @@
 ## Review 解析边界
 
 - `parseReview` 只从当前 Review 的明确 `Verdict` 字段（或 `Final conclusion` / `Final decision` 显式结论段）读取 verdict；previous review 标题块、引用块、代码块和正文提及的 PASS/FAIL 不参与判定。
-- Findings 只从当前 Review 的明确 `Findings` 区域提取；正文中提到的 F-01、`F-01/P1 — RESOLVED` 和历史 Review 列表不会生成新 finding。兼容 `Verdict: ...` 后紧跟 bullet list 的既有格式。
+- Findings 只从当前 Review 的明确 `Findings` 区域提取；正文中提到的 F-01、`F-01/P1 — RESOLVED` 和历史 Review 列表不会生成新 finding。兼容 `Verdict: ...` 后紧跟 bullet list 的既有格式。无 `#` 的普通 `Findings` 标题只由明确的 review-level 章节结束（`Required correction:` 等条目子标题不会截断它）；如果仍有带 severity 的 finding 行落在所有 Findings 区域之外，解析返回 `FINDINGS_UNSCOPED` 错误，而不是静默丢弃。
 - 缺失、重复或冲突的 verdict 会进入 `parseReview(...).errors`，`workbench_handoff_receive` / `receiveReview` fail closed，不写 review 或 finding。
 
 ## 工具
@@ -41,6 +41,7 @@ v1 新增：
 - `workbench_report` — 读 L1 / L2 / L3（默认 L1，校验 report SHA-256）
 - `workbench_evidence_index` — L3 索引（无正文）；可选 `query` / `kind` 做 metadata-only 过滤（不读取 payload，不传时输出不变）；`content:true` + `query` 时只读搜索证据正文，返回有上限的 snippet；`workbench_evidence_get` — 按 id 读取单个证据（可 maxBytes）
 - `workbench_finding_update` — finding 生命周期；closed 需要 closure evidence
+- `workbench_review_repair` — 仅在 Human 确认之前的 pending review 上使用：按原文 SHA-256 重读未修改的 Review 原文并重新解析，只补缺失 findings 与其 `finding_ids`、追加 `repair_history`；不改 verdict/状态/原文，不确认 review
 
 命令：`/workbench`（状态）、`/workbench list`、`/workbench inbox`（逐项目只读列 pending review 与 next）、`/workbench search <query>`（只读搜索最新 round 证据正文）、`/workbench round-start <round> <review-branch>`（仅在没有未提交变更且 round 不存在时，本地新建 review/… 分支；不写 memory、不 commit、不 push）、`/workbench confirm-review <round> <review-id>`（仅 Human，把待确认 review 设为 CHATGPT_REVIEWED）、`/workbench accept <round> <commit> [note]`（仅 Human，记录 HUMAN_ACCEPTED）。
 

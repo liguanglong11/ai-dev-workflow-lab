@@ -12,7 +12,7 @@ import { buildRound, filterEvidenceEntries, getEvidence, readEvidenceIndex, read
 import { buildPreflight } from './lib/preflight.js'
 import { buildInbox } from './lib/inbox.js'
 import { startReviewRound } from './lib/round-start.js'
-import { confirmRoundReviewByHuman, latestRound, receiveRoundReview, recordHumanAcceptance, updateFindingStatus, validateRounds, hasStatus, verifyHumanCommandInvocation } from './lib/rounds.js'
+import { confirmRoundReviewByHuman, latestRound, receiveRoundReview, repairPendingReviewFindings, recordHumanAcceptance, updateFindingStatus, validateRounds, hasStatus, verifyHumanCommandInvocation } from './lib/rounds.js'
 
 export const name = 'project-workbench'
 export const inject = ['tools', 'workingDirectory', 'webServer', 'agents', 'sessions']
@@ -675,6 +675,35 @@ export function apply(ctx, config = {}) {
           const cwd = cwdFor(a, exec)
           const r = updateFindingStatus({ cwd, id: a.id, status: a.status, evidenceRefs: a.evidence_refs || [], note: a.note || '' })
           return jsonSafe({ ok: r.ok, finding: r.finding, text: r.text })
+        } catch (error) {
+          return errorResult(error)
+        }
+      },
+    }),
+    defineTool({
+      name: 'workbench_review_repair',
+      description: 'Repair only the finding links of a pending review after a parser fix: re-read its unchanged original text by hash, add verified missing findings, and append a repair history. Never edits review text, verdict, review status, round status, or Human acceptance.',
+      parameters: {
+        type: 'object',
+        properties: {
+          workspace: { type: 'string' },
+          round: { type: 'string' },
+          review_id: { type: 'string' },
+          expected_text_sha256: { type: 'string' },
+          reason: { type: 'string' },
+        },
+        required: ['round', 'review_id', 'expected_text_sha256'],
+        additionalProperties: false,
+      },
+      async execute(args, exec) {
+        const a = asObject(args)
+        try {
+          const cwd = cwdFor(a, exec)
+          const r = repairPendingReviewFindings({
+            cwd, round: a.round, reviewId: a.review_id,
+            expectedTextSha256: a.expected_text_sha256, reason: a.reason || '',
+          })
+          return jsonSafe({ ok: r.ok, changed: r.changed, round: r.round, review: r.review, matched: r.matched, added: r.added, text: r.text })
         } catch (error) {
           return errorResult(error)
         }

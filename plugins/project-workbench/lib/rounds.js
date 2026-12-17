@@ -172,6 +172,24 @@ function severityFromExcerpt(excerpt) {
   return m ? m[1].toUpperCase() : 'unclassified'
 }
 
+function findingRecordFromParsed({ record, reviewId, f, id, at }) {
+  return {
+    schema_version: 1,
+    id,
+    round: record.round,
+    reviewed_commit: record.commit,
+    review_id: reviewId,
+    source_id: f.id,
+    severity: f.severity ?? severityFromExcerpt(f.excerpt),
+    summary: f.excerpt,
+    status: 'open',
+    created_at: at,
+    updated_at: at,
+    closure_evidence: [],
+    history: [{ status: 'open', at, by: 'ChatGPT review', evidence_refs: [reviewId] }],
+  }
+}
+
 /**
  * Record a ChatGPT review text against an exact delivery commit.
  * Rejects wrong-round/wrong-commit reviews. Identical text is idempotent and
@@ -214,21 +232,7 @@ export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 
   const newFindings = []
   for (const f of parsed.findings) {
     const id = nextFindingId([...findings, ...created])
-    const recordFinding = {
-      schema_version: 1,
-      id,
-      round: record.round,
-      reviewed_commit: record.commit,
-      review_id: reviewId,
-      source_id: f.id,
-      severity: f.severity ?? severityFromExcerpt(f.excerpt),
-      summary: f.excerpt,
-      status: 'open',
-      created_at: at,
-      updated_at: at,
-      closure_evidence: [],
-      history: [{ status: 'open', at, by: 'ChatGPT review', evidence_refs: [reviewId] }],
-    }
+    const recordFinding = findingRecordFromParsed({ record, reviewId, f, id, at })
     created.push(recordFinding)
     newFindings.push(recordFinding)
   }
@@ -252,6 +256,107 @@ export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 
   return {
     ok: true, pending: true, round: record.round, review, findings: created,
     text: `Saved pending review ${reviewId} for ${record.round}: verdict=${review.verdict ?? 'unknown'}, findings=${created.length}. CHATGPT_REVIEWED is NOT set. Human must confirm with: /workbench confirm-review ${record.round} ${reviewId}`,
+  }
+}
+
+/**
+ * Small, explicit repair path for a pending review whose original text was
+ * already stored before a parser boundary fix. It re-parses only the saved
+ * original bytes: it can add missing findings and link them, but never
+ * changes verdict/status, removes an existing link, edits review text, or
+ * authorizes review/Human acceptance.
+ */
+export function repairPendingReviewFindings({
+  cwd, round, reviewId, expectedTextSha256, reason = '', now = new Date(),
+} = {}) {
+  const record = readRoundDoc(cwd, round)
+  if (!record) throw new MemoryError('ROUND_NOT_FOUND', `round ${round} not found`)
+  if (!hasStatus(record, 'HARNESS_REPORTED')) throw new MemoryError('ROUND_NOT_REPORTED', 'review repair requires HARNESS_REPORTED first')
+  if (hasStatus(record, 'CHATGPT_REVIEWED') || hasStatus(record, 'HUMAN_ACCEPTED')) {
+    throw new MemoryError('REVIEW_REPAIR_NOT_PENDING', 'review repair is allowed only before Human confirmation/acceptance')
+  }
+  const review = (record.reviews ?? []).find((r) => r.id === reviewId)
+  if (!review) throw new MemoryError('REVIEW_NOT_FOUND', `review ${reviewId} not found for round ${round}`)
+  if (review.status !== 'pending_human_confirmation' || review.confirmation) {
+    throw new MemoryError('REVIEW_REPAIR_NOT_PENDING', `review ${reviewId} is not pending Human confirmation`)
+  }
+  const expected = String(expectedTextSha256 ?? '').toLowerCase()
+  if (!/^[0-9a-f]{64}$/.test(expected) || expected !== review.text_sha256) {
+    throw new MemoryError('REVIEW_TEXT_SHA_MISMATCH', 'expected_text_sha256 does not match the review text_sha256')
+  }
+  if (!review.text_path) throw new MemoryError('REVIEW_TEXT_MISSING', 'review text_path is missing')
+  const textFile = join(cwd, review.text_path)
+  if (!existsSync(textFile)) throw new MemoryError('REVIEW_TEXT_MISSING', `review text is missing: ${review.text_path}`)
+  const originalBytes = readFileSync(textFile)
+  const actualSha = sha256(originalBytes)
+  if (actualSha !== review.text_sha256 || actualSha !== expected) {
+    throw new MemoryError('REVIEW_HASH_MISMATCH', `review text hash ${actualSha} does not match ${review.text_sha256}`)
+  }
+  const parsed = parseReview(originalBytes.toString('utf8'))
+  if (parsed.errors?.length) throw new MemoryError('REVIEW_PARSE_FAILED', `review parse failed: ${parsed.errors.join('; ')}`)
+  if (!parsed.verdict || parsed.verdict !== review.verdict) {
+    throw new MemoryError('REVIEW_VERDICT_MISMATCH', `reparsed verdict ${parsed.verdict ?? 'null'} does not match review verdict ${review.verdict ?? 'null'}`)
+  }
+
+  const findings = loadFindings(cwd)
+  const previousIds = [...(review.finding_ids ?? [])]
+  const nextIds = [...previousIds]
+  const added = []
+  const matched = []
+  const workingFindings = [...findings]
+  for (const f of parsed.findings) {
+    const existing = workingFindings.find((x) => x.round === record.round && x.review_id === reviewId && x.source_id === f.id)
+    if (existing) {
+      matched.push({ source_id: f.id, finding_id: existing.id, existing: true })
+      if (!nextIds.includes(existing.id)) nextIds.push(existing.id)
+      continue
+    }
+    const id = nextFindingId(workingFindings)
+    const created = findingRecordFromParsed({ record, reviewId, f, id, at: now.toISOString() })
+    workingFindings.push(created)
+    added.push(created)
+    matched.push({ source_id: f.id, finding_id: id, existing: false })
+    if (!nextIds.includes(id)) nextIds.push(id)
+  }
+
+  if (added.length === 0 && nextIds.length === previousIds.length) {
+    return { ok: true, changed: false, round: record.round, review, matched, added: [], text: 'Pending review already contains every finding parsed from its unchanged original text.' }
+  }
+
+  const previousRecord = JSON.stringify(record)
+  const findingsFile = statePaths(cwd).findings
+  const previousFindings = readFileSync(findingsFile, 'utf8')
+  const at = now.toISOString()
+  review.finding_ids = nextIds
+  review.repair_history = [
+    ...(Array.isArray(review.repair_history) ? review.repair_history : []),
+    {
+      at,
+      by: 'workbench_review_repair',
+      reason: String(reason || 'reparse unchanged original review text after parser boundary fix'),
+      text_sha256: review.text_sha256,
+      previous_finding_ids: previousIds,
+      parsed_finding_ids: parsed.findings.map((f) => f.id),
+      matched,
+      added_finding_ids: added.map((f) => f.id),
+    },
+  ]
+  writeJsonl(findingsFile, workingFindings)
+  writeRoundDoc(cwd, record)
+  const check = validateRounds(cwd)
+  if (!check.ok) {
+    writeRoundDoc(cwd, JSON.parse(previousRecord))
+    writeFileSync(findingsFile, previousFindings, 'utf8')
+    throw new MemoryError('REVIEW_REPAIR_VALIDATION_FAILED', check.errors.join('; '))
+  }
+  return {
+    ok: true,
+    changed: true,
+    round: record.round,
+    review,
+    matched,
+    added: added.map((f) => ({ id: f.id, source_id: f.source_id, severity: f.severity, summary: f.summary })),
+    text: `Repaired review ${review.id}: finding_ids ${previousIds.join(', ') || '—'} → ${nextIds.join(', ')}; added ${added.length} finding(s). Review remains pending_human_confirmation; no status transition.`,
   }
 }
 

@@ -1,0 +1,27 @@
+ee920d2 docs(round): record PW-20261217-06 L1/L2/L3 evidence and HARNESS_REPORTED
+2ebdaba fix(project-workbench): constrain review verdict and findings parsing
+aae01a2 docs(review): record pending ChatGPT review for AI-DOS-20261217-09
+74204b3 docs(round): record AI-DOS-20261217-09 L1/L2/L3 evidence and HARNESS_REPORTED
+d44a01a fix(project-workbench): close multi-GPT review findings F-01..F-03
+3da692e docs(review): save pending ChatGPT PASS_WITH_FINDINGS review for PW-20261217-01
+a33a0e1 docs(round): record AI-DOS-20261217-08 L1/L2/L3 evidence and HARNESS_REPORTED
+6730a63 feat(project-workbench): add Human-only inbox, round-start and content search
+5e3a2ce docs(review): record HUMAN_ACCEPTED for AI-DOS-20261217-07
+eee2b22 docs(review): confirm ChatGPT review R-01 for AI-DOS-20261217-07
+d61b7b4 docs(review): save pending ChatGPT PASS review for AI-DOS-20261217-07
+149f8af docs(round): record AI-DOS-20261217-07 L1/L2/L3 evidence and HARNESS_REPORTED
+9631a96 fix(project-workbench): report unknown preflight git status
+0b9f21d docs(round): record AI-DOS-20261217-06 L1/L2/L3 evidence and HARNESS_REPORTED
+b952866 fix(project-workbench): make evidence filter flag boolean
+10a1185 feat(project-workbench): add optional preflight and evidence filters
+f1c0750 docs(round): record AI-DOS-20261217-05 L1/L2/L3 evidence and HARNESS_REPORTED
+17452ab fix(project-workbench): verify >1MB publish readback via Git Blobs API
+1a2ca1b docs(state): record Round 05 verification and readback token fix
+1833f8f fix(project-workbench): reuse GitHub token for publish readback
+b50fb7a fix(project-workbench): verify DSH Human command source (F-01)
+33452f6 docs(round): record AI-DOS-20261217-04 L1/L2/L3 evidence and HARNESS_REPORTED
+cbb993b fix(project-workbench): require Human confirmation for CHATGPT_REVIEWED (F-01)
+0c46929 docs(state): record HARNESS_REPORTED publication in current state
+19def4a docs(round): record AI-DOS-20261217-03 L1/L2/L3 evidence and HARNESS_REPORTED
+4935b3a feat(project-workbench): implement v1 project memory and delivery loop
+eec7635 chore: import Project Workbench v0.1.0 source baseline

@@ -10,7 +10,7 @@ import {
   initializeMemory, validateMemory, updateMemory, loadProject, loadPlan, loadCurrent,
   contextRevision, migrateDocument, statePaths, writeJson, MemoryError,
 } from '../lib/memory.js'
-import { validateRounds, receiveRoundReview, confirmRoundReviewByHuman, recordHumanAcceptance, updateFindingStatus, latestRound, verifyHumanCommandInvocation } from '../lib/rounds.js'
+import { validateRounds, receiveRoundReview, repairPendingReviewFindings, confirmRoundReviewByHuman, recordHumanAcceptance, updateFindingStatus, latestRound, verifyHumanCommandInvocation } from '../lib/rounds.js'
 import { buildRound, readRoundReport, readEvidenceIndex, getEvidence, filterEvidenceEntries, searchEvidenceContent, renderL2 } from '../lib/reports.js'
 import { buildPreflight } from '../lib/preflight.js'
 import { buildInbox } from '../lib/inbox.js'
@@ -624,5 +624,45 @@ test('review parse errors fail closed without writing a review or new findings',
   assert.equal(latestRound(cwd).reviews.length, 0)
   assert.equal(readFileSync(join(cwd, 'state', 'findings.jsonl'), 'utf8'), beforeFindings)
   assert.equal(existsSync(join(cwd, 'state', 'reviews', 'DEMO-BADVERDICT')), false)
+  assert.equal(validateRounds(cwd).ok, true)
+})
+
+test('pending review repair adds only the missed parsed finding and preserves review/round status', () => {
+  const { cwd, base, head } = demoMemory()
+  buildRound({ cwd, project: { id: 'demo', repo: 'o/demo' }, round: 'DEMO-REPAIR', commit: head, base, question: 'q' })
+  const rec = latestRound(cwd)
+  rec.publication = { verified: true, commit: 'handoffcommit', published_at: new Date().toISOString() }
+  rec.status_history = [{ status: 'HARNESS_REPORTED', at: new Date().toISOString(), by: 'test', evidence_refs: ['publication:handoffcommit'] }]
+  writeJson(join(cwd, 'state', 'rounds', 'DEMO-REPAIR.json'), rec)
+  const text = 'Verdict: PASS_WITH_FINDINGS\n\nFindings\n\nF-01 — P1: first issue\n\nRequired correction:\n\n- fix first\n\nF-02 — P2: second issue\n\nRequired correction:\n\n- fix second\n\nConfirmed conclusions\n\n1. Both reviewed.\n'
+  const received = receiveRoundReview({ cwd, round: 'DEMO-REPAIR', text, reviewedCommit: head })
+  assert.equal(received.findings.length, 2)
+  const before = latestRound(cwd)
+  const ids = before.reviews[0].finding_ids
+  const missed = ids[1]
+  const findingsFile = join(cwd, 'state', 'findings.jsonl')
+  const rows = readFileSync(findingsFile, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse).filter((f) => f.id !== missed)
+  writeFileSync(findingsFile, rows.map((f) => JSON.stringify(f)).join('\n') + '\n', 'utf8')
+  before.reviews[0].finding_ids = [ids[0]]
+  delete before.reviews[0].repair_history
+  writeJson(join(cwd, 'state', 'rounds', 'DEMO-REPAIR.json'), before)
+  assert.equal(validateRounds(cwd).ok, true)
+  assert.throws(() => repairPendingReviewFindings({ cwd, round: 'DEMO-REPAIR', reviewId: 'R-01', expectedTextSha256: 'deadbeef' }), /SHA_MISMATCH|sha256/)
+  const out = repairPendingReviewFindings({ cwd, round: 'DEMO-REPAIR', reviewId: 'R-01', expectedTextSha256: before.reviews[0].text_sha256, reason: 'boundary repair regression test' })
+  assert.equal(out.changed, true)
+  assert.equal(out.added.length, 1)
+  assert.equal(out.added[0].id, missed)
+  assert.equal(out.added[0].source_id, 'F-02')
+  assert.equal(out.added[0].severity, 'P2')
+  const after = latestRound(cwd)
+  assert.deepEqual(after.reviews[0].finding_ids, ids)
+  assert.equal(after.reviews[0].status, 'pending_human_confirmation')
+  assert.equal(after.reviews[0].verdict, 'PASS_WITH_FINDINGS')
+  assert.deepEqual(after.status_history.map((h) => h.status), ['HARNESS_REPORTED'])
+  assert.equal(after.human_acceptance, null)
+  assert.equal(after.reviews[0].repair_history.length, 1)
+  assert.deepEqual(after.reviews[0].repair_history[0].added_finding_ids, [missed])
+  assert.equal(repairPendingReviewFindings({ cwd, round: 'DEMO-REPAIR', reviewId: 'R-01', expectedTextSha256: before.reviews[0].text_sha256 }).changed, false)
+  assert.equal(validateMemory(cwd).ok, true)
   assert.equal(validateRounds(cwd).ok, true)
 })

@@ -144,6 +144,16 @@ function looksLikePlainHeading(line) {
   return t.length <= 80 && t.split(/\s+/).length <= 10
 }
 
+function isReviewTopLevelPlainHeading(line) {
+  if (!looksLikePlainHeading(line)) return false
+  // A plain `Findings` section contains item-level subheadings such as
+  // "Required correction:" or "Evidence:". Only review-level section names
+  // may terminate it; matching every short line silently drops later items.
+  const t = line.trim().replace(/\*\*|`/g, '').replace(/[：:]\s*$/, '').trim()
+  return /^(?:overall|review|final|confirmed|verification|recommended|recommendation|assessment|summary|conclusion|approved|acceptance|next\s+steps?|remaining|additional|notes?|appendix|risks?|open\s+questions?)\b/i.test(t)
+    || /^(?:总体|评审|审查|最终|确认|验证|建议|结论|摘要|总结|后续|剩余|补充|备注|附录|风险|下一步|验收|已确认)/.test(t)
+}
+
 function findingEntry(line, { allowNumbered = false } = {}) {
   let t = line.trim()
   if (!t || t.startsWith('>')) return null
@@ -154,9 +164,9 @@ function findingEntry(line, { allowNumbered = false } = {}) {
     if (m) t = m[1].trim()
   }
   t = t.replace(/^#{1,6}\s+/, '').replace(/\*\*|`/g, '').trim()
-  m = t.match(/^F[-_ ]?(\d{1,3})(?:\s*[\[(]\s*(P[0-2])\s*[\])])?\s*[:：\-–—]\s*(.+)$/i)
+  m = t.match(/^F[-_ ]?(\d{1,3})(?:\s*[\[(]\s*(P[0-2])\s*[\])])?\s*[:：\-–—]\s*(?:([Pp][0-2])\s*[:：\-–—]\s*)?(.+)$/i)
   if (!m) return null
-  return { id: `F-${String(Number(m[1])).padStart(2, '0')}`, severity: m[2] ? m[2].toUpperCase() : null }
+  return { id: `F-${String(Number(m[1])).padStart(2, '0')}`, severity: (m[2] || m[3] || '').toUpperCase() || null }
 }
 
 function findingSections(lines, ignored) {
@@ -179,7 +189,7 @@ function findingSections(lines, ignored) {
         if (start.level === 0 || h.level <= start.level) { end = j; break }
         continue
       }
-      if (start.level === 0 && looksLikePlainHeading(lines[j]) && !findingEntry(lines[j], { allowNumbered: true })) {
+      if (start.level === 0 && isReviewTopLevelPlainHeading(lines[j])) {
         end = j
         break
       }
@@ -280,7 +290,7 @@ export function parseReview(text) {
         for (let i = first; i < lines.length; i += 1) {
           if (ignored[i]) continue
           if (atxHeading(lines[i])) break
-          if (i !== first && looksLikePlainHeading(lines[i]) && !findingEntry(lines[i])) break
+          if (i !== first && isReviewTopLevelPlainHeading(lines[i])) break
           const e = findingEntry(lines[i], { allowNumbered: false })
           if (e && !legacy.has(e.id)) legacy.set(e.id, { ...e, line: i + 1, excerpt: lines[i].trim().slice(0, 240) })
         }
@@ -301,6 +311,18 @@ export function parseReview(text) {
     }
     findings = completeSeverities(lines, ignored, [...legacy.values()])
   }
+
+  // Fail loudly instead of silently forgetting a finding when a malformed or
+  // incompletely structured review has finding-looking, severity-bearing lines
+  // outside every accepted Findings region.
+  const captured = new Set(findings.map((f) => f.id))
+  const unscoped = new Set()
+  for (let i = 0; i < lines.length; i += 1) {
+    if (ignored[i]) continue
+    const e = findingEntry(lines[i], { allowNumbered: true })
+    if (e && e.severity && !captured.has(e.id)) unscoped.add(e.id)
+  }
+  if (unscoped.size > 0) errors.push(`FINDINGS_UNSCOPED: ${[...unscoped].sort().join(', ')}`)
 
   return { verdict, findings, errors }
 }

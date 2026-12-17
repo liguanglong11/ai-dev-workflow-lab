@@ -6,6 +6,7 @@ import { parseReview } from '../lib/handoff.js'
 import { sha256 } from '../lib/util.js'
 
 const maicutReview = readFileSync(new URL('./fixtures/maicut-round04-review.md', import.meta.url), 'utf8')
+const pw03Review = readFileSync(new URL('./fixtures/pw-20261217-03-review.md', import.meta.url), 'utf8')
 
 test('MAICut Round 04 fixture: historical FAIL/RESOLVED text does not override PASS or create findings', () => {
   assert.equal(sha256(maicutReview), 'd2f15999e13e53bd6141a1b86dd1fc1ec2e00391a6afafb656e7d59ca708aebd')
@@ -109,4 +110,31 @@ test('findings inside a found section stop at the next section heading', () => {
   const parsed = parseReview('## Verdict\n\nPASS\n\n## Findings\n\n- F-01 [P2]: actual issue\n\n## Validation evidence\n\n- F-02: this line is evidence context, not a finding\n')
   assert.equal(parsed.verdict, 'PASS')
   assert.deepEqual(parsed.findings.map((f) => f.id), ['F-01'])
+})
+
+test('plain Findings heading crosses Required correction: subheading and still finds F-02', () => {
+  const parsed = parseReview(
+    'Verdict: PASS_WITH_FINDINGS\n\nFindings\n\nF-01 — P1: first issue\n\nRequired correction:\n\n- fix first issue\n\nF-02 — P2: second issue\n\nRequired correction:\n\n- fix second issue\n\nConfirmed conclusions\n\n1. Both issues were reviewed.\n',
+  )
+  assert.equal(parsed.verdict, 'PASS_WITH_FINDINGS')
+  assert.deepEqual(parsed.findings.map((f) => [f.id, f.severity]), [['F-01', 'P1'], ['F-02', 'P2']])
+  assert.deepEqual(parsed.errors, [])
+})
+
+test('PW-20261217-03 real review fixture yields F-01 and F-02 with P2 severity', () => {
+  assert.equal(sha256(pw03Review), 'b7339413974a8baaeffecf25e6d563f489fd323771f6b1b7549069d2a22e44e1')
+  const parsed = parseReview(pw03Review)
+  assert.equal(parsed.verdict, 'PASS_WITH_FINDINGS')
+  assert.deepEqual(parsed.findings.map((f) => [f.id, f.severity, f.line]), [['F-01', 'P2', 18], ['F-02', 'P2', 35]])
+  assert.match(parsed.findings[0].excerpt, /Inaccurate PROJECT_STATE\.md evidence/)
+  assert.match(parsed.findings[1].excerpt, /next_action is not evidence of excessive internal handoffs/)
+  assert.deepEqual(parsed.errors, [])
+})
+
+test('finding-looking lines outside the Findings section produce a detectable error', () => {
+  const parsed = parseReview(
+    'Verdict: PASS_WITH_FINDINGS\n\nFindings\n\nF-01 — P1: first issue\n\nConfirmed conclusions\n\nF-02 — P2: this was cut off by the old boundary rule\n',
+  )
+  assert.deepEqual(parsed.findings.map((f) => f.id), ['F-01'])
+  assert.ok(parsed.errors.some((e) => e.startsWith('FINDINGS_UNSCOPED:') && e.includes('F-02')))
 })

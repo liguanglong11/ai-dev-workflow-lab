@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 21,
-  "as_of": "2026-12-17T21:31:00+08:00",
-  "updated_at": "2026-12-17T13:30:40.606Z",
+  "revision": 22,
+  "as_of": "2026-12-17T23:05:00+08:00",
+  "updated_at": "2026-12-17T14:58:11.958Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,9 +48,9 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "Round PW-20261217-06 (Project Workbench Round 06) is HARNESS_REPORTED: parseReview verdict/finding boundaries fixed; 44/44 tests; MAICut Round04 PASS review fixed sample regression; historical MAICut metadata NOT modified. Publication c2345cd3e024acc73a9eea6ec4ab541420b770e7 via interrupted publish verified by re-readback of 127 files (all matched); report hashes verified. Base aae01a24 (previous delivery) instead of main merge-base because 19MB cumulative diff caused GitHub upload fetch failed/EPIPE.",
+  "technical_state": "Round PW-20261217-04 (review parser correctness batch) completed: findingSections plain-heading boundary fix keeps ordinary subheadings such as Required correction: inside Findings; F-01/F-02 parsed with P2 and unscoped finding-like lines fail with FINDINGS_UNSCOPED. Added hash-bound pending-review repair path; PW-20261217-03 R-01 now links F-0009+F-0010 (new F-0010 is F-02, P2, open). Original review SHA b7339413… unchanged; R-01 remains pending_human_confirmation; Round remains HARNESS_REPORTED; no CHATGPT_REVIEWED/HUMAN_ACCEPTED. 48/48 tests, validation PASSED.",
   "plan_changes": [
-    "Round 06 (PW-20261217-06): review parser boundaries and regression tests; no plan scope change."
+    "Round 04 (PW-20261217-04): review parser plain-heading boundary fix and pending-review finding metadata repair; no workflow-3.0 implementation and no plan scope change."
   ],
   "risks": [
     {
@@ -94,14 +94,15 @@
   "open_decision_ids": [
     "D-0002"
   ],
-  "next_action": "Await ChatGPT independent review of PW-20261217-06; do not merge main; historical Review metadata correction requires separate Human authorization.",
+  "next_action": "Await Human confirm-review of PW-20261217-03 R-01 now that finding_ids F-0009/F-0010 are complete; do not confirm as an agent, do not touch finding status or main.",
   "last_change": {
-    "at": "2026-12-17T13:30:40.606Z",
+    "at": "2026-12-17T14:58:11.958Z",
     "by": "agent",
-    "source": "Interrupted workbench_handoff_publish actually created handoff commit c2345; re-readback of 127 files via fetched handoff tree matched local snapshot; finalized HARNESS_REPORTED record",
+    "source": "Human-authorized PW-20261217-04: Review Parser Findings boundary fix and pending review metadata completion",
     "evidence_refs": [
-      "publication:c2345cd3e024acc73a9eea6ec4ab541420b770e7",
-      "EV-REVIEW-PARSER-FIX"
+      "EV-PARSER-BOUNDARY-FIX",
+      "EV-REVIEW-REPAIR",
+      "review:b7339413974a8baaeffecf25e6d563f489fd323771f6b1b7549069d2a22e44e1"
     ]
   },
   "next_node": "Await next explicit Human-authorised task"
