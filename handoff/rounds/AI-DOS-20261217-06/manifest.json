@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-17T11:05:23.493Z",
+  "round": "AI-DOS-20261217-06",
+  "slug": "AI-DOS-20261217-06",
+  "project": {
+    "name": "Project Workbench",
+    "id": "project-workbench"
+  },
+  "repo": "liguanglong11/ai-dev-workflow-lab",
+  "branch": "review/ai-dos-20261217-06-project-workbench-internal-hardening",
+  "commit": "b95286646b6f38596f3eb78be2abaf4a3cc5f3fb",
+  "base": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "question": "请独立审查 Round AI-DOS-20261217-06：这是一次**只加可选诊断、不改契约**的内部硬化。(1) `workbench_memory_validate({preflight:true})` 增加只读 preflight（git、AGENTS.md、handoff 大小、pending reviews、token 可用性、workbench 工具名里有无 confirm/accept；默认不传输出不变）；(2) `workbench_evidence_index` 增加可选 `query`/`kind` metadata-only 过滤（不读 payload，不传时输出不变）。请确认没有改 AGENTS.md、没有增删或改名工具、没有改变 L1/L2/L3 结构、状态门槛或 Human 权限边界；同时判断这两个 optional 参数是否构成需要额外契约对齐的变化。请给 PASS / PASS_WITH_FINDINGS / FAIL 与逐条 finding。",
+  "files": [
+    {
+      "path": "plugins/project-workbench/README.md",
+      "status": "added",
+      "lines": 78,
+      "bytes": 7407,
+      "sha256": "5616b06a414fba84c04f6c97767b913a477b1a40f7aab70d6c0d1724fe17b330",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b95286646b6f38596f3eb78be2abaf4a3cc5f3fb/plugins/project-workbench/README.md",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b95286646b6f38596f3eb78be2abaf4a3cc5f3fb/plugins/project-workbench/README.md"
+    },
+    {
+      "path": "plugins/project-workbench/index.js",
+      "status": "added",
+      "lines": 904,
+      "bytes": 42664,
+      "sha256": "3c1ac1a86742ec2ab9cd6288d1ae2811b9bdd8f23bc474d9333c1ff4af5454aa",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b95286646b6f38596f3eb78be2abaf4a3cc5f3fb/plugins/project-workbench/index.js",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b95286646b6f38596f3eb78be2abaf4a3cc5f3fb/plugins/project-workbench/index.js"
+    },
+    {
+      "path": "plugins/project-workbench/lib/preflight.js",
+      "status": "added",
+      "lines": 85,
+      "bytes": 3949,
+      "sha256": "0022970b454d96dc26f676eee6535e6d99000c60623b03c5bcc3a4c8857864a7",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b95286646b6f38596f3eb78be2abaf4a3cc5f3fb/plugins/project-workbench/lib/preflight.js",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b95286646b6f38596f3eb78be2abaf4a3cc5f3fb/plugins/project-workbench/lib/preflight.js"
+    },
+    {
+      "path": "plugins/project-workbench/lib/reports.js",
+      "status": "added",
+      "lines": 380,
+      "bytes": 17983,
+      "sha256": "ae265836832488e17a2d9bb69feed59d49c17c2480a18888d2e70dedbe6a207c",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b95286646b6f38596f3eb78be2abaf4a3cc5f3fb/plugins/project-workbench/lib/reports.js",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b95286646b6f38596f3eb78be2abaf4a3cc5f3fb/plugins/project-workbench/lib/reports.js"
+    },
+    {
+      "path": "plugins/project-workbench/test/memory.test.mjs",
+      "status": "added",
+      "lines": 420,
+      "bytes": 26517,
+      "sha256": "149aa9dbd62671eab0ee1b5b4d7d08abe1a81ac85f15578345e0854b9edfd80a",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b95286646b6f38596f3eb78be2abaf4a3cc5f3fb/plugins/project-workbench/test/memory.test.mjs",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b95286646b6f38596f3eb78be2abaf4a3cc5f3fb/plugins/project-workbench/test/memory.test.mjs"
+    },
+    {
+      "path": "state/current.json",
+      "status": "added",
+      "lines": 108,
+      "bytes": 4054,
+      "sha256": "0938b88e68d95d0ce8731dc5fa747f889a5c396b5653d8eb746e9b37ffe7e35d",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/b95286646b6f38596f3eb78be2abaf4a3cc5f3fb/state/current.json",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/b95286646b6f38596f3eb78be2abaf4a3cc5f3fb/state/current.json"
+    }
+  ],
+  "diff_bytes": 0,
+  "diff_truncated": false,
+  "include_full": false
+}
