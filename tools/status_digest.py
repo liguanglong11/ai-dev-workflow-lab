@@ -13,6 +13,8 @@ and compares only two recorded expectations with live GitHub refs:
 
 It never writes, updates the ledger, grants authorization, or calls a GitHub
 write API. An authorization entry is RECORDED data, not proof of authority.
+Only an AUTHORIZED entry with allowed=true is currently executable; COMPLETED
+or CONSUMED entries are historical and must have allowed=false.
 
 Exit codes:
   0  both recorded remote expectations are VERIFIED
@@ -60,6 +62,7 @@ REQUIRED_TOP_LEVEL = (
     "evidence",
 )
 AUTHORIZATION_FIELDS = ("matter", "source", "reference", "scope", "status", "allowed")
+AUTHORIZATION_STATUSES = {"AUTHORIZED", "COMPLETED", "CONSUMED", "NOT_AUTHORIZED"}
 FILE_FIELDS = ("path", "status", "bytes", "sha256")
 
 
@@ -163,13 +166,13 @@ def validate_ledger(data: Any) -> None:
         for field in AUTHORIZATION_FIELDS[:-1]:
             _need(_text(entry[field]), prefix + "." + field + " must be non-empty")
         _need(isinstance(entry["allowed"], bool), prefix + ".allowed must be boolean")
-        _need(entry["status"] != "AUTHORIZED" or entry["allowed"] is True,
-              prefix + " status AUTHORIZED requires allowed=true")
-        if entry["allowed"]:
-            _need(entry["status"] == "AUTHORIZED",
-                  prefix + " cannot be allowed without status AUTHORIZED")
-            _need(_text(entry["source"]) and _text(entry["reference"]),
-                  prefix + " requires non-empty source and reference")
+        _need(entry["status"] in AUTHORIZATION_STATUSES,
+              prefix + ".status must be one of " + ", ".join(sorted(AUTHORIZATION_STATUSES)))
+        _need(entry["allowed"] is (entry["status"] == "AUTHORIZED"),
+              prefix + ": allowed=true is valid only for status AUTHORIZED; "
+              "COMPLETED, CONSUMED and NOT_AUTHORIZED require allowed=false")
+        _need(not entry["allowed"] or (_text(entry["source"]) and _text(entry["reference"])),
+              prefix + " requires non-empty source and reference")
 
     forbidden = data["forbidden_actions"]
     _need(isinstance(forbidden, list) and bool(forbidden), "forbidden_actions must be a non-empty array")
@@ -286,6 +289,10 @@ def build_digest(data: Dict[str, Any], client: Any) -> Dict[str, Any]:
         "completed_milestones": data["completed_milestones"],
         "next_action": data["next_action"],
         "authorization": data["authorization"],
+        "current_authorizations": [
+            entry for entry in data["authorization"]["entries"]
+            if entry["allowed"] is True and entry["status"] == "AUTHORIZED"
+        ],
         "forbidden_actions": data["forbidden_actions"],
         "open_items": data["open_items"],
         "latest_delivery": delivery,
@@ -320,13 +327,19 @@ def render(digest: Dict[str, Any]) -> str:
     for item in digest["completed_milestones"]:
         lines.append(f"  - {item['id']}: {item['status']}")
     lines.append("")
-    lines.append("AUTHORIZATION (RECORDED; not verified by this CLI):")
+    lines.append("AUTHORIZATION RECORDS (RECORDED; not verified by this CLI):")
     for entry in digest["authorization"]["entries"]:
         lines.append(
             f"  - [{entry['status']} | allowed={entry['allowed']}] {entry['matter']}")
         lines.append(f"    source: {entry['source']}")
         lines.append(f"    reference: {entry['reference']}")
         lines.append(f"    scope: {entry['scope']}")
+    lines.append("CURRENTLY EXECUTABLE AUTHORIZATIONS (RECORDED; not verified by this CLI):")
+    if digest["current_authorizations"]:
+        for entry in digest["current_authorizations"]:
+            lines.append("  - " + entry["matter"])
+    else:
+        lines.append("  none")
     lines.append("")
     lines.append("FORBIDDEN ACTIONS:")
     for action in digest["forbidden_actions"]:

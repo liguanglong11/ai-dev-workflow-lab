@@ -83,6 +83,12 @@ class LedgerValidationTests(unittest.TestCase):
         w2 = next(x for x in data["open_items"] if x["id"] == "W2")
         self.assertEqual(w2["authorization"], "NOT_AUTHORIZED")
         self.assertIn("MVP-06", data["current_phase"])
+        entry = data["authorization"]["entries"][0]
+        self.assertEqual(entry["status"], "COMPLETED")
+        self.assertFalse(entry["allowed"])
+        self.assertEqual(entry["source"], "Human message in the current conversation")
+        self.assertIn("MVP-06", entry["reference"])
+        self.assertIn("state/current.json", entry["scope"])
 
     def test_missing_required_field(self):
         for field in sd.REQUIRED_TOP_LEVEL:
@@ -119,13 +125,27 @@ class LedgerValidationTests(unittest.TestCase):
     def test_unauthorized_entry_cannot_be_allowed(self):
         data = ledger()
         data["authorization"]["entries"][0]["status"] = "NOT_AUTHORIZED"
-        # allowed remains true: status/allowed disagree and must be rejected
+        data["authorization"]["entries"][0]["allowed"] = True
         with self.assertRaises(sd.LedgerError):
             sd.validate_ledger(data)
 
     def test_authorized_entry_must_be_allowed(self):
         data = ledger()
+        data["authorization"]["entries"][0]["status"] = "AUTHORIZED"
         data["authorization"]["entries"][0]["allowed"] = False
+        with self.assertRaises(sd.LedgerError):
+            sd.validate_ledger(data)
+
+    def test_completed_authorization_is_valid(self):
+        data = ledger()
+        entry = data["authorization"]["entries"][0]
+        self.assertEqual(entry["status"], "COMPLETED")
+        self.assertFalse(entry["allowed"])
+        sd.validate_ledger(data)
+
+    def test_completed_authorization_cannot_be_allowed(self):
+        data = ledger()
+        data["authorization"]["entries"][0]["allowed"] = True
         with self.assertRaises(sd.LedgerError):
             sd.validate_ledger(data)
 
@@ -172,6 +192,7 @@ class DigestTests(unittest.TestCase):
         self.assertEqual(data["result"], "PASS")
         self.assertIn("recorded", data)
         self.assertIn("authorization", data)
+        self.assertEqual(data["current_authorizations"], [])
         self.assertEqual(data["checks"][0]["status"], "VERIFIED")
 
     def test_cli_text_pass_returns_zero(self):
@@ -208,6 +229,13 @@ class DigestTests(unittest.TestCase):
                 code = sd.main(["--json"])
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out.getvalue())["result"], "PASS")
+
+    def test_completed_authorization_not_rendered_as_executable(self):
+        digest = sd.build_digest(ledger(), FakeClient())
+        self.assertEqual(digest["current_authorizations"], [])
+        text = sd.render(digest)
+        self.assertIn("[COMPLETED | allowed=False]", text)
+        self.assertIn("CURRENTLY EXECUTABLE AUTHORIZATIONS (RECORDED; not verified by this CLI):\n  none", text)
 
 
 if __name__ == "__main__":

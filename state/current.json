@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "as_of": "2026-12-17T00:19:58+08:00",
+  "as_of": "2026-12-17T13:19:31+08:00",
   "project": {
     "name": "AI Development Workflow Lab",
     "repository": "liguanglong11/ai-dev-workflow-lab",
@@ -10,7 +10,7 @@
     "repository_role": "Isolated workflow experiment",
     "formal_product_ownership": "None"
   },
-  "current_phase": "MVP-06 — Current-State Ledger + Read-only Status Digest — implementation candidate; pending independent review",
+  "current_phase": "MVP-06 P2 — completed-authorization status correction — review candidate; pending independent review",
   "objective": "Maintain one reviewed, machine-readable snapshot of AI-DOS current state and expose a read-only digest that compares recorded state with live GitHub refs.",
   "completed_milestones": [
     {
@@ -54,8 +54,8 @@
     }
   ],
   "current_status": {
-    "state": "MVP_06_REVIEW_CANDIDATE_PENDING_INDEPENDENT_REVIEW",
-    "summary": "This ledger and its read-only digest CLI are an implementation candidate on an independent review branch. They have not been independently reviewed or accepted and are not adopted into main. MVP-01 remains branch-only.",
+    "state": "MVP_06_P2_AUTHORIZATION_STATUS_CORRECTION_PENDING_INDEPENDENT_REVIEW",
+    "summary": "This P2 correction records that the prior one-time MVP-06 implementation authorization is COMPLETED and not currently executable. The ledger and read-only digest remain unaccepted review candidates, not independently reviewed or accepted and not adopted into main. This correction is not Human final acceptance of MVP-06, and MVP-01 remains branch-only.",
     "main_contains_mvp01": false,
     "main_contains_mvp06": false,
     "main_project_state_stale": true,
@@ -63,17 +63,17 @@
     "w1_08_closure_record_review_status": "AWAITING INDEPENDENT REVIEW",
     "w2_status": "NOT_STARTED / NOT_AUTHORIZED"
   },
-  "next_action": "ChatGPT: independently review the fixed MVP-06 candidate; then await Human acceptance. Do not merge, extend authorization or start another implementation from this ledger without a separate Human authorization.",
+  "next_action": "ChatGPT: independently review the fixed MVP-06 P2 candidate; then await Human final acceptance. The consumed one-time implementation authorization permits no further implementation, merge or other task; do not start anything without separate Human authorization.",
   "authorization": {
-    "note": "This ledger records existing Human authorization only; the JSON does not create or enlarge authority. Harness cannot self-authorize. An entry without a verifiable source and reference must not be marked allowed. Forbidden actions remain forbidden after any ledger update.",
+    "note": "This ledger records existing Human authorization only; the JSON does not create or enlarge authority. Harness cannot self-authorize. An entry without a verifiable source and reference must not be marked allowed. AUTHORIZED requires allowed=true; COMPLETED/CONSUMED requires allowed=false and is historical, not currently executable. Forbidden actions remain forbidden after any ledger update.",
     "entries": [
       {
         "matter": "Implement AI-DOS MVP-06 — Current-State Ledger + Read-only Status Digest",
         "source": "Human message in the current conversation",
         "reference": "2026-12-17 (Asia/Shanghai): AI-DOS MVP-06 — Current-State Ledger + Read-only Status Digest, sections 1–7",
         "scope": "Only add state/current.json, tools/status_digest.py and tests/test_status_digest.py on an independent review branch based on main 8cbc46f; standard library only; no PR, merge, tag, main or other file changes; then stop for review.",
-        "status": "AUTHORIZED",
-        "allowed": true
+        "status": "COMPLETED",
+        "allowed": false
       }
     ]
   },
@@ -105,7 +105,7 @@
     {
       "id": "MVP-06-REVIEW",
       "status": "PENDING",
-      "summary": "This MVP-06 ledger and CLI candidate await ChatGPT independent review and then Human final acceptance."
+      "summary": "This MVP-06 ledger and CLI plus the P2 completed-authorization correction await ChatGPT independent review and then Human final acceptance."
     }
   ],
   "latest_delivery": {
@@ -190,6 +190,11 @@
       "id": "EV-MVP-02-05",
       "type": "conversation_report",
       "statement": "MVP-02, MVP-03 and MVP-05 independent verification results: PASS. MVP-04 is an external AIPM validation case, not an AI-DOS main-project delivery. No per-MVP report file is present in AI-DOS branch tips."
+    },
+    {
+      "id": "EV-MVP06-P2-AUTHORIZATION-STATUS",
+      "type": "conversation_report",
+      "statement": "2026-12-17 Human P2 task directed marking the one-time MVP-06 implementation authorization COMPLETED with allowed=false. It explicitly does not mean MVP-06 passed independent review or final acceptance and does not allow merging main."
     }
   ]
 }
