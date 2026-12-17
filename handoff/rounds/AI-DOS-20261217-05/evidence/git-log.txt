@@ -1,3 +1,4 @@
+17452ab fix(project-workbench): verify >1MB publish readback via Git Blobs API
 1a2ca1b docs(state): record Round 05 verification and readback token fix
 1833f8f fix(project-workbench): reuse GitHub token for publish readback
 b50fb7a fix(project-workbench): verify DSH Human command source (F-01)

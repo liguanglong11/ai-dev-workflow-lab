@@ -18923,10 +18923,10 @@ index 0000000..9533179
 +}
 diff --git a/plugins/project-workbench/lib/github.js b/plugins/project-workbench/lib/github.js
 new file mode 100644
-index 0000000..f6a0015
+index 0000000..6503f2e
 --- /dev/null
 +++ b/plugins/project-workbench/lib/github.js
-@@ -0,0 +1,309 @@
+@@ -0,0 +1,323 @@
 +import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 +import { homedir } from 'node:os'
 +import { join } from 'node:path'
@@ -19095,6 +19095,11 @@ index 0000000..f6a0015
 +  return request(apiBase, 'GET', `/repos/${repo}/contents/${encoded}${suffix}`, { token })
 +}
 +
++/** Read a Git blob by its object SHA (works for files >1MB, where the Contents API omits content). */
++export async function githubGetBlob(apiBase, token, repo, sha) {
++  return request(apiBase, 'GET', `/repos/${repo}/git/blobs/${encodeURIComponent(sha)}`, { token })
++}
++
 +export async function githubPutFile(apiBase, token, repo, path, text, message, { branch, sha } = {}) {
 +  const encoded = path.split('/').map(encodeURIComponent).join('/')
 +  const body = {
@@ -19229,8 +19234,17 @@ index 0000000..f6a0015
 +}) {
 +  try {
 +    const data = await githubGetContent(apiBase, token, repo, path, ref)
-+    if (!data || data.type !== 'file' || typeof data.content !== 'string') return false
-+    const bytes = Buffer.from(data.content.replaceAll('\n', ''), 'base64')
++    if (!data || data.type !== 'file') return false
++    let content = data.content
++    // GitHub's Contents API omits content (encoding "none") for files >1MB.
++    // Their blob SHA is still present, so read that blob through the Git Blobs API.
++    if (typeof content !== 'string' || (content === '' && data.encoding !== 'base64')) {
++      if (!data.sha || typeof data.sha !== 'string') return false
++      const blob = await githubGetBlob(apiBase, token, repo, data.sha)
++      if (!blob || blob.encoding !== 'base64' || typeof blob.content !== 'string') return false
++      content = blob.content
++    }
++    const bytes = Buffer.from(content.replaceAll('\n', ''), 'base64')
 +    return sha256(bytes) === sha256(expectedBuffer)
 +  } catch {
 +    return false
@@ -21301,10 +21315,10 @@ index 0000000..5fee446
 +}
 diff --git a/plugins/project-workbench/test/memory.test.mjs b/plugins/project-workbench/test/memory.test.mjs
 new file mode 100644
-index 0000000..844578d
+index 0000000..867a046
 --- /dev/null
 +++ b/plugins/project-workbench/test/memory.test.mjs
-@@ -0,0 +1,367 @@
+@@ -0,0 +1,389 @@
 +import test from 'node:test'
 +import assert from 'node:assert/strict'
 +import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs'
@@ -21320,6 +21334,7 @@ index 0000000..844578d
 +import { validateRounds, receiveRoundReview, confirmRoundReviewByHuman, recordHumanAcceptance, updateFindingStatus, latestRound, verifyHumanCommandInvocation } from '../lib/rounds.js'
 +import { buildRound, readRoundReport, readEvidenceIndex, getEvidence } from '../lib/reports.js'
 +import { publishRound } from '../lib/publish.js'
++import { verifyPublishedFile } from '../lib/github.js'
 +import { addProjects, validateWorkspaceMapping } from '../lib/registry.js'
 +import { sha256 } from '../lib/util.js'
 +
@@ -21587,8 +21602,8 @@ index 0000000..844578d
 +  assert.ok(v.errors.some((e) => e.includes('before HARNESS_REPORTED')))
 +})
 +
-+async function startFakeGitHub({ corruptPath = null, requireAuth = false } = {}) {
-+  const st = { blobs: new Map(), files: new Map(), requests: [], corruptPath }
++async function startFakeGitHub({ corruptPath = null, requireAuth = false, largePaths = [] } = {}) {
++  const st = { blobs: new Map(), files: new Map(), requests: [], corruptPath, largePaths: new Set(largePaths) }
 +  const server = createServer(async (req, res) => {
 +    const url = new URL(req.url, 'http://127.0.0.1')
 +    const chunks = []
@@ -21610,11 +21625,18 @@ index 0000000..844578d
 +    }
 +    if (req.method === 'POST' && p === '/repos/o/demo/git/commits') return json(201, { sha: 'newcommit' })
 +    if (req.method === 'POST' && p === '/repos/o/demo/git/refs') return json(201, { object: { sha: 'newcommit' } })
++    if (req.method === 'GET' && p.startsWith('/repos/o/demo/git/blobs/')) {
++      const sha = p.slice('/repos/o/demo/git/blobs/'.length)
++      const bytes = st.blobs.get(sha)
++      if (!bytes) return json(404, { message: 'Not Found' })
++      return json(200, { encoding: 'base64', content: bytes.toString('base64'), sha, size: bytes.length })
++    }
 +    if (req.method === 'GET' && p.startsWith('/repos/o/demo/contents/')) {
 +      const rel = p.slice('/repos/o/demo/contents/'.length)
 +      if (st.corruptPath && rel === st.corruptPath) return json(200, { type: 'file', content: Buffer.from('corrupted').toString('base64') })
 +      const bytes = st.files.get(rel)
 +      if (!bytes) return json(404, { message: 'Not Found' })
++      if (st.largePaths.has(rel)) return json(200, { type: 'file', encoding: 'none', content: '', sha: sha256(bytes), size: bytes.length })
 +      return json(200, { type: 'file', content: bytes.toString('base64') })
 +    }
 +    return json(404, { message: 'unhandled ' + req.method + ' ' + p })
@@ -21671,6 +21693,20 @@ index 0000000..844578d
 +    if (oldApi === undefined) delete process.env.WORKBENCH_GITHUB_API_BASE; else process.env.WORKBENCH_GITHUB_API_BASE = oldApi
 +    await new Promise((r) => fake.server.close(r))
 +  }
++})
++
++
++test('verifyPublishedFile falls back to the Git Blobs API when Contents API omits a >1MB file', async () => {
++  const fake = await startFakeGitHub({ largePaths: ['handoff/big.bin'] })
++  const big = Buffer.alloc(1_100_000, 'x')
++  fake.st.files.set('handoff/big.bin', big)
++  fake.st.blobs.set(sha256(big), big)
++  try {
++    const ok = await verifyPublishedFile({
++      apiBase: fake.apiBase, token: 't', repo: 'o/demo', path: 'handoff/big.bin', ref: 'newcommit', expectedBuffer: big,
++    })
++    assert.equal(ok, true)
++  } finally { await new Promise((r) => fake.server.close(r)) }
 +})
 diff --git a/plugins/project-workbench/test/workbench.test.mjs b/plugins/project-workbench/test/workbench.test.mjs
 new file mode 100644
@@ -21960,15 +21996,15 @@ index 0000000..d36e94a
 +})
 diff --git a/state/current.json b/state/current.json
 new file mode 100644
-index 0000000..db35b5f
+index 0000000..8000aff
 --- /dev/null
 +++ b/state/current.json
-@@ -0,0 +1,108 @@
+@@ -0,0 +1,109 @@
 +{
 +  "schema_version": 1,
-+  "revision": 7,
-+  "as_of": "2026-12-17T10:40:00.000Z",
-+  "updated_at": "2026-12-17T10:36:43.492Z",
++  "revision": 8,
++  "as_of": "2026-12-17T10:48:00.000Z",
++  "updated_at": "2026-12-17T10:39:48.806Z",
 +  "project_id": "project-workbench",
 +  "current_phase": "P1",
 +  "current_milestone": "M3",
@@ -22014,7 +22050,7 @@ index 0000000..db35b5f
 +      "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
 +    ]
 +  },
-+  "technical_state": "v1.0.0 Round 05: closed F-01 Human command source gap — verifyHumanCommandInvocation reads the invoking Session command/run event via readEvents and requires matching commandId, name=workbench and source.kind=user; returns private-Symbol attestation. confirmRoundReviewByHuman accepts only that attestation (no raw commandId/actor strings), records command_source_kind and command_event_seq. No confirm/accept agent tool. 19/19 tests; real DSH /workbench confirm-review succeeded with command/run source.kind=user event seq5 (cmd-5ca03297-4); Agent assistant text /workbench confirm-review did not create a command/run event. Also fixed publishRound to reuse resolved GitHub token/apiBase for all-file readback (anonymous GitHub API quota produced a false PUBLISH_VERIFY_FAILED).",
++  "technical_state": "v1.0.0 Round 05: closed F-01 Human command source gap — verifyHumanCommandInvocation reads the invoking Session command/run event via readEvents and requires matching commandId, name=workbench and source.kind=user; returns private-Symbol attestation. confirmRoundReviewByHuman accepts only that attestation (no raw commandId/actor strings), records command_source_kind and command_event_seq. No confirm/accept agent tool. 20/20 tests; real DSH /workbench confirm-review succeeded with command/run source.kind=user event seq5 (cmd-5ca03297-4); Agent assistant text /workbench confirm-review did not create a command/run event. Publish readback fixes: publishRound reuses resolved token/apiBase; verifyPublishedFile falls back to Git Blobs API when Contents API omits >1MB content (diff.patch is 1.14MB).",
 +  "plan_changes": [
 +    "Round 05: tightened P1-1 acceptance to require DSH command/run source.kind=user and commandId attestation; M3 title notes Round 05 F-01 source. No new scope."
 +  ],
@@ -22062,12 +22098,13 @@ index 0000000..db35b5f
 +  ],
 +  "next_action": "Stop and wait for ChatGPT independent review of AI-DOS-20261217-05. Do not merge main; do not start the AIPM Source Manifest task before review.",
 +  "last_change": {
-+    "at": "2026-12-17T10:36:43.492Z",
++    "at": "2026-12-17T10:39:48.806Z",
 +    "by": "agent",
-+    "source": "Round05 publish readback exposed anonymous GitHub quota; publishRound now reuses resolved token/apiBase for all-file verification; 19/19 tests",
++    "source": "Round05: verifyPublishedFile >1MB blobs via Git Blobs API; 20/20 tests; readback fix following anonymous quota + Contents API omit",
 +    "evidence_refs": [
 +      "EV-F01-SOURCE-UNIT-TESTS",
-+      "EV-F01-SOURCE-RUNTIME"
++      "EV-F01-SOURCE-RUNTIME",
++      "EV-PUBLISH-READBACK-FIX"
 +    ]
 +  },
 +  "next_node": "ChatGPT independent review of AI-DOS-20261217-05 → Human decision"
