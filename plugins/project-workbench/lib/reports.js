@@ -142,9 +142,13 @@ export function renderL1({ project, plan, current, decisions, round, now = new D
   lines.push(md(current.technical_state ?? '—'))
   lines.push('')
   lines.push('## Risks, blockers and open issues', '')
-  for (const r of current.risks ?? []) lines.push(`- [${r.severity ?? 'unclassified'}/${r.status ?? 'open'}] ${r.id}: ${md(r.summary)}`)
+  const risks = Array.isArray(current.risks) ? current.risks : []
+  for (const r of risks) {
+    if (typeof r === 'string') lines.push(`- ${md(r)}`)
+    else if (r && typeof r === 'object') lines.push(`- [${r.severity ?? 'unclassified'}/${r.status ?? 'open'}] ${r.id ?? '—'}: ${md(r.summary ?? r.description ?? r.text ?? '—')}`)
+  }
   if ((current.blockers ?? []).length) for (const b of current.blockers) lines.push(`- blocker: ${md(b)}`)
-  if (!(current.risks ?? []).length && !(current.blockers ?? []).length) lines.push('- —')
+  if (!risks.length && !(current.blockers ?? []).length) lines.push('- —')
   lines.push('')
   lines.push('## Human decisions', '')
   lines.push('Confirmed:')

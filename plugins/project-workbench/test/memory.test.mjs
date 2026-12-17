@@ -11,7 +11,7 @@ import {
   contextRevision, migrateDocument, statePaths, writeJson, writeRoundDoc, MemoryError,
 } from '../lib/memory.js'
 import { validateRounds, receiveRoundReview, repairPendingReviewFindings, confirmRoundReviewByHuman, recordHumanAcceptance, updateFindingStatus, latestRound, verifyHumanCommandInvocation } from '../lib/rounds.js'
-import { buildRound, readRoundReport, readEvidenceIndex, getEvidence, filterEvidenceEntries, searchEvidenceContent, renderL2 } from '../lib/reports.js'
+import { buildRound, renderL1, readRoundReport, readEvidenceIndex, getEvidence, filterEvidenceEntries, searchEvidenceContent, renderL2 } from '../lib/reports.js'
 import { buildPreflight } from '../lib/preflight.js'
 import { buildInbox } from '../lib/inbox.js'
 import { startReviewRound } from '../lib/round-start.js'
@@ -166,6 +166,28 @@ test('assessment (report-only) round needs no code change and creates no new com
   assert.equal(rec.mode, 'assessment')
   assert.equal(rec.changed_files.length, 0)
   assert.equal(validateRounds(cwd).ok, true)
+})
+
+test('renderL1: risks supports approved string and object forms and handles missing/empty', () => {
+  const { cwd } = demoMemory()
+  const project = loadProject(cwd)
+  const plan = loadPlan(cwd)
+  const current = loadCurrent(cwd)
+  const render = (risks) => renderL1({ project, plan, current: { ...current, risks }, decisions: [], round: null })
+
+  const stringOut = render(['A string risk'])
+  assert.match(stringOut, /^- A string risk$/m)
+  assert.equal(stringOut.includes('undefined'), false)
+
+  const objectOut = render([{ id: 'R-01', severity: 'P1', status: 'open', summary: 'An object risk' }])
+  assert.match(objectOut, /^- \[P1\/open\] R-01: An object risk$/m)
+  assert.equal(objectOut.includes('undefined'), false)
+
+  for (const risks of [undefined, []]) {
+    const out = render(risks)
+    assert.match(out, /## Risks, blockers and open issues\n\n- —/)
+    assert.equal(out.includes('undefined'), false)
+  }
 })
 
 test('review stays pending until a Human command confirms it; findings and Human acceptance boundaries hold', async () => {
