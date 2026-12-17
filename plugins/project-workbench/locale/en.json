@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Project Workbench",
-    "description": "Project Workbench v1: project memory ledger and fixed-commit delivery handoffs for DSH. Adds workbench_context, memory validate/update/init, reports, evidence index/get and finding lifecycle beside the original six tools. Plan and actual state are separate, reports are L1/L2/L3, review text must match the delivery commit; workbench_handoff_receive saves a pending review only, and only a human command can confirm CHATGPT_REVIEWED or record HUMAN_ACCEPTED. Turning the plugin off removes its tools/command; state files remain."
+    "description": "Project Workbench v1: project memory ledger and fixed-commit delivery handoffs for DSH. Adds workbench_context, memory validate/update/init, reports, evidence index/get and finding lifecycle beside the original six tools. Plan and actual state are separate, reports are L1/L2/L3, review text must match the delivery commit; workbench_handoff_receive saves a pending review only, and only a human command (verified against its DSH command/run source) can confirm CHATGPT_REVIEWED or record HUMAN_ACCEPTED. Turning the plugin off removes its tools/command; state files remain."
   }
 }

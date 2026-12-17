@@ -38,6 +38,10 @@ v1 新增：
 
 命令：`/workbench`（状态）、`/workbench list`、`/workbench confirm-review <round> <review-id>`（仅 Human，把待确认 review 设为 CHATGPT_REVIEWED）、`/workbench accept <round> <commit> [note]`（仅 Human，记录 HUMAN_ACCEPTED）。
 
+### Human 命令 invocation 来源校验（DSH 0.3.0-rc.1）
+
+当前 DSH 的 `CommandInvocation` 只有 `commandId / agent / rawInput / attachments / signal`，没有 `source` 字段；`commands.execute()` 在调用 handler 前把 `command/run` 写入 Session，并设置 `source: {kind: 'user'}`（当前 `CommandSourceMap` 只有这一种来源）。`/workbench confirm-review` 在 handler 中调用 `verifyHumanCommandInvocation(invocation)`：通过 `invocation.agent.session.readEvents(seq-1, seq)` 读取该 `commandId` 的权威 `command/run` 事件，要求 type=`command/run`、name=`workbench`、commandId 相同、`source.kind==='user'`，返回带私有 Symbol 的 attestation。`confirmRoundReviewByHuman` 只接受该 attestation；`commandId` 字符串、`actor_type`、普通 text 或 Agent 参数不能完成授权。非 user 来源、缺失/不匹配 commandId 的事件 fail closed。
+
 ## 一个完整 round
 
 1. `workbench_context` → L1 + revision（可按需 `workbench_report` / evidence）

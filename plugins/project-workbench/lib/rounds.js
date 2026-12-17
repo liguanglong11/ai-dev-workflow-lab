@@ -18,6 +18,13 @@ import { sha256 } from './util.js'
 export const ROUND_STATUSES = ['HARNESS_REPORTED', 'CHATGPT_REVIEWED', 'HUMAN_ACCEPTED']
 export const FINDING_STATUSES = ['open', 'addressed', 'closed', 'withdrawn', 'accepted']
 export const REVIEW_STATUSES = ['pending_human_confirmation', 'confirmed']
+export const HUMAN_COMMAND_NAME = 'workbench'
+
+// Private brand for an attestation that was produced only by reading the
+// DSH-recorded command/run event from the invoking Session. It is not an
+// argument that an agent tool can pass: the only production site is
+// verifyHumanCommandInvocation(), called by the commands.register handler.
+const HUMAN_COMMAND_ATTESTATION = Symbol('project-workbench:human-command')
 
 export function hasStatus(record, status) {
   return Array.isArray(record?.status_history) && record.status_history.some((h) => h.status === status)
@@ -100,8 +107,8 @@ export function validateRounds(cwd) {
       if (!REVIEW_STATUSES.includes(r.status)) errors.push(`round ${id}: review ${r.id} has invalid status ${r.status}`)
       if (r.status === 'confirmed') {
         const c = r.confirmation
-        if (!c || !c.confirmed_at || !c.source || !c.confirmed_by || !c.command_id || c.round !== record.round || c.reviewed_commit !== record.commit || c.review_sha256 !== r.text_sha256) {
-          errors.push(`round ${id}: review ${r.id} confirmation record is incomplete or does not bind reviewed_commit/review hash`)
+        if (!c || !c.confirmed_at || !c.source || !c.confirmed_by || !c.command_id || c.command_source_kind !== 'user' || !Number.isSafeInteger(c.command_event_seq) || c.round !== record.round || c.reviewed_commit !== record.commit || c.review_sha256 !== r.text_sha256) {
+          errors.push(`round ${id}: review ${r.id} confirmation record is incomplete or does not bind reviewed_commit/review hash/Human command source`)
         }
       } else if (r.confirmation) {
         errors.push(`round ${id}: unconfirmed review ${r.id} must not have a confirmation record`)
@@ -235,6 +242,49 @@ export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 
 }
 
 /**
+ * Verify that a command handler invocation has a matching DSH-recorded
+ * command/run event with the trusted Human source marker.
+ *
+ * Installed DSH (0.3.0-rc.1) CommandInvocation itself has no `source` field.
+ * `commands.execute()` appends the command/run event immediately before the
+ * handler and sets its data.source to { kind: 'user' }; `Session.readEvents`
+ * is the authoritative way to read that event here. Requiring a matching
+ * commandId, command name and source.kind makes non-user events fail closed
+ * if a future adapter ever emits another CommandSource variant.
+ */
+export async function verifyHumanCommandInvocation(invocation, { name = HUMAN_COMMAND_NAME } = {}) {
+  if (!invocation || typeof invocation !== 'object') {
+    throw new MemoryError('HUMAN_COMMAND_REQUIRED', 'a DSH Human command invocation is required')
+  }
+  if (typeof invocation.commandId !== 'string' || !invocation.commandId.trim()) {
+    throw new MemoryError('HUMAN_COMMAND_REQUIRED', 'a DSH Human command invocation commandId is required')
+  }
+  const session = invocation.agent?.session
+  if (!session || typeof session.readEvents !== 'function') {
+    throw new MemoryError('HUMAN_COMMAND_REQUIRED', 'the DSH Human command invocation is not bound to a readable Session')
+  }
+  const toSeq = Number(session.seq)
+  if (!Number.isSafeInteger(toSeq) || toSeq < 1) {
+    throw new MemoryError('HUMAN_COMMAND_REQUIRED', 'the DSH Human command invocation has no readable command event')
+  }
+  const recent = await session.readEvents(toSeq - 1, toSeq)
+  const event = recent?.[0]
+  if (!event || event.type !== 'command/run' || event.data?.commandId !== invocation.commandId || event.data?.name !== name) {
+    throw new MemoryError('HUMAN_COMMAND_INVOCATION_UNVERIFIED', 'no matching DSH command/run event for this invocation')
+  }
+  if (event.data?.source?.kind !== 'user') {
+    throw new MemoryError('HUMAN_COMMAND_SOURCE_REJECTED', `command/run source.kind must be user, got ${String(event.data?.source?.kind)}`)
+  }
+  return Object.freeze({
+    [HUMAN_COMMAND_ATTESTATION]: true,
+    commandId: invocation.commandId,
+    commandName: name,
+    sourceKind: event.data.source.kind,
+    commandSeq: event.seq,
+  })
+}
+
+/**
  * The ONLY authoritative CHATGPT_REVIEWED transition.
  *
  * This is intentionally NOT an agent tool. The DSH Human Command handler is the
@@ -244,13 +294,17 @@ export function receiveRoundReview({ cwd, round, text, reviewedCommit, source = 
  * source and time. It does not accept the delivery, authorise merge/landing, or
  * record HUMAN_ACCEPTED.
  */
-export function confirmRoundReviewByHuman({ cwd, round, reviewId, source, commandId, now = new Date() } = {}) {
+export function confirmRoundReviewByHuman({ cwd, round, reviewId, source, humanCommandAttestation, now = new Date() } = {}) {
   const record = readRoundDoc(cwd, round)
   if (!record) throw new MemoryError('ROUND_NOT_FOUND', `round ${round} not found`)
   if (!reviewId) throw new MemoryError('REVIEW_ID_REQUIRED', 'review id is required')
-  if (!commandId || !String(commandId).trim()) {
-    throw new MemoryError('HUMAN_COMMAND_REQUIRED', 'CHATGPT_REVIEWED requires a DSH Human Command invocation (commandId missing); actor strings are not accepted')
+  if (!humanCommandAttestation || humanCommandAttestation[HUMAN_COMMAND_ATTESTATION] !== true) {
+    throw new MemoryError('HUMAN_COMMAND_REQUIRED', 'CHATGPT_REVIEWED requires a verified DSH Human command invocation attestation; commandId strings or actor strings are not accepted')
   }
+  if (humanCommandAttestation.sourceKind !== 'user') {
+    throw new MemoryError('HUMAN_COMMAND_SOURCE_REJECTED', 'CHATGPT_REVIEWED requires a command/run event whose source.kind is user')
+  }
+  const commandId = String(humanCommandAttestation.commandId)
   if (!source || !String(source).trim()) throw new MemoryError('CONFIRMATION_SOURCE_REQUIRED', 'Human confirmation source is required')
   if (!hasStatus(record, 'HARNESS_REPORTED')) throw new MemoryError('INVALID_STATE_TRANSITION', 'review confirmation requires HARNESS_REPORTED first')
   if (hasStatus(record, 'HUMAN_ACCEPTED')) throw new MemoryError('ROUND_ALREADY_ACCEPTED', 'round is already HUMAN_ACCEPTED')
@@ -275,6 +329,8 @@ export function confirmRoundReviewByHuman({ cwd, round, reviewId, source, comman
     confirmed_by: 'Human',
     source: String(source),
     command_id: String(commandId),
+    command_source_kind: humanCommandAttestation.sourceKind,
+    command_event_seq: humanCommandAttestation.commandSeq,
     round: record.round,
     reviewed_commit: record.commit,
     review_sha256: review.text_sha256,
@@ -282,7 +338,7 @@ export function confirmRoundReviewByHuman({ cwd, round, reviewId, source, comman
   const transitioned = appendStatus(record, 'CHATGPT_REVIEWED', {
     at,
     by: 'Human command confirmation (DSH /workbench confirm-review)',
-    evidenceRefs: [review.id, `review_sha256:${review.text_sha256}`, `command:${String(commandId)}`],
+    evidenceRefs: [review.id, `review_sha256:${review.text_sha256}`, `command:${String(commandId)}`, `command_event_seq:${humanCommandAttestation.commandSeq}`],
   })
   writeRoundDoc(cwd, record)
   return {

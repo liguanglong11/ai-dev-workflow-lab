@@ -9,7 +9,7 @@ import {
   contextRevision, initializeMemory, loadCurrent, loadDecisions, loadPlan, loadProject, readRoundDoc, updateMemory, validateMemory,
 } from './lib/memory.js'
 import { buildRound, getEvidence, readEvidenceIndex, readRoundReport, renderL1 } from './lib/reports.js'
-import { confirmRoundReviewByHuman, latestRound, receiveRoundReview, recordHumanAcceptance, updateFindingStatus, validateRounds, hasStatus } from './lib/rounds.js'
+import { confirmRoundReviewByHuman, latestRound, receiveRoundReview, recordHumanAcceptance, updateFindingStatus, validateRounds, hasStatus, verifyHumanCommandInvocation } from './lib/rounds.js'
 
 export const name = 'project-workbench'
 export const inject = ['tools', 'workingDirectory', 'webServer', 'agents', 'sessions']
@@ -676,10 +676,15 @@ export function apply(ctx, config = {}) {
               if (raw.startsWith('confirm-review ')) {
                 const [round, reviewId] = raw.slice('confirm-review '.length).split(/\s+/)
                 if (!round || !reviewId) return { kind: 'error', text: 'Usage: /workbench confirm-review <round> <review-id>' }
+                // The invocation carries commandId, but no `source`. Read the
+                // matching DSH command/run event from the invoking Session and
+                // require its source.kind === 'user' before granting the
+                // CHATGPT_REVIEWED transition.
+                const humanCommandAttestation = await verifyHumanCommandInvocation(invocation)
                 const hit = confirmRoundReviewByHuman({
                   cwd, round, reviewId,
                   source: '/workbench confirm-review ' + round + ' ' + reviewId,
-                  commandId: invocation?.commandId,
+                  humanCommandAttestation,
                 })
                 return { kind: 'success', text: hit.text }
               }

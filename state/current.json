@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 5,
-  "as_of": "2026-12-17T10:04:00.000Z",
-  "updated_at": "2026-12-17T10:06:30.340Z",
+  "revision": 6,
+  "as_of": "2026-12-17T10:35:00.000Z",
+  "updated_at": "2026-12-17T10:30:42.647Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -40,24 +40,24 @@
     ],
     "P1-1": [
       "plugins/project-workbench/lib/rounds.js",
-      "plugins/project-workbench/test/memory.test.mjs",
-      "runtime command: cmd-5ca03297-3"
+      "plugins/project-workbench/index.js",
+      "plugins/project-workbench/test/memory.test.mjs"
     ],
     "P1-2": [
       "session-b8c691ba-4344-415d-95e1-841f355240be",
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "v1.0.0 Round 04 is HARNESS_REPORTED: F-01 fixed — workbench_handoff_receive saves a pending review only; CHATGPT_REVIEWED requires a Human DSH command /workbench confirm-review and records commandId/source/time/round/commit/review hash; 17/17 tests pass. F-02 verified in two fresh top-level DSH Sessions. Round 04 handoff publication commit 21f7c46f418d58eebdc7d9bac90f8c5acb3d1c3b, 28/28 files read back verified.",
+  "technical_state": "v1.0.0 Round 05: closed F-01 Human command source gap — verifyHumanCommandInvocation reads the invoking Session command/run event via readEvents and requires matching commandId, name=workbench and source.kind=user; returns private-Symbol attestation. confirmRoundReviewByHuman accepts only that attestation (no raw commandId/actor strings), records command_source_kind and command_event_seq. No confirm/accept agent tool. 18/18 tests; real DSH /workbench confirm-review succeeded with command/run source.kind=user event seq5 (cmd-5ca03297-4); Agent assistant text /workbench confirm-review did not create a command/run event.",
   "plan_changes": [
-    "Round 04: P1-1 and P1-2 now target F-01 (review permission boundary) and F-02 (top-level Session AGENTS.md validation); M3 renamed P1 review remediation. No new scope."
+    "Round 05: tightened P1-1 acceptance to require DSH command/run source.kind=user and commandId attestation; M3 title notes Round 05 F-01 source. No new scope."
   ],
   "risks": [
     {
       "id": "R-01",
       "severity": "P1",
       "status": "addressed",
-      "summary": "AGENTS.md auto-entry now verified in two fresh top-level DSH Sessions (not just a subagent)."
+      "summary": "AGENTS.md auto-entry verified in two fresh top-level DSH Sessions."
     },
     {
       "id": "R-02",
@@ -81,27 +81,30 @@
       "id": "R-05",
       "severity": "P1",
       "status": "open",
-      "summary": "DSH does not expose a separate authenticated human principal to this plugin. CHATGPT_REVIEWED relies on the DSH Human Command adapter (commandId/source are recorded) and on the absence of an agent confirmation tool, not on a cryptographic identity API."
+      "summary": "DSH 0.3.0-rc.1 CommandInvocation has no source field; commands.execute unconditionally writes source.kind=user (its sole source variant) for the UI command adapter. We verify the session command/run event and commandId through Session.readEvents with a private attestation, but this remains a structural boundary rather than a cryptographic human principal."
     },
     {
       "id": "R-06",
       "severity": "P2",
       "status": "open",
-      "summary": "F-02 was validated on this DSH installation and workbench-repo workspace only; no other host/device was tested."
+      "summary": "F-02 was validated on this DSH installation and workspace only; no other host/device was tested."
     }
   ],
   "blockers": [],
   "open_decision_ids": [
     "D-0002"
   ],
-  "next_action": "Stop and wait for ChatGPT independent review of AI-DOS-20261217-04. Do not merge main; do not start the AIPM Source Manifest task before review.",
+  "next_action": "Stop and wait for ChatGPT independent review of AI-DOS-20261217-05. Do not merge main; do not start the AIPM Source Manifest task before review.",
   "last_change": {
-    "at": "2026-12-17T10:06:30.340Z",
+    "at": "2026-12-17T10:30:42.647Z",
     "by": "agent",
-    "source": "workbench_handoff_publish verified 28/28 files and recorded HARNESS_REPORTED for AI-DOS-20261217-04",
+    "source": "AI-DOS-20261217-05: F-01 command invocation source verification implemented; 18/18 tests; real Human command passed; agent command-as-message did not trigger handler",
     "evidence_refs": [
-      "publication:21f7c46f418d58eebdc7d9bac90f8c5acb3d1c3b"
+      "EV-F01-SOURCE-UNIT-TESTS",
+      "EV-F01-SOURCE-RUNTIME",
+      "EV-F01-AGENT-MESSAGE-NEGATIVE",
+      "EV-DSH-COMMAND-API-FACTS"
     ]
   },
-  "next_node": "ChatGPT independent review of AI-DOS-20261217-04 → Human decision"
+  "next_node": "ChatGPT independent review of AI-DOS-20261217-05 → Human decision"
 }

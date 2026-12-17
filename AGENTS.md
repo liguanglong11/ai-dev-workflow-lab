@@ -20,4 +20,5 @@ Plan and actual state are separate files: an Agent result cannot overwrite the p
 3. After the Human returns a ChatGPT review, call `workbench_handoff_receive` with its
    reviewed commit. This saves a pending review only; it never sets CHATGPT_REVIEWED.
    Only a Human runs `/workbench confirm-review <round> <review-id>` to confirm it.
+   It checks the DSH command/run source.kind=user and commandId; no agent confirm tool exists.
    Only an explicit Human command may record HUMAN_ACCEPTED; neither is merge authorization.

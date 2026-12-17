@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 2,
-  "updated_at": "2026-12-17T10:01:29.241Z",
+  "revision": 3,
+  "updated_at": "2026-12-17T10:30:31.546Z",
   "objective": "Deliver Project Workbench v1: a lightweight, file-based project-memory and fixed-commit delivery loop (P0-1 to P0-4 plus required auxiliary controls), validated in the real DSH runtime.",
   "phases": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "id": "M3",
-      "title": "P1 review remediation — Round 04 F-01/F-02",
+      "title": "P1 review remediation — Round 04 F-01/F-02, Round 05 F-01 source",
       "phase": "P1"
     },
     {
@@ -74,7 +74,7 @@
       "id": "P1-1",
       "title": "F-01: fix CHATGPT_REVIEWED permission boundary (review submission vs Human confirmation)",
       "milestone": "M3",
-      "acceptance": "agent receive saves pending review only; no confirmation tool; Human command records source/time/round/commit/review hash; HUMAN_ACCEPTED boundary unchanged; tests pass"
+      "acceptance": "pending receive only; Human command verifies DSH command/run source.kind=user and commandId from Session.readEvents via private attestation; non-user/missing/mismatched invocation rejects; HUMAN_ACCEPTED boundary unchanged; tests pass"
     },
     {
       "id": "P1-2",
@@ -90,11 +90,11 @@
     }
   ],
   "last_change": {
-    "at": "2026-12-17T10:01:29.241Z",
+    "at": "2026-12-17T10:30:31.546Z",
     "by": "agent",
-    "source": "AI-DOS-20261217-04 task definition: reassign P1-1/P1-2 to review findings F-01/F-02 only",
+    "source": "AI-DOS-20261217-05 task: close F-01 Human command source validation gap",
     "evidence_refs": [
-      "AI-DOS-20261217-04 task instruction"
+      "AI-DOS-20261217-05"
     ]
   }
 }
