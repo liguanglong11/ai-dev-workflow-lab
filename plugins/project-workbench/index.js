@@ -490,9 +490,12 @@ export function apply(ctx, config = {}) {
             payload.errorCount = errors.length + p.errors.length
             payload.errors = [...errors, ...p.errors].slice(0, 100)
             payload.warnings = [...warnings, ...p.warnings].slice(0, 100)
-            payload.text += p.ok
-              ? `\nPreflight PASSED (${p.warnings.length} warnings: git=${p.checks.git?.branch ?? 'n/a'}, AGENTS=${p.checks.agents?.bytes ?? 'missing'} B, handoff=${p.checks.handoff?.files ?? 0} files, pending_reviews=${p.checks.rounds?.pendingReviewCount ?? 0}).`
-              : `\nPreflight FAILED: ${p.errors.join('; ')}`
+            const warningLines = p.warnings.length
+              ? `\nAdvisory warnings:\n${p.warnings.slice(0, 20).map((w) => `- ${w}`).join('\n')}`
+              : ''
+            payload.text += (p.ok
+              ? `\nPreflight PASSED (${p.warnings.length} warnings: git=${p.checks.git?.branch ?? 'n/a'} [${p.checks.git?.status ?? 'unknown'}], AGENTS=${p.checks.agents?.bytes ?? 'missing'} B, handoff=${p.checks.handoff?.files ?? 0} files, pending_reviews=${p.checks.rounds?.pendingReviewCount ?? 0}).`
+              : `\nPreflight FAILED: ${p.errors.join('; ')}`) + warningLines
           }
           return jsonSafe(payload)
         } catch (error) {

@@ -418,3 +418,25 @@ test('evidence index metadata filter is optional and does not change unfiltered 
   assert.equal(filterEvidenceEntries(index.entries, { query: 'no-such-evidence-token' }).length, 0)
   assert.ok(filterEvidenceEntries(index.entries, { query: 'src/a.js' }).length >= 1)
 })
+
+test('preflight git status is tri-state: clean, dirty, and unknown is never clean', () => {
+  const { cwd } = demoMemory()
+  git(cwd, ['add', '.'])
+  git(cwd, ['commit', '-m', 'state'])
+  const clean = buildPreflight(cwd, { toolNames: ['workbench_context'] })
+  assert.equal(clean.checks.git.status, 'clean')
+  assert.equal(clean.checks.git.dirty, false)
+  assert.equal(clean.warnings.some((w) => w.includes('git status --porcelain failed')), false)
+
+  writeFileSync(join(cwd, 'README.md'), 'dirty\n')
+  const dirty = buildPreflight(cwd, { toolNames: ['workbench_context'] })
+  assert.equal(dirty.checks.git.status, 'dirty')
+  assert.equal(dirty.checks.git.dirty, true)
+  assert.ok(dirty.warnings.some((w) => w.includes('uncommitted changes')))
+
+  const unknown = buildPreflight(cwd, { toolNames: ['workbench_context'], gitStatus: () => null })
+  assert.equal(unknown.checks.git.status, 'unknown')
+  assert.equal(unknown.checks.git.dirty, null)
+  assert.ok(unknown.warnings.some((w) => w.includes('unknown') && w.includes('not clean')))
+  assert.equal(unknown.checks.git.status === 'clean', false)
+})

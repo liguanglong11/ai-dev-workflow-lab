@@ -10,7 +10,7 @@ import { findGitHubToken } from './github.js'
  * changes report hashes/statuses and never contacts GitHub. Callers decide
  * whether to display it before publication.
  */
-export function buildPreflight(cwd, { toolNames = [] } = {}) {
+export function buildPreflight(cwd, { toolNames = [], gitStatus = null } = {}) {
   const errors = []
   const warnings = []
   const checks = {}
@@ -18,14 +18,24 @@ export function buildPreflight(cwd, { toolNames = [] } = {}) {
   if (!info) {
     errors.push('not a git checkout')
   } else {
-    const status = gitTry(cwd, ['status', '--porcelain'])
+    let statusText = null
+    try {
+      statusText = typeof gitStatus === 'function' ? gitStatus(cwd) : gitTry(cwd, ['status', '--porcelain'])
+    } catch {
+      statusText = null
+    }
+    const worktreeStatus = typeof statusText === 'string'
+      ? (statusText.trim().length > 0 ? 'dirty' : 'clean')
+      : 'unknown'
+    const dirty = worktreeStatus === 'unknown' ? null : worktreeStatus === 'dirty'
     const main = gitTry(cwd, ['rev-parse', 'main'])?.trim() || null
     const mergeBase = gitTry(cwd, ['merge-base', 'main', 'HEAD'])?.trim() || null
     checks.git = {
       branch: info.branch, head: info.head, main, mergeBase,
-      dirty: Boolean(status && status.trim()),
+      status: worktreeStatus, dirty,
     }
-    if (checks.git.dirty) warnings.push('working tree has uncommitted changes')
+    if (worktreeStatus === 'unknown') warnings.push('git status --porcelain failed; working tree cleanliness is unknown (not clean)')
+    else if (dirty) warnings.push('working tree has uncommitted changes')
     if (!info.branch || info.branch === 'main') warnings.push('not on a review branch')
   }
 

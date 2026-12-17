@@ -29,7 +29,7 @@
 
 v1 新增：
 - `workbench_context` — 新任务开始时读取精简 L1 + context revision；同一 Session 同 revision 只返回 unchanged（`force:true` 可强制）
-- `workbench_memory_validate` — 校验 memory/round/report hash/状态迁移/证据/mapping；返回 concrete errors。可选 `preflight:true` 追加只读 readiness 诊断（git 状态、AGENTS.md、handoff 文件大小、pending reviews、token 是否可用、workbench 工具名里是否混入 confirm/accept）；不传时输出不变
+- `workbench_memory_validate` — 校验 memory/round/report hash/状态迁移/证据/mapping；返回 concrete errors。可选 `preflight:true` 追加只读 readiness 诊断（git status 为 `clean`/`dirty`/`unknown`，`unknown` 时 `dirty:null` 且有 advisory warning；AGENTS.md、handoff 文件大小、pending reviews、token 是否可用、workbench 工具名里是否混入 confirm/accept）；不传时输出不变
 - `workbench_memory_update` — 带 expected_revision + source 的 bounded 更新（target=plan|current）
 - `workbench_memory_init` — 初始化项目记忆（不覆盖已有）
 - `workbench_report` — 读 L1 / L2 / L3（默认 L1，校验 report SHA-256）

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": 11,
-  "as_of": "2026-12-17T19:15:00+08:00",
-  "updated_at": "2026-12-17T11:06:47.301Z",
+  "revision": 12,
+  "as_of": "2026-12-17T19:25:00+08:00",
+  "updated_at": "2026-12-17T11:12:40.536Z",
   "project_id": "project-workbench",
   "current_phase": "P1",
   "current_milestone": "M3",
@@ -48,9 +48,9 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "v1.0.0 Round 06 is HARNESS_REPORTED: optional preflight diagnostics added to workbench_memory_validate(preflight:true) and optional metadata-only query/kind filters to workbench_evidence_index. No AGENTS.md change, no tool add/rename, no L1/L2/L3/status/Human-boundary change. 22/22 tests. Round 06 publication commit 9746b4bedb70d397e2572ccfe2077b00b98e4f1e, 57/57 files verified.",
+  "technical_state": "v1.0.0 Round 07 P2 fix: preflight now reports git status as clean/dirty/unknown via checks.git.status; a failed git status --porcelain yields status='unknown', dirty=null and an explicit advisory warning (never clean). gitStatus failure is read-only; no cleanup/repair. 23/23 tests. No contract or scope changes beyond this diagnostic.",
   "plan_changes": [
-    "Round 06: no plan scope change; optional preflight diagnostics + evidence metadata filters only, under existing P0-4/P0-5/P1-1."
+    "Round 07: minimal P2 fix only (preflight Git tri-state); no plan scope change."
   ],
   "risks": [
     {
@@ -96,12 +96,12 @@
   ],
   "next_action": "Stop and wait for ChatGPT independent review of AI-DOS-20261217-05. Do not merge main; do not start the AIPM Source Manifest task before review.",
   "last_change": {
-    "at": "2026-12-17T11:06:47.301Z",
+    "at": "2026-12-17T11:12:40.536Z",
     "by": "agent",
-    "source": "workbench_handoff_publish verified 57/57 handoff files and recorded HARNESS_REPORTED for AI-DOS-20261217-06",
+    "source": "Round AI-DOS-20261217-07 P2 review fix: preflight git status clean/dirty/unknown; 23/23 tests",
     "evidence_refs": [
-      "publication:9746b4bedb70d397e2572ccfe2077b00b98e4f1e",
-      "EV-FILTER-PREFLIGHT-TESTS"
+      "EV-GIT-STATUS-TRI-STATE",
+      "EV-GIT-STATUS-TRI-STATE-TESTS"
     ]
   },
   "next_node": "ChatGPT independent review of AI-DOS-20261217-05 → Human decision"
