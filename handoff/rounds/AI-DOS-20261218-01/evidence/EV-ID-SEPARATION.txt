@@ -1,0 +1,1 @@
+AI-DOS project id ai-dos has its own memory; Project Workbench id project-workbench retains its memory (including its own D-0001..D-0004, F-0001..F-0011 and R-01..R-06). This Round does not copy, close, or reopen Project Workbench findings/risks, does not change plugin source, and does not assert ChatGPT or Human acceptance.

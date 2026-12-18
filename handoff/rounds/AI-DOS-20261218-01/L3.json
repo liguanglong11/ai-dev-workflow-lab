@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "round": "AI-DOS-20261218-01",
+  "project_id": "ai-dos",
+  "commit": "468a8fa096c5ff31aed8b8799960cd630bb4b029",
+  "base_commit": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "generated_at": "2026-12-18T04:11:49.066Z",
+  "entries": [
+    {
+      "id": "EV-001",
+      "kind": "diff",
+      "title": "git diff 8cbc46f920fed29cc8683e8a667b794052f6165e..468a8fa096c5ff31aed8b8799960cd630bb4b029",
+      "file": "handoff/rounds/AI-DOS-20261218-01/evidence/diff.patch",
+      "bytes": 14433,
+      "lines": 269,
+      "sha256": "32c69a7baa3bb7f85865420aa8fc2933421e2d7046b470f9f582fd08c706eb01"
+    },
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/AI-DOS-20261218-01/evidence/git-log.txt",
+      "bytes": 79,
+      "lines": 1,
+      "sha256": "c7c65c0a0dac63ba1134f08253c0299490403673c8866f4a994e21f4f18efdfa"
+    },
+    {
+      "id": "EV-003",
+      "kind": "file",
+      "title": "AGENTS.md",
+      "path": "AGENTS.md",
+      "commit": "468a8fa096c5ff31aed8b8799960cd630bb4b029",
+      "bytes": 1354,
+      "lines": 22,
+      "sha256": "aeffc9c476045ed0639e1b8b1f8da6cd6f0be01b34b20d3ff333d4027a9cbbe4"
+    },
+    {
+      "id": "EV-004",
+      "kind": "file",
+      "title": "state/current.json",
+      "path": "state/current.json",
+      "commit": "468a8fa096c5ff31aed8b8799960cd630bb4b029",
+      "bytes": 6188,
+      "lines": 110,
+      "sha256": "df99640cd517d6ab0c8cb97720bdb56622b9bfc2c6837386baf1f7b65ed6920f"
+    },
+    {
+      "id": "EV-005",
+      "kind": "file",
+      "title": "state/decisions.jsonl",
+      "path": "state/decisions.jsonl",
+      "commit": "468a8fa096c5ff31aed8b8799960cd630bb4b029",
+      "bytes": 1981,
+      "lines": 4,
+      "sha256": "ce429674ea9f562733a097267662cd7ef7acaf59030ce6074f733b70b3cb8131"
+    },
+    {
+      "id": "EV-006",
+      "kind": "file",
+      "title": "state/findings.jsonl",
+      "path": "state/findings.jsonl",
+      "commit": "468a8fa096c5ff31aed8b8799960cd630bb4b029",
+      "bytes": 0,
+      "lines": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "EV-007",
+      "kind": "file",
+      "title": "state/plan.json",
+      "path": "state/plan.json",
+      "commit": "468a8fa096c5ff31aed8b8799960cd630bb4b029",
+      "bytes": 3361,
+      "lines": 89,
+      "sha256": "229448e505cd1d280f86bdeb4b64acdc208213e94115fb39ac22837e2d13ce32"
+    },
+    {
+      "id": "EV-008",
+      "kind": "file",
+      "title": "state/project.json",
+      "path": "state/project.json",
+      "commit": "468a8fa096c5ff31aed8b8799960cd630bb4b029",
+      "bytes": 474,
+      "lines": 11,
+      "sha256": "0e65e697a25395687c6a3f902863191e4eb4a30f4911b2e2b0a9c6a4200438c2"
+    },
+    {
+      "id": "EV-009",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/AI-DOS-20261218-01/evidence/checks.txt",
+      "bytes": 1011,
+      "lines": 1,
+      "sha256": "b8a2ffca758e0119f3c071e4f964ccb7c03449b1e6f7621f8ffc607059ea47db"
+    },
+    {
+      "id": "EV-REGISTRY-BINDING",
+      "kind": "text",
+      "title": "Local Workbench registry before/after binding correction",
+      "file": "handoff/rounds/AI-DOS-20261218-01/evidence/EV-REGISTRY-BINDING.txt",
+      "bytes": 652,
+      "lines": 1,
+      "sha256": "21169eb763686d99c085f4f33d7ad7e6bb61051dd943021144a37156f713a2c8",
+      "note": ""
+    },
+    {
+      "id": "EV-CONTEXT-BINDING",
+      "kind": "text",
+      "title": "Workspace-to-project resolution evidence",
+      "file": "handoff/rounds/AI-DOS-20261218-01/evidence/EV-CONTEXT-BINDING.txt",
+      "bytes": 539,
+      "lines": 1,
+      "sha256": "024972e50c2f1bc7f9a52eb4e574a72a102b403f8aba8193a19028fbe179c8b5",
+      "note": ""
+    },
+    {
+      "id": "EV-ID-SEPARATION",
+      "kind": "text",
+      "title": "Identity separation and authorization boundary",
+      "file": "handoff/rounds/AI-DOS-20261218-01/evidence/EV-ID-SEPARATION.txt",
+      "bytes": 326,
+      "lines": 1,
+      "sha256": "a22da7cac748bd194c67a9931cca3a5a8663c3d8423c86186eb03cd3a56bf9bc",
+      "note": ""
+    }
+  ]
+}
