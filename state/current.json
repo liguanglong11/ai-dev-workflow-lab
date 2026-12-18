@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "revision": 27,
-  "as_of": "2026-12-18T03:20:00+08:00",
-  "updated_at": "2026-12-17T19:11:14.114Z",
+  "revision": 29,
+  "as_of": "2026-12-18T11:45:00+08:00",
+  "updated_at": "2026-12-18T03:41:30.776Z",
   "project_id": "project-workbench",
-  "current_phase": "P1",
-  "current_milestone": "M3",
+  "current_phase": "P-FROZEN",
+  "current_milestone": "M-FROZEN",
   "task_status": {
     "P0-1": "completed",
     "P0-2": "completed",
@@ -48,9 +48,10 @@
       "session-95a2076f-a954-4aaa-9de2-f5a14cb11bfa"
     ]
   },
-  "technical_state": "PW-20261217-07 final acceptance: READY_FOR_USE; Round is HARNESS_REPORTED at publication 57fc82d1d8456ff3ce4d58d91c94e66c20663217 (185/185 handoff files verified; git-push publication after API upload stalls). renderL1 risk fix 7c3e526→8ad1125 is in loaded runtime; profile link→worktree08; top-level AIPM Session 29a4c833 auto-injected AGENTS and called workbench_context({}) to correct L1; isolated AIPM sandbox E2E: 3 commits, red→green tests, state r3→r4, one Round AIPM-PW-E2E-01, L1/L2/L3 readback, synthetic review parsed → F-0002 pending only. 51/51 tests; validate passed. F-0006–8 withdrawn as old parser artifacts. No unresolved P0/P1 functional blockers; R-02/R-05 documented risks. Recommend freeze; wait ChatGPT review and Human confirm/accept.",
+  "technical_state": "PW-20261217-07 final acceptance: READY_FOR_USE; Round is HARNESS_REPORTED at publication 57fc82d1d8456ff3ce4d58d91c94e66c20663217 (185/185 handoff files verified; git-push publication after API upload stalls). renderL1 risk fix 7c3e526→8ad1125 is in loaded runtime; profile link→worktree08; top-level AIPM Session 29a4c833 auto-injected AGENTS and called workbench_context({}) to correct L1; isolated AIPM sandbox E2E: 3 commits, red→green tests, state r3→r4, one Round AIPM-PW-E2E-01, L1/L2/L3 readback, synthetic review parsed → F-0002 pending only. 51/51 tests; validate passed. F-0006–8 withdrawn as old parser artifacts. No unresolved P0/P1 functional blockers; R-02/R-05 documented risks. Recommend freeze; wait ChatGPT review and Human confirm/accept.\n\nHUMAN FINAL DECISION (D-0004, 2026-12-18): R-02 and R-05 accepted as current-stage residual risks; Project Workbench plugin development frozen; enter normal use. Original risk descriptions/history preserved and not presented as fixed. No new development batch.\nD-0004 explicitly supersedes the historical pending question D-0002 (no P1 hardening authorized; frozen). D-0002 remains untouched in decisions audit.",
   "plan_changes": [
-    "Round 07 (PW-20261217-07): renderL1 integration, runtime reload, AIPM top-level context + safe batch E2E; READY_FOR_USE; freeze plugin feature work."
+    "Round 07 (PW-20261217-07): renderL1 integration, runtime reload, AIPM top-level context + safe batch E2E; READY_FOR_USE; freeze plugin feature work.",
+    "Human D-0004: accept R-02/R-05 residual risks; freeze plugin development; normal use."
   ],
   "risks": [
     {
@@ -62,8 +63,25 @@
     {
       "id": "R-02",
       "severity": "P1",
-      "status": "open",
-      "summary": "GitHub token and automatic write approval are profile-wide; per-project token isolation is not implemented."
+      "status": "accepted",
+      "summary": "GitHub token and automatic write approval are profile-wide; per-project token isolation is not implemented.",
+      "accepted_by": "Human",
+      "accepted_at": "2026-12-18T03:39:35.000Z",
+      "decision_id": "D-0004",
+      "acceptance_scope": "current-phase residual risk acceptance; not a technical fix; reopen only for a new P0/P1 blocker",
+      "history": [
+        {
+          "status": "open",
+          "note": "Original risk record before D-0004; preserved unchanged."
+        },
+        {
+          "status": "accepted",
+          "at": "2026-12-18T03:39:35.000Z",
+          "by": "Human",
+          "decision_id": "D-0004",
+          "note": "Accepted as current-stage residual risk; not fixed."
+        }
+      ]
     },
     {
       "id": "R-03",
@@ -80,8 +98,25 @@
     {
       "id": "R-05",
       "severity": "P1",
-      "status": "open",
-      "summary": "DSH 0.3.0-rc.1 CommandInvocation has no source field; commands.execute unconditionally writes source.kind=user (its sole source variant) for the UI command adapter. We verify the session command/run event and commandId through Session.readEvents with a private attestation, but this remains a structural boundary rather than a cryptographic human principal."
+      "status": "accepted",
+      "summary": "DSH 0.3.0-rc.1 CommandInvocation has no source field; commands.execute unconditionally writes source.kind=user (its sole source variant) for the UI command adapter. We verify the session command/run event and commandId through Session.readEvents with a private attestation, but this remains a structural boundary rather than a cryptographic human principal.",
+      "accepted_by": "Human",
+      "accepted_at": "2026-12-18T03:39:35.000Z",
+      "decision_id": "D-0004",
+      "acceptance_scope": "current-phase residual risk acceptance; not a technical fix; reopen only for a new P0/P1 blocker",
+      "history": [
+        {
+          "status": "open",
+          "note": "Original risk record before D-0004; preserved unchanged."
+        },
+        {
+          "status": "accepted",
+          "at": "2026-12-18T03:39:35.000Z",
+          "by": "Human",
+          "decision_id": "D-0004",
+          "note": "Accepted as current-stage residual risk; not fixed."
+        }
+      ]
     },
     {
       "id": "R-06",
@@ -91,18 +126,15 @@
     }
   ],
   "blockers": [],
-  "open_decision_ids": [
-    "D-0002"
-  ],
-  "next_action": "READY_FOR_USE — wait for final independent ChatGPT review of PW-20261217-07 and Human confirm-review/accept. Freeze plugin feature work. Do not merge main.",
+  "open_decision_ids": [],
+  "next_action": "PLUGIN DEVELOPMENT FROZEN — Project Workbench is in normal use. Reopen plugin development only if a new actual-use P0/P1 blocker appears. R-02/R-05 are accepted residual risks, not technical fixes.",
   "last_change": {
-    "at": "2026-12-17T19:11:14.114Z",
+    "at": "2026-12-18T03:41:30.776Z",
     "by": "agent",
-    "source": "Round PW-20261217-07 handoff published via verified git tree (185/185) and HARNESS_REPORTED recorded; update Current state",
+    "source": "Clarify D-0004 supersedes D-0002; state only",
     "evidence_refs": [
-      "publication:57fc82d1d8456ff3ce4d58d91c94e66c20663217",
-      "report_hash:e2ae97ffd311f66063a7e2c7c793a6f3362e66c00aee1f904e4f6c9ba570023a"
+      "D-0004"
     ]
   },
-  "next_node": "Await next explicit Human-authorised task"
+  "next_node": "Normal use; monitor for new P0/P1 blockers only."
 }

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 3,
-  "updated_at": "2026-12-17T10:30:31.546Z",
+  "revision": 4,
+  "updated_at": "2026-12-18T03:41:10.378Z",
   "objective": "Deliver Project Workbench v1: a lightweight, file-based project-memory and fixed-commit delivery loop (P0-1 to P0-4 plus required auxiliary controls), validated in the real DSH runtime.",
   "phases": [
     {
@@ -15,6 +15,10 @@
     {
       "id": "P2",
       "title": "P2 — Enhancements (not authorised now)"
+    },
+    {
+      "id": "P-FROZEN",
+      "title": "P-FROZEN — Project Workbench plugin development frozen; normal use"
     }
   ],
   "milestones": [
@@ -37,6 +41,11 @@
       "id": "M4",
       "title": "P2 enhancements",
       "phase": "P2"
+    },
+    {
+      "id": "M-FROZEN",
+      "title": "Plugin development frozen — normal use; reopen only on a new P0/P1 blocker",
+      "phase": "P-FROZEN"
     }
   ],
   "tasks": [
@@ -90,11 +99,14 @@
     }
   ],
   "last_change": {
-    "at": "2026-12-17T10:30:31.546Z",
+    "at": "2026-12-18T03:41:10.378Z",
     "by": "agent",
-    "source": "AI-DOS-20261217-05 task: close F-01 Human command source validation gap",
+    "source": "Human final decision D-0004 (2026-12-18)",
     "evidence_refs": [
-      "AI-DOS-20261217-05"
+      "D-0004"
     ]
-  }
+  },
+  "out_of_scope": [
+    "After D-0004: no further Project Workbench plugin feature development; re-evaluate only for a new actual-use P0/P1 blocker. R-02/R-05 are accepted residual risks, not fixed."
+  ]
 }
