@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-18T04:11:49.066Z",
+  "round": "AI-DOS-20261218-01",
+  "slug": "AI-DOS-20261218-01",
+  "project": {
+    "name": "AI-DOS",
+    "id": "ai-dos"
+  },
+  "repo": "liguanglong11/ai-dev-workflow-lab",
+  "mode": "delivery",
+  "branch": "review/ai-dos-20261218-01-project-context-alignment",
+  "commit": "468a8fa096c5ff31aed8b8799960cd630bb4b029",
+  "base": "8cbc46f920fed29cc8683e8a667b794052f6165e",
+  "question": "请独立审查 AI-DOS-20261218-01 三方对齐 Round：1) AI-DOS 产品项目与 Project Workbench 插件项目共用 liguanglong11/ai-dev-workflow-lab 仓库，但本项目分别登记为 ai-dos 与 project-workbench，是否形成清晰的项目级绑定且未覆盖任何一方 memory？2) workbench_context（无参数，从 /Users/wang/Downloads/AI-DOS）是否读取 AI-DOS 正确记忆，而 workbench_context 在 Project Workbench worktree 是否仍读取其独立记忆？3) 状态是否忠实区分 main 8cbc46f 的过期 W1-04、MVP-01..06 历史、MVP-06 P2 e44373e 待 ChatGPT 审查、W1-08 已 CLOSED 但 closure record 待审、W2 NOT AUTHORIZED、MVP-07 未启动、AIPM 只是外部验证且不继承？4) 是否保留了 Human decisions / findings / risks / authorization 边界，没有把 Harness 自检当 GPT 审查或 Human 接受？5) 本轮仅新增 AI-DOS 项目记忆与绑定说明，未改 main、未改插件源码、未改 Project Workbench 记忆。",
+  "declared_change_count": 6,
+  "cumulative_change_count": 6,
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "status": "added",
+      "lines": 22,
+      "bytes": 1354,
+      "sha256": "aeffc9c476045ed0639e1b8b1f8da6cd6f0be01b34b20d3ff333d4027a9cbbe4",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/468a8fa096c5ff31aed8b8799960cd630bb4b029/AGENTS.md",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/468a8fa096c5ff31aed8b8799960cd630bb4b029/AGENTS.md"
+    },
+    {
+      "path": "state/current.json",
+      "status": "added",
+      "lines": 110,
+      "bytes": 6188,
+      "sha256": "df99640cd517d6ab0c8cb97720bdb56622b9bfc2c6837386baf1f7b65ed6920f",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/468a8fa096c5ff31aed8b8799960cd630bb4b029/state/current.json",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/468a8fa096c5ff31aed8b8799960cd630bb4b029/state/current.json"
+    },
+    {
+      "path": "state/decisions.jsonl",
+      "status": "added",
+      "lines": 4,
+      "bytes": 1981,
+      "sha256": "ce429674ea9f562733a097267662cd7ef7acaf59030ce6074f733b70b3cb8131",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/468a8fa096c5ff31aed8b8799960cd630bb4b029/state/decisions.jsonl",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/468a8fa096c5ff31aed8b8799960cd630bb4b029/state/decisions.jsonl"
+    },
+    {
+      "path": "state/findings.jsonl",
+      "status": "added",
+      "lines": 0,
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/468a8fa096c5ff31aed8b8799960cd630bb4b029/state/findings.jsonl",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/468a8fa096c5ff31aed8b8799960cd630bb4b029/state/findings.jsonl"
+    },
+    {
+      "path": "state/plan.json",
+      "status": "added",
+      "lines": 89,
+      "bytes": 3361,
+      "sha256": "229448e505cd1d280f86bdeb4b64acdc208213e94115fb39ac22837e2d13ce32",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/468a8fa096c5ff31aed8b8799960cd630bb4b029/state/plan.json",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/468a8fa096c5ff31aed8b8799960cd630bb4b029/state/plan.json"
+    },
+    {
+      "path": "state/project.json",
+      "status": "added",
+      "lines": 11,
+      "bytes": 474,
+      "sha256": "0e65e697a25395687c6a3f902863191e4eb4a30f4911b2e2b0a9c6a4200438c2",
+      "blobUrl": "https://github.com/liguanglong11/ai-dev-workflow-lab/blob/468a8fa096c5ff31aed8b8799960cd630bb4b029/state/project.json",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/ai-dev-workflow-lab/468a8fa096c5ff31aed8b8799960cd630bb4b029/state/project.json"
+    }
+  ],
+  "diff_bytes": 0,
+  "diff_truncated": false,
+  "include_full": false,
+  "reports": {
+    "L1": "handoff/rounds/AI-DOS-20261218-01/L1.md",
+    "L2": "handoff/rounds/AI-DOS-20261218-01/L2.md",
+    "L3": "handoff/rounds/AI-DOS-20261218-01/L3.json"
+  },
+  "report_sha256": {
+    "L1": "6f523bbd9f23eef0d1e1884dbe689348d56e34109188b1e96832458e0f483149",
+    "L2": "c4755092f21889745182e0383bfdadcc34ec71258c50a9b56b372a0569a60f6b",
+    "L3": "273f4fb7a5908f7c6b2492fb1aa2e440373222b81bcad1a3cc4ec012efbb9f3d"
+  }
+}
