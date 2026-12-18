@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "revision": 2,
+  "as_of": "2026-12-18T12:09:48+08:00",
+  "updated_at": "2026-12-18T04:09:56.018Z",
+  "project_id": "ai-dos",
+  "current_phase": "MVP",
+  "current_milestone": "MVP-06",
+  "task_status": {
+    "W1-08": "completed",
+    "MVP-01": "completed",
+    "MVP-02": "completed",
+    "MVP-03": "completed",
+    "MVP-04": "completed",
+    "MVP-05": "completed",
+    "MVP-06": "in_progress",
+    "MVP-07": "not_started"
+  },
+  "task_evidence": {
+    "W1-08": [
+      "reviews/W1-08/FINAL-CLOSURE/AI-DOS-W1-08-FINAL-CLOSURE-RECORD.md @ 9ff191dd4819c81e351c3bcac818b5fe372b7c81",
+      "Human formal closure decision — APPROVED; closure record AWAITING INDEPENDENT REVIEW"
+    ],
+    "MVP-01": [
+      "commit 1a6bf31ca9c2c1300622e97683723f351e1bd0ef",
+      "branch review/ai-dos-mvp-01-delivery-verifier",
+      "tools/verify_delivery.py",
+      "tests/test_verify_delivery.py",
+      "15/15 tests PASS (reported)"
+    ],
+    "MVP-02": [
+      "conversation record: independent verification of MVP-01 fixed commit 1a6bf31ca9c2c1300622e97683723f351e1bd0ef — PASS; no repository-resident report"
+    ],
+    "MVP-03": [
+      "conversation record: independent verification of historical delivery afa426519cb336b9dddcbcd3a0665669b2826058 — PASS; no repository-resident report"
+    ],
+    "MVP-04": [
+      "conversation record: AIPM HD-02-O5 P1 external validation case — completed; external only, not an AI-DOS product delivery"
+    ],
+    "MVP-05": [
+      "conversation record: aipm-artifacts 18-file delivery verification — PASS; no new AI-DOS delivery"
+    ],
+    "MVP-06": [
+      "commit e44373e2418039f0add2711ccb9f8674de4cfb78",
+      "branch review/ai-dos-mvp-06-state-ledger",
+      "state/current.json",
+      "tools/status_digest.py",
+      "tests/test_status_digest.py",
+      "23/23 tests PASS reported by Harness; no ChatGPT independent review recorded"
+    ]
+  },
+  "technical_state": "AI-DOS product context established on main 8cbc46f920fed29cc8683e8a667b794052f6165e (main PROJECT_STATE remains the stale 0.4.0-draft W1-04 snapshot). Latest AI-DOS delivery is MVP-06 P2 commit e44373e2418039f0add2711ccb9f8674de4cfb78 on review/ai-dos-mvp-06-state-ledger (parent 9fe53ef12b80ad12056c5d07364e0799ad79cf6c, tree 45b0840e0181d11388ccf2ac415057dfd6cb40e9): 23/23 tests reported by Harness; awaiting ChatGPT independent review and Human final acceptance; not in main. MVP-01 commit 1a6bf31ca9c2c1300622e97683723f351e1bd0ef with 15/15 tests. MVP-02/03/05 validation results are conversation-recorded only; MVP-04 is an external AIPM case only. W1-08 is CLOSED by Human; its closure record remains AWAITING INDEPENDENT REVIEW; W2 is NOT_STARTED / NOT_AUTHORIZED. No MVP-07 branch or document was found. Project Workbench plugin development shares the repository but is P-FROZEN/M-FROZEN and is a separate project; its memory and findings are not AI-DOS product records. main PROJECT_STATE describes AI Development Workflow Lab / Formal product ownership None and says it is not an implementation repository for AI-DOS; the Human-directed AI-DOS product identity records that ambiguity as a risk.",
+  "plan_changes": [
+    "AI-DOS-20261218-01: initialized AI-DOS product project memory and separate project-level binding from Project Workbench; no product plan scope change."
+  ],
+  "risks": [
+    {
+      "id": "AIDOS-R-01",
+      "severity": "P1",
+      "status": "open",
+      "summary": "main is still the stale W1-04 PROJECT_STATE snapshot and does not contain MVP-01/MVP-06; official baseline adoption remains a separate Human decision."
+    },
+    {
+      "id": "AIDOS-R-02",
+      "severity": "P1",
+      "status": "open",
+      "summary": "MVP-06 P2 candidate e44373e is awaiting ChatGPT independent review and Human final acceptance; its 23/23 tests are Harness-reported only and the candidate is not in main."
+    },
+    {
+      "id": "AIDOS-R-03",
+      "severity": "P1",
+      "status": "open",
+      "summary": "W1-08 closure record remains AWAITING INDEPENDENT REVIEW; W2 remains NOT_STARTED / NOT_AUTHORIZED; W2 preflight records unresolved prerequisites."
+    },
+    {
+      "id": "AIDOS-R-04",
+      "severity": "P2",
+      "status": "open",
+      "summary": "Path/schema collision: this Workbench memory uses state/current.json on a main-based branch, while MVP-06 branch e44373e uses state/current.json with a different ledger schema; do not merge without an explicit resolution."
+    },
+    {
+      "id": "AIDOS-R-05",
+      "severity": "P2",
+      "status": "open",
+      "summary": "Identity naming ambiguity: main PROJECT_STATE says AI Development Workflow Lab / Formal product ownership None and not an implementation repository for AI-DOS; this project-level AI-DOS identity records the Human-directed label and leaves confirmation open."
+    }
+  ],
+  "blockers": [
+    "MVP-06 P2 awaits ChatGPT independent review; Human final acceptance pending.",
+    "W1-08 closure record independent review is AWAITING; W2 is NOT_STARTED / NOT_AUTHORIZED.",
+    "MVP-07 is not started; no authorization exists for it."
+  ],
+  "open_decision_ids": [
+    "AIDOS-D-0004"
+  ],
+  "next_action": "ChatGPT: independently review the AI-DOS-20261218-01 alignment Round and fixed MVP-06 P2 commit e44373e2418039f0add2711ccb9f8674de4cfb78; then Human decides final acceptance. Do not merge main; W2, MVP-07 and Project Workbench plugin development remain not authorized.",
+  "last_change": {
+    "at": "2026-12-18T04:09:56.018Z",
+    "by": "agent",
+    "source": "AI-DOS-20261218-01 alignment: restored AI-DOS product state from remote Git evidence and Workbench records; Human task authorization dated 2026-12-18",
+    "evidence_refs": [
+      "commit:e44373e2418039f0add2711ccb9f8674de4cfb78",
+      "branch:review/ai-dos-mvp-06-state-ledger",
+      "commit:1a6bf31ca9c2c1300622e97683723f351e1bd0ef",
+      "reviews/W1-08/FINAL-CLOSURE/AI-DOS-W1-08-FINAL-CLOSURE-RECORD.md@9ff191dd4819c81e351c3bcac818b5fe372b7c81",
+      "reviews/W2/PREFLIGHT/AI-DOS-W2-PREFLIGHT-ASSESSMENT.md@53f18c26d94123b964d40b9c17aa6135dc52c7304"
+    ]
+  },
+  "next_node": "ChatGPT independent review of AI-DOS-20261218-01 / MVP-06 P2 → Human final decision"
+}

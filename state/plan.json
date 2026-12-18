@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "revision": 2,
+  "updated_at": "2026-12-18T04:10:01.479Z",
+  "objective": "Make AI-DOS a continuously usable, independently verifiable ChatGPT–DeepSeek Harness–GitHub development workflow: durable project state, scoped tasks, isolated review deliveries, fixed-commit evidence checks, independent review, and Human authorization.",
+  "phases": [
+    {
+      "id": "W1",
+      "title": "W1 — Three-Party Workflow Validation (Human-approved closure; closure record review pending)"
+    },
+    {
+      "id": "MVP",
+      "title": "AI-DOS MVP capability validation"
+    },
+    {
+      "id": "NEXT",
+      "title": "Next AI-DOS product development batch (requires new authorization)"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "W1-08",
+      "title": "W1-08 — Three-Party Workflow Validation final closure",
+      "phase": "W1"
+    },
+    {
+      "id": "MVP-06",
+      "title": "MVP-06 — Current-State Ledger + Read-only Status Digest (P2 review candidate)",
+      "phase": "MVP"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "W1-08",
+      "title": "W1-08 — Three-Party Workflow Validation final closure",
+      "milestone": "W1-08",
+      "acceptance": "Human-approved closure record; W2 remains NOT AUTHORIZED"
+    },
+    {
+      "id": "MVP-01",
+      "title": "Read-only Delivery Evidence Verifier",
+      "acceptance": "tools/verify_delivery.py and tests; 15 unit tests"
+    },
+    {
+      "id": "MVP-02",
+      "title": "First Real Delivery Verification",
+      "acceptance": "Independent verification of MVP-01 commit 1a6bf31"
+    },
+    {
+      "id": "MVP-03",
+      "title": "Independent Historical Delivery Verification",
+      "acceptance": "Verifier run on historical delivery commit afa4265"
+    },
+    {
+      "id": "MVP-04",
+      "title": "External AIPM validation case (not an AI-DOS product delivery)",
+      "acceptance": "External validation only; ended; results not inherited as AI-DOS product work"
+    },
+    {
+      "id": "MVP-05",
+      "title": "AIPM artifact independent verification (external validation)",
+      "acceptance": "18-file delivery verification; no new AI-DOS delivery"
+    },
+    {
+      "id": "MVP-06",
+      "title": "Current-State Ledger + P2 authorization correction",
+      "acceptance": "Fixed P2 commit e44373e; 23 tests reported by Harness; awaiting ChatGPT independent review and Human decision"
+    },
+    {
+      "id": "MVP-07",
+      "title": "Next AI-DOS product development batch",
+      "acceptance": "Not started; no remote branch or repository document found"
+    }
+  ],
+  "out_of_scope": [
+    "Project Workbench plugin development (P-FROZEN / M-FROZEN); do not reactivate without a new actual-use P0/P1 blocker.",
+    "AIPM, MAIsland Studio, MAICut, and any other external product work (external validation cases only).",
+    "MVP-07, W2, or any new product development without explicit Human authorization.",
+    "Any modification of main, PR, merge, tag or RuleSet/permission change without separate authorization."
+  ],
+  "last_change": {
+    "at": "2026-12-18T04:10:01.479Z",
+    "by": "agent",
+    "source": "AI-DOS-20261218-01 alignment: scope boundary recorded from Human task and current Workbench state; no product plan scope change",
+    "evidence_refs": [
+      "Human message: AI-DOS｜Project Workbench 首次正式对齐任务 (2026-12-18)"
+    ]
+  }
+}

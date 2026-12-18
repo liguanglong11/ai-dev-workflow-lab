@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "updated_at": "2026-12-18T04:09:39.956Z",
+  "created_at": "2026-12-18T04:09:39.956Z",
+  "id": "ai-dos",
+  "name": "AI-DOS",
+  "repo": "liguanglong11/ai-dev-workflow-lab",
+  "default_branch": "main",
+  "description": "AI-DOS product/workflow project (AI Development Workflow Lab). Distinct project-level identity from the co-located Project Workbench plugin project (project-workbench), which shares the same GitHub repository."
+}
